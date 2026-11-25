@@ -1,16 +1,15 @@
 {
-  "file_id": "src/commerce/payments/domain/model/例/payment",
-  "import_identity": "src/commerce/payments/domain/model/例/payment",
+  "file_id": "src/commerce/payments/domain/model/\u4f8b/payment",
+  "import_identity": "src/commerce/payments/domain/model/\u4f8b/payment",
   "imports": [],
   "declarations": [
     {
       "name": "Payment",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 0,
       "declaration_annotations": [],
       "declaration_id": {
-        "source_id": "src/commerce/payments/domain/model/例/payment",
+        "source_id": "src/commerce/payments/domain/model/\u4f8b/payment",
         "family": "class",
         "qualified_name": "Payment",
         "ordinal": 1,
@@ -21,26 +20,42 @@
         {
           "name": "capture",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 0,
           "declaration_annotations": [],
           "declaration_id": {
-            "source_id": "src/commerce/payments/domain/model/例/payment",
+            "source_id": "src/commerce/payments/domain/model/\u4f8b/payment",
             "family": "method",
             "qualified_name": "Payment.capture",
             "ordinal": 1,
             "content_digest": "bc6cc5364afc862be73da3810fbfeaec32a272b4027c0f3bf0af04cc5cb073e3"
           },
-          "source_id": "src/commerce/payments/domain/model/例/payment",
+          "source_id": "src/commerce/payments/domain/model/\u4f8b/payment",
           "qualified_name": "Payment.capture",
           "kind": "instance_method",
           "line_start": 0,
           "line_end": 0,
           "return_type": {
-            "kind": "unsupported"
+            "root": {
+              "form": {
+                "kind": "unsupported"
+              },
+              "children": []
+            },
+            "limitations": [
+              {
+                "node_path": [],
+                "location": {
+                  "kind": "whole_slot"
+                },
+                "reason": "unavailable_syntax",
+                "syntax": {
+                  "kind": "unavailable"
+                }
+              }
+            ]
           },
           "owner_declaration_id": {
-            "source_id": "src/commerce/payments/domain/model/例/payment",
+            "source_id": "src/commerce/payments/domain/model/\u4f8b/payment",
             "family": "class",
             "qualified_name": "Payment",
             "ordinal": 1,
@@ -50,7 +65,7 @@
             "lexical_scope": {
               "kind": "declaration",
               "declaration_id": {
-                "source_id": "src/commerce/payments/domain/model/例/payment",
+                "source_id": "src/commerce/payments/domain/model/\u4f8b/payment",
                 "family": "class",
                 "qualified_name": "Payment",
                 "ordinal": 1,
@@ -60,6 +75,17 @@
             "namespace": {
               "kind": "none"
             }
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -88,6 +114,15 @@
           "status": "complete",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     }
   ],
@@ -127,7 +162,17 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
-  "unresolved_methods": []
+  "unresolved_methods": [],
+  "callable_aliases": [],
+  "member_relations": []
 }

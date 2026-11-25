@@ -33,7 +33,6 @@
     {
       "name": "example_parameters",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 9,
       "declaration_annotations": [],
       "declaration_id": {
@@ -57,48 +56,132 @@
       "line_end": 9,
       "parameters": [
         {
-          "name": "example_positional",
           "type": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "example_positional"
+          },
+          "default": {
             "kind": "absent"
           },
-          "kind": "positional"
+          "is_optional": false,
+          "is_by_reference": false
         },
         {
-          "name": "example_optional",
           "type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional",
-          "has_default": true
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "example_optional"
+          },
+          "default": {
+            "kind": "authored",
+            "expression": "\"\""
+          },
+          "is_optional": true,
+          "is_by_reference": false
         },
         {
-          "name": "example_rest",
           "type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "kind": "variadic_positional",
-          "has_default": true
-        },
-        {
-          "name": "example_named",
-          "type": {
+          "binding": {
+            "kind": "named",
+            "name": "example_rest"
+          },
+          "default": {
             "kind": "absent"
           },
-          "kind": "named_only"
+          "is_optional": true,
+          "is_by_reference": false
         },
         {
-          "name": "example_options",
           "type": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "kind": "named_only",
+          "binding": {
+            "kind": "named",
+            "name": "example_named"
+          },
+          "default": {
             "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
+        },
+        {
+          "type": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "kind": "variadic_named",
-          "has_default": true
+          "binding": {
+            "kind": "named",
+            "name": "example_options"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": true,
+          "is_by_reference": false
         }
       ],
       "return_type": {
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
         "kind": "absent"
       },
-      "kind": "function"
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "unresolved_methods": [],
@@ -134,9 +217,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 9,
   "code_line_count": 9,
-  "public_symbol_count": 1
+  "public_symbol_count": 1,
+  "callable_aliases": [],
+  "member_relations": []
 }

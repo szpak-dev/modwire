@@ -67,8 +67,8 @@ class JavaExtractor(SourceExtractor):
                     capability=FactCapability.TYPE_REFERENCES,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Native types preserve generic arguments, arrays, wildcard bounds, and compositions; unsupported "
-                        "children retain local evidence."
+                        "Native types preserve generic arguments, arrays, wildcard bounds, and compositions; "
+                        "unsupported children retain local evidence."
                     ),
                 ),
                 CapabilityCoverage(

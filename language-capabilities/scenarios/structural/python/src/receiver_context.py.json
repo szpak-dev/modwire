@@ -604,6 +604,14 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "member_inventories": [

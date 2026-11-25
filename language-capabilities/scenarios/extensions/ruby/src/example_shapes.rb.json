@@ -90,7 +90,6 @@
     {
       "name": "ExampleLogging",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 5,
       "declaration_annotations": [],
       "declaration_id": {
@@ -131,7 +130,6 @@
         {
           "name": "example_log",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -174,15 +172,35 @@
           "line_end": 7,
           "parameters": [
             {
-              "name": "example_value",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_value"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional"
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -190,14 +208,32 @@
             "qualified_name": "ExampleLogging",
             "ordinal": 52,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleValidation",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 2,
       "declaration_annotations": [],
       "declaration_id": {
@@ -233,12 +269,20 @@
           "status": "not_applicable",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     },
     {
       "name": "ExampleClassMethods",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 2,
       "declaration_annotations": [],
       "declaration_id": {
@@ -274,12 +318,20 @@
           "status": "not_applicable",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     },
     {
       "name": "ExampleAbstract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 39,
       "declaration_annotations": [],
       "declaration_id": {
@@ -320,7 +372,6 @@
         {
           "name": "initialize",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -352,15 +403,35 @@
           "line_end": 26,
           "parameters": [
             {
-              "name": "example_name",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_name"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional"
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -368,12 +439,21 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 198,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "example_required",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 6,
           "declaration_annotations": [],
           "declaration_id": {
@@ -405,59 +485,163 @@
           "line_end": 33,
           "parameters": [
             {
-              "name": "example_value",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_value"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional"
+              "is_optional": false,
+              "is_by_reference": false
             },
             {
-              "name": "example_optional",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_optional"
+              },
+              "default": {
+                "kind": "authored",
+                "expression": "\"example\""
+              },
+              "is_optional": true,
+              "is_by_reference": false
+            },
+            {
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "variadic_positional",
+              "binding": {
+                "kind": "named",
+                "name": "example_items"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional",
-              "has_default": true
+              "is_optional": true,
+              "is_by_reference": false
             },
             {
-              "name": "example_items",
               "type": {
-                "kind": "absent"
-              },
-              "kind": "variadic_positional"
-            },
-            {
-              "name": "example_named",
-              "type": {
-                "kind": "absent"
-              },
-              "kind": "named_only"
-            },
-            {
-              "name": "example_default",
-              "type": {
-                "kind": "absent"
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
               "kind": "named_only",
-              "has_default": true
-            },
-            {
-              "name": "example_options",
-              "type": {
+              "binding": {
+                "kind": "named",
+                "name": "example_named"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "variadic_named"
+              "is_optional": false,
+              "is_by_reference": false
             },
             {
-              "name": "example_block",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "named_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_default"
+              },
+              "default": {
+                "kind": "authored",
+                "expression": "\"example\""
+              },
+              "is_optional": true,
+              "is_by_reference": false
+            },
+            {
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "variadic_named",
+              "binding": {
+                "kind": "named",
+                "name": "example_options"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "named_only"
+              "is_optional": true,
+              "is_by_reference": false
+            },
+            {
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "named_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_block"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -465,12 +649,21 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 198,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "example_concrete",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -501,7 +694,13 @@
           "line_start": 35,
           "line_end": 37,
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -509,12 +708,22 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 198,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "example_type_method",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -546,15 +755,35 @@
           "line_end": 41,
           "parameters": [
             {
-              "name": "example_value",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_value"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional"
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -562,12 +791,21 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 198,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "example_protected",
           "visibility": "protected",
-          "visibility_intent": "protected",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -598,7 +836,13 @@
           "line_start": 45,
           "line_end": 47,
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -606,12 +850,22 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 198,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "example_private",
           "visibility": "private",
-          "visibility_intent": "private",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -642,7 +896,13 @@
           "line_start": 51,
           "line_end": 53,
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -650,6 +910,17 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 198,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -672,7 +943,13 @@
           "name": "@example_name",
           "is_optional": false,
           "type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -697,14 +974,49 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "ruby/src/example_shapes.rb",
+                    "family": "method",
+                    "qualified_name": "ExampleAbstract.initialize",
+                    "ordinal": 403,
+                    "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleImplementation",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 10,
       "declaration_annotations": [],
       "declaration_id": {
@@ -745,7 +1057,6 @@
         {
           "name": "example_required",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -777,23 +1088,57 @@
           "line_end": 59,
           "parameters": [
             {
-              "name": "example_value",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_value"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional"
+              "is_optional": false,
+              "is_by_reference": false
             },
             {
-              "name": "example_named",
               "type": {
-                "kind": "absent"
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
               "kind": "named_only",
-              "has_default": true
+              "binding": {
+                "kind": "named",
+                "name": "example_named"
+              },
+              "default": {
+                "kind": "authored",
+                "expression": "example_value"
+              },
+              "is_optional": true,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -801,12 +1146,21 @@
             "qualified_name": "ExampleImplementation",
             "ordinal": 1142,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "example_execute",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -838,15 +1192,35 @@
           "line_end": 64,
           "parameters": [
             {
-              "name": "example_value",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_value"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional"
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example_shapes.rb",
@@ -854,9 +1228,28 @@
             "qualified_name": "ExampleImplementation",
             "ordinal": 1142,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -871,7 +1264,6 @@
       },
       "name": "ExampleAbstract.EXAMPLE_CONSTANT",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_kind": "constant",
       "value_kind": "value_literal",
@@ -890,14 +1282,18 @@
         "namespace": {
           "kind": "none"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": []
     }
   ],
   "callable_values": [
     {
       "name": "ExampleAbstract.EXAMPLE_CALLBACK",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -928,19 +1324,49 @@
       "line_end": 22,
       "parameters": [
         {
-          "name": "example_value",
           "type": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "example_value"
+          },
+          "default": {
             "kind": "absent"
           },
-          "kind": "positional"
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "kind": "absent"
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
       },
       "declaration_kind": "constant",
       "scope": "member",
-      "kind": "callable_value"
+      "kind": "callable_value",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "calls": [
@@ -1089,6 +1515,16 @@
           "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleLogging"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1110,6 +1546,16 @@
           "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValidation"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1131,6 +1577,16 @@
           "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleClassMethods"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1152,6 +1608,16 @@
           "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleAbstract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -1188,9 +1654,19 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 66,
   "code_line_count": 50,
-  "public_symbol_count": 6
+  "public_symbol_count": 6,
+  "callable_aliases": [],
+  "member_relations": []
 }

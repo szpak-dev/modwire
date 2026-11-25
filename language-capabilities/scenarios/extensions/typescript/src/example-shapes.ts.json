@@ -232,7 +232,6 @@
     {
       "name": "ExampleContract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -273,7 +272,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -305,17 +303,37 @@
           "line_end": 8,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example-shapes.ts",
@@ -323,6 +341,16 @@
             "qualified_name": "ExampleContract",
             "ordinal": 134,
             "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -345,8 +373,14 @@
           "name": "exampleOptional",
           "is_optional": true,
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -371,14 +405,49 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "typescript/src/example-shapes.ts",
+                    "family": "interface",
+                    "qualified_name": "ExampleContract",
+                    "ordinal": 134,
+                    "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleCallback",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -417,17 +486,110 @@
       },
       "signatures": [
         {
+          "declaration_id": {
+            "source_id": "typescript/src/example-shapes.ts",
+            "family": "signature",
+            "qualified_name": "ExampleCallback.<call@282>",
+            "ordinal": 283,
+            "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
+          "owner_declaration_id": {
+            "source_id": "typescript/src/example-shapes.ts",
+            "family": "type",
+            "qualified_name": "ExampleCallback",
+            "ordinal": 253,
+            "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
           "kind": "call",
-          "line_count": 1,
-          "declared_args": 2,
-          "optional_args": 1
+          "parameters": [
+            {
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false,
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              }
+            },
+            {
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleSuffix"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": true,
+              "is_by_reference": false,
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              }
+            }
+          ],
+          "return_type": {
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "type_parameters": [],
+          "line_start": 11,
+          "line_end": 11,
+          "placement": {
+            "lexical_scope": {
+              "kind": "declaration",
+              "declaration_id": {
+                "source_id": "typescript/src/example-shapes.ts",
+                "family": "type",
+                "qualified_name": "ExampleCallback",
+                "ordinal": 253,
+                "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+              }
+            },
+            "namespace": {
+              "kind": "none"
+            }
+          }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "signature_alias"
+      }
     },
     {
       "name": "ExampleCallableObject",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 3,
       "declaration_annotations": [],
       "declaration_id": {
@@ -466,17 +628,110 @@
       },
       "signatures": [
         {
+          "declaration_id": {
+            "source_id": "typescript/src/example-shapes.ts",
+            "family": "signature",
+            "qualified_name": "ExampleCallableObject.<call@383>",
+            "ordinal": 384,
+            "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
+          "owner_declaration_id": {
+            "source_id": "typescript/src/example-shapes.ts",
+            "family": "type",
+            "qualified_name": "ExampleCallableObject",
+            "ordinal": 342,
+            "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
           "kind": "call",
-          "line_count": 1,
-          "declared_args": 2,
-          "optional_args": 1
+          "parameters": [
+            {
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false,
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              }
+            },
+            {
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleSuffix"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": true,
+              "is_by_reference": false,
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              }
+            }
+          ],
+          "return_type": {
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "type_parameters": [],
+          "line_start": 14,
+          "line_end": 14,
+          "placement": {
+            "lexical_scope": {
+              "kind": "declaration",
+              "declaration_id": {
+                "source_id": "typescript/src/example-shapes.ts",
+                "family": "type",
+                "qualified_name": "ExampleCallableObject",
+                "ordinal": 342,
+                "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+              }
+            },
+            "namespace": {
+              "kind": "none"
+            }
+          }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "object_alias"
+      }
     },
     {
       "name": "ExampleAbstract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 7,
       "declaration_annotations": [],
       "declaration_id": {
@@ -517,7 +772,6 @@
         {
           "name": "exampleConcrete",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -548,8 +802,14 @@
           "line_start": 20,
           "line_end": 22,
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example-shapes.ts",
@@ -557,6 +817,17 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 444,
             "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -564,7 +835,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -596,17 +866,37 @@
           "line_end": 18,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example-shapes.ts",
@@ -614,14 +904,32 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 444,
             "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleImplementation",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 12,
       "declaration_annotations": [],
       "declaration_id": {
@@ -662,7 +970,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -694,17 +1001,37 @@
           "line_end": 31,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example-shapes.ts",
@@ -712,12 +1039,21 @@
             "qualified_name": "ExampleImplementation",
             "ordinal": 618,
             "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "examplePath",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -749,17 +1085,37 @@
           "line_end": 35,
           "parameters": [
             {
-              "name": "exampleRoot",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleRoot"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example-shapes.ts",
@@ -767,6 +1123,16 @@
             "qualified_name": "ExampleImplementation",
             "ordinal": 618,
             "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -789,7 +1155,13 @@
           "name": "exampleStatic",
           "is_optional": false,
           "type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "static",
@@ -814,6 +1186,33 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "typescript/src/example-shapes.ts",
+                    "family": "class",
+                    "qualified_name": "ExampleImplementation",
+                    "ordinal": 618,
+                    "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         },
         {
@@ -834,8 +1233,14 @@
           "name": "exampleOptional",
           "is_optional": true,
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -860,9 +1265,45 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "typescript/src/example-shapes.ts",
+                    "family": "class",
+                    "qualified_name": "ExampleImplementation",
+                    "ordinal": 618,
+                    "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -877,7 +1318,6 @@
       },
       "name": "EXAMPLE_CONSTANT",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_kind": "constant",
       "value_kind": "value_literal",
@@ -889,7 +1329,12 @@
         "namespace": {
           "kind": "none"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": []
     },
     {
       "declaration_id": {
@@ -901,7 +1346,6 @@
       },
       "name": "exampleVariable",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_kind": "assignment",
       "value_kind": "value_literal",
@@ -913,14 +1357,18 @@
         "namespace": {
           "kind": "none"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": []
     }
   ],
   "callable_values": [
     {
       "name": "exampleArrow",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -944,21 +1392,51 @@
       "line_end": 38,
       "parameters": [
         {
-          "name": "exampleValue",
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "exampleValue"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "name": "string",
-        "kind": "reference"
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "string"
+          },
+          "children": []
+        },
+        "limitations": []
       },
       "declaration_kind": "constant",
       "scope": "module",
-      "kind": "callable_value"
+      "kind": "callable_value",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "calls": [
@@ -1021,6 +1499,16 @@
           "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleAbstract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1042,6 +1530,16 @@
           "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleContract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -1078,9 +1576,19 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 39,
   "code_line_count": 28,
-  "public_symbol_count": 8
+  "public_symbol_count": 8,
+  "callable_aliases": [],
+  "member_relations": []
 }

@@ -1,6 +1,6 @@
 import re
 
-from modwire.application import SourceScopeKind, SourceSignatureKind
+from modwire.application import SourceDefaultKind, SourceScopeKind, SourceSignatureKind
 
 from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ..base_test import ExtractionTestCase
@@ -175,8 +175,8 @@ class TestNativeSymbols(ExtractionTestCase):
         callback_result = result.types().where_equal(lambda item: item.item.name, "ExampleCallableObject").first()
         assert callback_result is not None
         callback = callback_result.item
-        assert callback.signatures[0].declared_args == 2
-        assert callback.signatures[0].optional_args == 1
+        assert len(callback.signatures[0].parameters) == 2
+        assert sum(parameter.is_optional for parameter in callback.signatures[0].parameters) == 1
 
     def test_python_async_arguments_and_top_level_callable_scope_are_preserved(self) -> None:
         root = LANGUAGE_EXTENSIONS / "python"
@@ -185,7 +185,7 @@ class TestNativeSymbols(ExtractionTestCase):
         assert asynchronous_result is not None
         asynchronous = asynchronous_result.item
         assert len(asynchronous.parameters) == 2
-        assert sum(parameter.has_default for parameter in asynchronous.parameters) == 1
+        assert sum((parameter.default.kind is SourceDefaultKind.AUTHORED) for parameter in asynchronous.parameters) == 1
         names = {item.item.qualified_name for item in result.callables().all()}
         assert {"example_async", "example_outer"} <= names
         nested = (
@@ -204,8 +204,8 @@ class TestNativeSymbols(ExtractionTestCase):
         assert callback.visibility == "public"
         assert len(callback.signatures) == 1
         assert callback.signatures[0].kind is SourceSignatureKind.CALL
-        assert callback.signatures[0].declared_args == 2
-        assert callback.signatures[0].optional_args == 1
+        assert len(callback.signatures[0].parameters) == 2
+        assert sum(parameter.is_optional for parameter in callback.signatures[0].parameters) == 1
 
     def test_module_variable_shape_is_language_neutral(self) -> None:
         module_variable_languages: list[str] = []

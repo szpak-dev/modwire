@@ -2,8 +2,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Self
 
-import modwire
 from wireup import create_sync_container
+
+import modwire
 
 from .architecture.boundaries.models.architecture_error import ArchitectureError
 from .architecture.boundaries.models.unknown_flow_analyzer_error import UnknownFlowAnalyzerError
@@ -220,7 +221,6 @@ from .shared.code.models.values.source_value_declaration_kind import SourceValue
 from .shared.code.models.values.source_value_scope import SourceValueScope
 from .shared.failures.models.modwire_error import ModwireError
 from .shared.failures.models.modwire_error_code import ModwireErrorCode
-
 
 __all__ = [
     "SourceAnonymousParameterBinding",

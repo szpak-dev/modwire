@@ -39,14 +39,19 @@
       "qualified_name": "self.example_method",
       "kind": "type_method",
       "visibility": "public",
-      "visibility_intent": "public",
       "declaration_annotations": [],
       "line_start": 3,
       "line_end": 4,
       "line_count": 2,
       "parameters": [],
       "return_type": {
-        "kind": "absent"
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
       },
       "decorators": [],
       "docstring": "",
@@ -74,6 +79,16 @@
       "owner": {
         "kind": "unresolved",
         "reason": "dynamic"
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
       }
     }
   ],
@@ -160,6 +175,14 @@
       "limitations": []
     },
     "unresolved_methods": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
       "status": "complete",
       "limitations": []
     }

@@ -62,8 +62,8 @@ class RubyExtractor(SourceExtractor):
                     capability=FactCapability.PARAMETERS,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Ordered bindings, authored defaults, keywords, rest, blocks, and forwarding are preserved with "
-                        "explicit unsupported evidence."
+                        "Ordered bindings, authored defaults, keywords, rest, blocks, and forwarding are preserved "
+                        "with explicit unsupported evidence."
                     ),
                 ),
                 CapabilityCoverage(

@@ -65,6 +65,7 @@ end
 class RubySourceExtractor
   EMPTY_ITEMS = [].freeze
   VISIBILITIES = %i[public protected private].freeze
+  INITIALIZING_METHODS = %i[initialize initialize_copy initialize_clone initialize_dup].freeze
   ATTRIBUTES = %i[attr_reader attr_writer attr_accessor].freeze
   COMPOSITION_KINDS = {include: "includes", prepend: "prepends", extend: "extends_singleton"}.freeze
   CALLABLE_FAMILIES = {"function" => "function", "callable_value" => "value", "anonymous" => "callable"}.freeze
@@ -378,6 +379,10 @@ class RubySourceExtractor
     qualified = target_owner.empty? ? name : "#{target_owner}.#{name}"
     fact = callable_fact(node, name, qualified, kind, node.receiver ? "public" : visibility, lexical_scope, owner)
     fact["visibility_origin"] = @visibility_origins.fetch(lexical_scope, "language_default") unless node.receiver
+    if !singleton && target && INITIALIZING_METHODS.include?(node.name)
+      fact["visibility"] = "private"
+      fact["visibility_origin"] = "language_default"
+    end
     body_declaration = nil
     if target.nil?
       @functions << fact

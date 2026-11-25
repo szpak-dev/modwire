@@ -34,7 +34,6 @@
     {
       "name": "ExamplePanel",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -58,19 +57,49 @@
       "line_end": 1,
       "parameters": [
         {
-          "name": "{ exampleLabel }",
           "type": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "{ exampleLabel }"
+          },
+          "default": {
             "kind": "absent"
           },
-          "kind": "positional"
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "kind": "absent"
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
       },
       "declaration_kind": "constant",
       "scope": "module",
-      "kind": "callable_value"
+      "kind": "callable_value",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "unresolved_methods": [],
@@ -106,9 +135,19 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 2,
   "code_line_count": 1,
-  "public_symbol_count": 1
+  "public_symbol_count": 1,
+  "callable_aliases": [],
+  "member_relations": []
 }

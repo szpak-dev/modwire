@@ -58,8 +58,8 @@ class PhpExtractor(SourceExtractor):
                     capability=FactCapability.PARAMETERS,
                     status=CapabilityStatus.SUPPORTED,
                     explanation=(
-                        "Ordered bindings, authored defaults, independent variadic optionality, and by-reference markers "
-                        "are preserved."
+                        "Ordered bindings, authored defaults, independent variadic optionality, and by-reference "
+                        "markers are preserved."
                     ),
                 ),
                 CapabilityCoverage(

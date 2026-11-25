@@ -15,7 +15,7 @@ class SourceCallableTypeForm(ImmutableCodeValue):
     parameter_mode: SourceCallableTypeParameterMode
     parameter_metadata: tuple[
         Annotated[
-            SourceParameterMetadata | SourceUnsupportedParameterMetadata, ValueReference(), Field(discriminator="kind")
+            SourceParameterMetadata | SourceUnsupportedParameterMetadata, Field(discriminator="kind"), ValueReference()
         ],
         ...,
     ]

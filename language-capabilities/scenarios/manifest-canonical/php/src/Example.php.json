@@ -177,7 +177,6 @@
     {
       "name": "ExampleManifest.ExampleContract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -236,7 +235,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -279,17 +277,37 @@
           "line_end": 8,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/Example.php",
@@ -297,14 +315,32 @@
             "qualified_name": "ExampleManifest.ExampleContract",
             "ordinal": 59,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleManifest.ExampleFormatting",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 7,
       "declaration_annotations": [],
       "declaration_id": {
@@ -363,7 +399,6 @@
         {
           "name": "exampleFormat",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -406,17 +441,37 @@
           "line_end": 16,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/Example.php",
@@ -424,14 +479,32 @@
             "qualified_name": "ExampleManifest.ExampleFormatting",
             "ordinal": 157,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleManifest.ExampleAbstract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -490,7 +563,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -533,17 +605,37 @@
           "line_end": 21,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/Example.php",
@@ -551,14 +643,32 @@
             "qualified_name": "ExampleManifest.ExampleAbstract",
             "ordinal": 304,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleManifest.ExampleImplementation",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 19,
       "declaration_annotations": [
         "\\Attribute"
@@ -619,7 +729,6 @@
         {
           "name": "__construct",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -662,16 +771,47 @@
           "line_end": 31,
           "parameters": [
             {
-              "name": "exampleOptional",
               "type": {
-                "kind": "unsupported"
+                "root": {
+                  "form": {
+                    "kind": "unsupported"
+                  },
+                  "children": []
+                },
+                "limitations": [
+                  {
+                    "node_path": [],
+                    "location": {
+                      "kind": "whole_slot"
+                    },
+                    "reason": "unavailable_syntax",
+                    "syntax": {
+                      "kind": "unavailable"
+                    }
+                  }
+                ]
               },
-              "kind": "positional",
-              "has_default": true
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleOptional"
+              },
+              "default": {
+                "kind": "authored",
+                "expression": "null"
+              },
+              "is_optional": true,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/Example.php",
@@ -679,12 +819,21 @@
             "qualified_name": "ExampleManifest.ExampleImplementation",
             "ordinal": 416,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -727,17 +876,37 @@
           "line_end": 36,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/Example.php",
@@ -745,12 +914,21 @@
             "qualified_name": "ExampleManifest.ExampleImplementation",
             "ordinal": 416,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "exampleTimestamp",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -793,17 +971,37 @@
           "line_end": 41,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/Example.php",
@@ -811,6 +1009,16 @@
             "qualified_name": "ExampleManifest.ExampleImplementation",
             "ordinal": 416,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -833,8 +1041,14 @@
           "name": "exampleStatic",
           "is_optional": false,
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "static",
@@ -870,6 +1084,44 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "php/src/Example.php",
+                    "family": "class",
+                    "qualified_name": "ExampleManifest.ExampleImplementation",
+                    "ordinal": 416,
+                    "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "namespace_reference": "ExampleManifest",
+                  "target": {
+                    "declaration_id": {
+                      "source_id": "php/src/Example.php",
+                      "family": "namespace",
+                      "qualified_name": "ExampleManifest",
+                      "ordinal": 7,
+                      "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+                    },
+                    "kind": "resolved"
+                  },
+                  "kind": "member"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         },
         {
@@ -890,7 +1142,24 @@
           "name": "exampleOptional",
           "is_optional": true,
           "type": {
-            "kind": "unsupported"
+            "root": {
+              "form": {
+                "kind": "unsupported"
+              },
+              "children": []
+            },
+            "limitations": [
+              {
+                "node_path": [],
+                "location": {
+                  "kind": "whole_slot"
+                },
+                "reason": "unavailable_syntax",
+                "syntax": {
+                  "kind": "unavailable"
+                }
+              }
+            ]
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -926,16 +1195,62 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "php/src/Example.php",
+                    "family": "method",
+                    "qualified_name": "ExampleManifest.ExampleImplementation.__construct",
+                    "ordinal": 602,
+                    "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "namespace_reference": "ExampleManifest",
+                  "target": {
+                    "declaration_id": {
+                      "source_id": "php/src/Example.php",
+                      "family": "namespace",
+                      "qualified_name": "ExampleManifest",
+                      "ordinal": 7,
+                      "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+                    },
+                    "kind": "resolved"
+                  },
+                  "kind": "member"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [
     {
       "name": "exampleFunction",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -977,28 +1292,72 @@
       "line_end": 47,
       "parameters": [
         {
-          "name": "exampleValue",
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "exampleValue"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         },
         {
-          "name": "exampleSuffix",
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional",
-          "has_default": true
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "exampleSuffix"
+          },
+          "default": {
+            "kind": "authored",
+            "expression": "'example_suffix'"
+          },
+          "is_optional": true,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "name": "string",
-        "kind": "reference"
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "string"
+          },
+          "children": []
+        },
+        "limitations": []
       },
-      "kind": "function"
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "calls": [
@@ -1087,6 +1446,16 @@
           "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleFormatting"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1108,6 +1477,16 @@
           "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleAbstract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1129,6 +1508,16 @@
           "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleContract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -1165,9 +1554,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 48,
   "code_line_count": 36,
-  "public_symbol_count": 5
+  "public_symbol_count": 5,
+  "callable_aliases": [],
+  "member_relations": []
 }

@@ -29,7 +29,7 @@ class SourceCallable(SourceSymbol):
     line_start: int
     line_end: int
     parameters: tuple[
-        Annotated[SourceParameter | SourceUnsupportedParameter, ValueReference(), Field(discriminator="kind")], ...
+        Annotated[SourceParameter | SourceUnsupportedParameter, Field(discriminator="kind"), ValueReference()], ...
     ]
     return_type: Annotated[SourceTypeObservation, ValueReference()]
     type_parameters: tuple[SourceTypeParameter, ...]

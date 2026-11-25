@@ -281,28 +281,60 @@
   "parameters": {
     "ExampleOwner.initialize": [
       {
-        "name": "example_value",
         "type": {
+          "root": {
+            "form": {
+              "kind": "absent"
+            },
+            "children": []
+          },
+          "limitations": []
+        },
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "example_value"
+        },
+        "default": {
           "kind": "absent"
         },
-        "kind": "positional",
-        "has_default": false
+        "is_optional": false,
+        "is_by_reference": false
       }
     ],
     "ExampleOther.example_method": [
       {
-        "name": "example_value",
         "type": {
+          "root": {
+            "form": {
+              "kind": "absent"
+            },
+            "children": []
+          },
+          "limitations": []
+        },
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "example_value"
+        },
+        "default": {
           "kind": "absent"
         },
-        "kind": "positional",
-        "has_default": false
+        "is_optional": false,
+        "is_by_reference": false
       }
     ]
   },
   "returns": {
     "ExampleOwner.example_method": {
-      "kind": "absent"
+      "root": {
+        "form": {
+          "kind": "absent"
+        },
+        "children": []
+      },
+      "limitations": []
     }
   },
   "gaps": {
@@ -774,6 +806,16 @@
           "ordinal": 84,
           "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleBase"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -795,6 +837,16 @@
           "ordinal": 1,
           "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleIncluded"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -816,6 +868,16 @@
           "ordinal": 28,
           "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExamplePrepended"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -837,6 +899,16 @@
           "ordinal": 56,
           "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleExtended"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -882,6 +954,14 @@
           "description": "Method alias binding is not represented."
         }
       ]
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "member_inventories": [

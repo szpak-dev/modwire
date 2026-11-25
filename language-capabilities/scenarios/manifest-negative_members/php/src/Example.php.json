@@ -33,7 +33,6 @@
     {
       "name": "ExampleValue",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -89,8 +88,14 @@
           "name": "exampleDeclared",
           "is_optional": false,
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -115,9 +120,45 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "php/src/Example.php",
+                    "family": "class",
+                    "qualified_name": "ExampleValue",
+                    "ordinal": 7,
+                    "content_digest": "6facb28cd5a443c673e1f235992ef543dfcf89026d3f067a2b79bd4ffffdf163"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -132,7 +173,6 @@
       },
       "name": "exampleValue",
       "visibility": "private",
-      "visibility_intent": "private",
       "line_count": 1,
       "declaration_kind": "assignment",
       "value_kind": "value_object",
@@ -144,7 +184,12 @@
         "namespace": {
           "kind": "none"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": []
     }
   ],
   "unresolved_methods": [],
@@ -200,9 +245,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 9,
   "code_line_count": 7,
-  "public_symbol_count": 1
+  "public_symbol_count": 1,
+  "callable_aliases": [],
+  "member_relations": []
 }

@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from functools import cached_property
 from itertools import chain
-from typing import assert_never, Self
+from typing import Self, assert_never
 
 from pydantic import Field, model_validator
 

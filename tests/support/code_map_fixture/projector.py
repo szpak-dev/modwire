@@ -14,9 +14,14 @@ from modwire.application import (
     SourceDependencyResolution,
     SourceFile,
     SourceFileScope,
+    SourceNamedParameterBinding,
     SourceNoNamespace,
+    SourceNoVisibilityConvention,
+    SourceParameterBindingKind,
+    SourceParameterKind,
     SourcePlacement,
-    SourceTypeUnsupported,
+    SourceTypeObservation,
+    SourceVisibilityConventionKind,
 )
 
 from ..code_map import CodeMapFactory
@@ -31,7 +36,7 @@ class FixtureCodeMapProjector:
             code_map.dependency_graph, code_map.extraction.manifest
         ):
             raise FixtureContractError("reference projection requires consistent source paths and graph identities")
-        unsupported_type = SourceTypeUnsupported()
+        unsupported_type = SourceTypeObservation.model_validate(CodeMapFactory().unsupported_type())
         file_placement = SourcePlacement(lexical_scope=SourceFileScope(), namespace=SourceNoNamespace())
         file_inventory = FileInventoryCoverage.model_validate(CodeMapFactory().inventory(FileInventoryCoverage))
         member_inventory = MemberInventoryCoverage.model_validate(CodeMapFactory().inventory(MemberInventoryCoverage))
@@ -81,7 +86,13 @@ class FixtureCodeMapProjector:
                                     "parameters": tuple(
                                         parameter.model_copy(
                                             update={
-                                                "name": parameter_names[(method.declaration_id, parameter.name)],
+                                                "binding": SourceNamedParameterBinding(
+                                                    kind=SourceParameterBindingKind.NAMED,
+                                                    name=parameter_names[
+                                                        (method.declaration_id, parameter.binding.name)
+                                                    ],
+                                                ),
+                                                "kind": SourceParameterKind.POSITIONAL_ONLY,
                                                 "type": unsupported_type,
                                             }
                                         )
@@ -91,6 +102,9 @@ class FixtureCodeMapProjector:
                                     "decorators": (),
                                     "docstring": "",
                                     "declaration_annotations": (),
+                                    "visibility_convention": SourceNoVisibilityConvention(
+                                        kind=SourceVisibilityConventionKind.ABSENT
+                                    ),
                                     "line_count": 0,
                                     "line_start": 0,
                                     "line_end": 0,
@@ -107,6 +121,9 @@ class FixtureCodeMapProjector:
                             "placement": file_placement,
                             "inventory": member_inventory,
                             "declaration_annotations": (),
+                            "visibility_convention": SourceNoVisibilityConvention(
+                                kind=SourceVisibilityConventionKind.ABSENT
+                            ),
                             "line_count": 0,
                             "methods": methods,
                             "abstract_methods": abstract_methods,

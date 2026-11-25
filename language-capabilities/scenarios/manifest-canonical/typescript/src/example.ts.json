@@ -182,7 +182,6 @@
     {
       "name": "ExampleContract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -223,7 +222,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -255,17 +253,37 @@
           "line_end": 7,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example.ts",
@@ -273,6 +291,16 @@
             "qualified_name": "ExampleContract",
             "ordinal": 76,
             "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -295,8 +323,14 @@
           "name": "exampleOptional",
           "is_optional": true,
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -321,14 +355,49 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "typescript/src/example.ts",
+                    "family": "interface",
+                    "qualified_name": "ExampleContract",
+                    "ordinal": 76,
+                    "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleCallback",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -367,17 +436,110 @@
       },
       "signatures": [
         {
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "signature",
+            "qualified_name": "ExampleCallback.<call@224>",
+            "ordinal": 225,
+            "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+          },
+          "owner_declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "type",
+            "qualified_name": "ExampleCallback",
+            "ordinal": 195,
+            "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+          },
           "kind": "call",
-          "line_count": 1,
-          "declared_args": 2,
-          "optional_args": 1
+          "parameters": [
+            {
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false,
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              }
+            },
+            {
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleSuffix"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": true,
+              "is_by_reference": false,
+              "type": {
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              }
+            }
+          ],
+          "return_type": {
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "type_parameters": [],
+          "line_start": 10,
+          "line_end": 10,
+          "placement": {
+            "lexical_scope": {
+              "kind": "declaration",
+              "declaration_id": {
+                "source_id": "typescript/src/example.ts",
+                "family": "type",
+                "qualified_name": "ExampleCallback",
+                "ordinal": 195,
+                "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+              }
+            },
+            "namespace": {
+              "kind": "none"
+            }
+          }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "signature_alias"
+      }
     },
     {
       "name": "ExampleAbstract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 3,
       "declaration_annotations": [],
       "declaration_id": {
@@ -418,7 +580,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -450,17 +611,37 @@
           "line_end": 13,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example.ts",
@@ -468,14 +649,32 @@
             "qualified_name": "ExampleAbstract",
             "ordinal": 284,
             "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleImplementation",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 12,
       "declaration_annotations": [],
       "declaration_id": {
@@ -516,7 +715,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -548,17 +746,37 @@
           "line_end": 22,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example.ts",
@@ -566,12 +784,21 @@
             "qualified_name": "ExampleImplementation",
             "ordinal": 387,
             "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "examplePath",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -603,17 +830,37 @@
           "line_end": 26,
           "parameters": [
             {
-              "name": "exampleRoot",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleRoot"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "typescript/src/example.ts",
@@ -621,6 +868,16 @@
             "qualified_name": "ExampleImplementation",
             "ordinal": 387,
             "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -643,7 +900,13 @@
           "name": "exampleStatic",
           "is_optional": false,
           "type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "static",
@@ -668,6 +931,33 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "typescript/src/example.ts",
+                    "family": "class",
+                    "qualified_name": "ExampleImplementation",
+                    "ordinal": 387,
+                    "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         },
         {
@@ -688,8 +978,14 @@
           "name": "exampleOptional",
           "is_optional": true,
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -714,9 +1010,45 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "typescript/src/example.ts",
+                    "family": "class",
+                    "qualified_name": "ExampleImplementation",
+                    "ordinal": 387,
+                    "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -731,7 +1063,6 @@
       },
       "name": "EXAMPLE_CONSTANT",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_kind": "constant",
       "value_kind": "value_literal",
@@ -743,14 +1074,18 @@
         "namespace": {
           "kind": "none"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": []
     }
   ],
   "callable_values": [
     {
       "name": "exampleArrow",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -774,21 +1109,51 @@
       "line_end": 29,
       "parameters": [
         {
-          "name": "exampleValue",
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "exampleValue"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "name": "string",
-        "kind": "reference"
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "string"
+          },
+          "children": []
+        },
+        "limitations": []
       },
       "declaration_kind": "constant",
       "scope": "module",
-      "kind": "callable_value"
+      "kind": "callable_value",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "calls": [
@@ -851,6 +1216,16 @@
           "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleAbstract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -872,6 +1247,16 @@
           "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleContract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -908,9 +1293,19 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 30,
   "code_line_count": 21,
-  "public_symbol_count": 6
+  "public_symbol_count": 6,
+  "callable_aliases": [],
+  "member_relations": []
 }

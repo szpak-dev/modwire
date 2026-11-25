@@ -21,8 +21,8 @@ producers:
       status: unsupported
       explanation: The common fixture projection does not publish adapter capability claims.
     - capability: parameters
-      status: unsupported
-      explanation: The common fixture projection does not publish adapter capability claims.
+      status: partial
+      explanation: The common fixture projection retains selected parameter metadata.
     - capability: type_references
       status: unsupported
       explanation: The common fixture projection does not publish adapter capability claims.
@@ -111,8 +111,8 @@ producers:
       status: unsupported
       explanation: The common fixture projection does not publish adapter capability claims.
     - capability: parameters
-      status: unsupported
-      explanation: The common fixture projection does not publish adapter capability claims.
+      status: partial
+      explanation: The shared scenario oracle retains selected parameter metadata.
     - capability: type_references
       status: partial
       explanation: The shared scenario oracle includes observed and explicitly unsupported type slots.

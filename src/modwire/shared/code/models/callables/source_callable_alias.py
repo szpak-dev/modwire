@@ -20,10 +20,10 @@ class SourceCallableAlias(ValueModel):
     name: Annotated[str, StringReference(), Field(min_length=1)]
     placement: Annotated[SourcePlacement, ValueReference()]
     owner: Annotated[
-        SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget, ValueReference(), Field(discriminator="kind")
+        SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()
     ]
     target_reference: Annotated[str, StringReference(), Field(min_length=1)]
-    target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, ValueReference(), Field(discriminator="kind")]
+    target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()]
     line_start: int = Field(ge=1)
     line_end: int = Field(ge=1)
 

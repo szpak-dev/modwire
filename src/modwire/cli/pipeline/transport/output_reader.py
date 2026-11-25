@@ -1,3 +1,6 @@
+from functools import cached_property
+from threading import Lock
+
 from pydantic import ConfigDict, TypeAdapter
 from wireup import injectable
 
@@ -11,21 +14,30 @@ from .indexed_source_record import IndexedSourceRecord
 
 @injectable
 class ExtractorBatchOutputReader:
-    records: TypeAdapter[tuple[FileId, ParsedSourceFile]]
-    indexed_records: TypeAdapter[IndexedSourceRecord]
-
     def __init__(self) -> None:
-        self.records = TypeAdapter(tuple[FileId, ParsedSourceFile], config=ConfigDict(cache_strings="keys"))
-        self.indexed_records = TypeAdapter(IndexedSourceRecord)
-        self.indexed_records.rebuild()
+        self.adapter_lock = Lock()
+
+    @cached_property
+    def records(self) -> TypeAdapter[tuple[FileId, ParsedSourceFile]]:
+        return TypeAdapter(tuple[FileId, ParsedSourceFile], config=ConfigDict(cache_strings="keys"))
+
+    @cached_property
+    def indexed_records(self) -> TypeAdapter[IndexedSourceRecord]:
+        adapter = TypeAdapter(IndexedSourceRecord)
+        adapter.rebuild()
+        return adapter
 
     def read(
         self, document: bytes, reuse: ValueReuse[ImmutableCodeValue | ImmutableCodeRecord]
     ) -> tuple[FileId, ParsedSourceFile]:
         try:
             if reuse.indexed:
-                record = self.indexed_records.validate_json(document, context=reuse)
+                with self.adapter_lock:
+                    indexed_records = self.indexed_records
+                record = indexed_records.validate_json(document, context=reuse)
                 return record.source_id, record.facts
-            return self.records.validate_json(document, context=reuse)
+            with self.adapter_lock:
+                records = self.records
+            return records.validate_json(document, context=reuse)
         finally:
             reuse.references.clear()

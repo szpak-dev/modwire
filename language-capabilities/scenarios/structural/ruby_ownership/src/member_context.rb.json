@@ -227,16 +227,40 @@
   },
   "returns": {
     "ExampleOwner.example_direct": {
-      "kind": "absent"
+      "root": {
+        "form": {
+          "kind": "absent"
+        },
+        "children": []
+      },
+      "limitations": []
     },
     "ExampleOwner.example_direct.example_lambda": {
-      "kind": "absent"
+      "root": {
+        "form": {
+          "kind": "absent"
+        },
+        "children": []
+      },
+      "limitations": []
     },
     "ExampleOwner.example_singleton": {
-      "kind": "absent"
+      "root": {
+        "form": {
+          "kind": "absent"
+        },
+        "children": []
+      },
+      "limitations": []
     },
     "ExampleOwner.example_instance": {
-      "kind": "absent"
+      "root": {
+        "form": {
+          "kind": "absent"
+        },
+        "children": []
+      },
+      "limitations": []
     }
   },
   "gaps": {},
@@ -522,6 +546,14 @@
       "limitations": []
     },
     "unresolved_methods": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
       "status": "complete",
       "limitations": []
     }

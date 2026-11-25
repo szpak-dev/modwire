@@ -13,4 +13,4 @@ from .source_unresolved_target import SourceUnresolvedTarget
 class SourceMemberRelation(ImmutableCodeValue):
     source_declaration_id: Annotated[DeclarationIdentity, ValueReference()]
     kind: SourceMemberRelationKind
-    target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, ValueReference(), Field(discriminator="kind")]
+    target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()]

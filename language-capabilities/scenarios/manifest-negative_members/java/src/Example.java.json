@@ -6,7 +6,6 @@
     {
       "name": "ExampleGenerated",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 3,
       "declaration_annotations": [],
       "declaration_id": {
@@ -47,7 +46,6 @@
         {
           "name": "value",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -78,8 +76,14 @@
           "line_start": 2,
           "line_end": 2,
           "return_type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/Example.java",
@@ -87,6 +91,17 @@
             "qualified_name": "ExampleGenerated",
             "ordinal": 4294967297,
             "content_digest": "de14559d5bdc1b78cb12e4e6cab23911635469f8fc57aed798f780063fed9dcd"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -109,8 +124,14 @@
           "name": "value",
           "is_optional": false,
           "type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -135,14 +156,49 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "java/src/Example.java",
+                    "family": "interface",
+                    "qualified_name": "ExampleGenerated",
+                    "ordinal": 4294967297,
+                    "content_digest": "de14559d5bdc1b78cb12e4e6cab23911635469f8fc57aed798f780063fed9dcd"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 2,
+              "line_end": 2
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "Example",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 4,
       "declaration_annotations": [
         "@ExampleGenerated(\"exampleRuntimeMember\")"
@@ -200,8 +256,14 @@
           "name": "exampleDeclared",
           "is_optional": false,
           "type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "internal",
           "member_kind": "instance",
@@ -226,9 +288,45 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "java/src/Example.java",
+                    "family": "class",
+                    "qualified_name": "Example",
+                    "ordinal": 21474836481,
+                    "content_digest": "de14559d5bdc1b78cb12e4e6cab23911635469f8fc57aed798f780063fed9dcd"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 7,
+              "line_end": 7
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -265,9 +363,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 9,
   "code_line_count": 7,
-  "public_symbol_count": 0
+  "public_symbol_count": 0,
+  "callable_aliases": [],
+  "member_relations": []
 }

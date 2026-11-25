@@ -6,7 +6,6 @@
     {
       "name": "Params",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 5,
       "declaration_annotations": [],
       "declaration_id": {
@@ -47,7 +46,6 @@
         {
           "name": "exampleParameters",
           "visibility": "internal",
-          "visibility_intent": "internal",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -79,25 +77,59 @@
           "line_end": 4,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "String",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "String"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             },
             {
-              "name": "exampleRest",
               "type": {
-                "name": "String",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "String"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "variadic_positional"
+              "kind": "variadic_positional",
+              "binding": {
+                "kind": "named",
+                "name": "exampleRest"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": true,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/Params.java",
@@ -105,9 +137,28 @@
             "qualified_name": "Params",
             "ordinal": 4294967297,
             "content_digest": "94a5efd7eab3f8f79b4e993a3be9b210fe4dc307288986a28bc69e918b09ec2a"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -162,9 +213,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 6,
   "code_line_count": 5,
-  "public_symbol_count": 0
+  "public_symbol_count": 0,
+  "callable_aliases": [],
+  "member_relations": []
 }

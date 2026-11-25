@@ -1,4 +1,4 @@
-from modwire.application import SourceCallResolution
+from modwire.application import SourceCallResolution, SourceDefaultKind
 
 from ..base_test import ExtractionTestCase
 
@@ -26,7 +26,9 @@ class TestPythonInvariants(ExtractionTestCase):
         example_method = (
             result.callables().where_equal(lambda item: item.item.qualified_name, "ExampleValue.example_method").first()
         )
-        assert tuple(parameter.has_default for parameter in example_method.item.parameters) == (True,)
+        assert tuple(
+            (parameter.default.kind is SourceDefaultKind.AUTHORED) for parameter in example_method.item.parameters
+        ) == (True,)
 
     def test_repeated_extraction_is_deterministic(self) -> None:
         source = {"src/example.py": "class ExampleValue:\n    pass\n"}

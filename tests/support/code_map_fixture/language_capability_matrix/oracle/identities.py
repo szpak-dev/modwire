@@ -15,6 +15,7 @@ from modwire.application import (
     SourceFile,
     SourceFileScope,
     SourceNamespaceMembershipKind,
+    SourceOverloadMembershipKind,
     SourcePlacement,
     SourceResolvedTarget,
     SourceScopeKind,
@@ -71,6 +72,14 @@ class FixtureSourceIdentities:
                 "source_id": self.sources[value.source_id],
                 "declaration_id": self.declaration(value.declaration_id),
                 "placement": self.placement(value.placement),
+                "overload": value.overload.model_copy(
+                    update={
+                        "source_id": self.sources[value.overload.source_id],
+                        "placement": self.placement(value.overload.placement),
+                    }
+                )
+                if value.overload.membership_kind is SourceOverloadMembershipKind.GROUP
+                else value.overload,
             }
         )
 
@@ -85,6 +94,9 @@ class FixtureSourceIdentities:
             declaration_id=self.declaration(value.declaration_id),
             owner_declaration_id=self.declaration(value.owner_declaration_id),
             placement=self.placement(value.placement),
+            origins=tuple(
+                origin.model_copy(update={"placement": self.placement(origin.placement)}) for origin in value.origins
+            ),
         )
 
     def symbol(self, value: SourceDeclaration) -> SourceDeclaration:
@@ -95,6 +107,16 @@ class FixtureSourceIdentities:
                 "methods": tuple(self.method(method) for method in value.methods),
                 "abstract_methods": tuple(self.method(method) for method in value.abstract_methods),
                 "properties": tuple(self.property(property_) for property_ in value.properties),
+                "signatures": tuple(
+                    signature.model_copy(
+                        update={
+                            "declaration_id": self.declaration(signature.declaration_id),
+                            "owner_declaration_id": self.declaration(signature.owner_declaration_id),
+                            "placement": self.placement(signature.placement),
+                        }
+                    )
+                    for signature in value.signatures
+                ),
             }
         )
 
@@ -116,6 +138,28 @@ class FixtureSourceIdentities:
                 "callable_values": tuple(self.callable(callable_) for callable_ in value.callable_values),
                 "anonymous_callables": tuple(self.callable(callable_) for callable_ in value.anonymous_callables),
                 "unresolved_methods": tuple(self.callable(method) for method in value.unresolved_methods),
+                "callable_aliases": tuple(
+                    alias.model_copy(
+                        update={
+                            "declaration_id": self.declaration(alias.declaration_id),
+                            "placement": self.placement(alias.placement),
+                            "owner": self.target(alias.owner)
+                            if alias.owner.kind in (SourceBindingKind.RESOLVED, SourceBindingKind.UNRESOLVED)
+                            else alias.owner,
+                            "target": self.target(alias.target),
+                        }
+                    )
+                    for alias in value.callable_aliases
+                ),
+                "member_relations": tuple(
+                    relation.model_copy(
+                        update={
+                            "source_declaration_id": self.declaration(relation.source_declaration_id),
+                            "target": self.target(relation.target),
+                        }
+                    )
+                    for relation in value.member_relations
+                ),
                 "values": tuple(
                     replace(
                         item,

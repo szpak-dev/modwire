@@ -6,7 +6,6 @@
     {
       "name": "Example",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 5,
       "declaration_annotations": [],
       "declaration_id": {
@@ -47,7 +46,6 @@
         {
           "name": "exampleValue",
           "visibility": "internal",
-          "visibility_intent": "internal",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -78,8 +76,14 @@
           "line_start": 2,
           "line_end": 4,
           "return_type": {
-            "name": "int",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "int"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/Example.java",
@@ -87,9 +91,29 @@
             "qualified_name": "Example",
             "ordinal": 4294967297,
             "content_digest": "0aacec8e9a89832d7ec558f626f214d8423a0e23605c579aad5390f5ef88714b"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -126,9 +150,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 6,
   "code_line_count": 5,
-  "public_symbol_count": 0
+  "public_symbol_count": 0,
+  "callable_aliases": [],
+  "member_relations": []
 }

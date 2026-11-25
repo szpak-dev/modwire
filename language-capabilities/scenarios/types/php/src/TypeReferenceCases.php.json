@@ -83,7 +83,6 @@
     {
       "name": "ExampleType",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -119,12 +118,20 @@
           "status": "not_applicable",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     },
     {
       "name": "ExampleResult",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -160,6 +167,15 @@
           "status": "not_applicable",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     }
   ],
@@ -167,7 +183,6 @@
     {
       "name": "exampleTypes",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -191,33 +206,102 @@
       "line_end": 9,
       "parameters": [
         {
-          "name": "exampleNested",
           "type": {
-            "name": "ExampleType",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "ExampleType"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
-        },
-        {
-          "name": "exampleUnsupported",
-          "type": {
-            "kind": "unsupported"
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "exampleNested"
           },
-          "kind": "positional"
-        },
-        {
-          "name": "exampleAbsent",
-          "type": {
+          "default": {
             "kind": "absent"
           },
-          "kind": "positional"
+          "is_optional": false,
+          "is_by_reference": false
+        },
+        {
+          "type": {
+            "root": {
+              "form": {
+                "kind": "unsupported"
+              },
+              "children": []
+            },
+            "limitations": [
+              {
+                "node_path": [],
+                "location": {
+                  "kind": "whole_slot"
+                },
+                "reason": "unavailable_syntax",
+                "syntax": {
+                  "kind": "unavailable"
+                }
+              }
+            ]
+          },
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "exampleUnsupported"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
+        },
+        {
+          "type": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "exampleAbsent"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "name": "ExampleResult",
-        "kind": "reference"
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleResult"
+          },
+          "children": []
+        },
+        "limitations": []
       },
-      "kind": "function"
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "calls": [
@@ -271,9 +355,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 10,
   "code_line_count": 7,
-  "public_symbol_count": 3
+  "public_symbol_count": 3,
+  "callable_aliases": [],
+  "member_relations": []
 }

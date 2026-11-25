@@ -114,22 +114,241 @@
   "signatures": {
     "ExampleContract": [
       {
+        "declaration_id": {
+          "source_id": "typescript/src/example.ts",
+          "family": "signature",
+          "qualified_name": "ExampleContract.<call@39>",
+          "ordinal": 40,
+          "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+        },
+        "owner_declaration_id": {
+          "source_id": "typescript/src/example.ts",
+          "family": "interface",
+          "qualified_name": "ExampleContract",
+          "ordinal": 1,
+          "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+        },
         "kind": "call",
-        "line_count": 1,
-        "declared_args": 2,
-        "optional_args": 1
+        "parameters": [
+          {
+            "kind": "positional_only",
+            "binding": {
+              "kind": "named",
+              "name": "exampleValue"
+            },
+            "default": {
+              "kind": "absent"
+            },
+            "is_optional": false,
+            "is_by_reference": false,
+            "type": {
+              "root": {
+                "form": {
+                  "kind": "named",
+                  "name": "string"
+                },
+                "children": []
+              },
+              "limitations": []
+            }
+          },
+          {
+            "kind": "positional_only",
+            "binding": {
+              "kind": "named",
+              "name": "exampleOptional"
+            },
+            "default": {
+              "kind": "absent"
+            },
+            "is_optional": true,
+            "is_by_reference": false,
+            "type": {
+              "root": {
+                "form": {
+                  "kind": "named",
+                  "name": "number"
+                },
+                "children": []
+              },
+              "limitations": []
+            }
+          }
+        ],
+        "return_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "boolean"
+            },
+            "children": []
+          },
+          "limitations": []
+        },
+        "type_parameters": [],
+        "line_start": 2,
+        "line_end": 2,
+        "placement": {
+          "lexical_scope": {
+            "kind": "declaration",
+            "declaration_id": {
+              "source_id": "typescript/src/example.ts",
+              "family": "interface",
+              "qualified_name": "ExampleContract",
+              "ordinal": 1,
+              "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+            }
+          },
+          "namespace": {
+            "kind": "none"
+          }
+        }
       },
       {
+        "declaration_id": {
+          "source_id": "typescript/src/example.ts",
+          "family": "signature",
+          "qualified_name": "ExampleContract.<construct@102>",
+          "ordinal": 103,
+          "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+        },
+        "owner_declaration_id": {
+          "source_id": "typescript/src/example.ts",
+          "family": "interface",
+          "qualified_name": "ExampleContract",
+          "ordinal": 1,
+          "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+        },
         "kind": "construct",
-        "line_count": 1,
-        "declared_args": 1,
-        "optional_args": 0
+        "parameters": [
+          {
+            "kind": "positional_only",
+            "binding": {
+              "kind": "named",
+              "name": "exampleValue"
+            },
+            "default": {
+              "kind": "absent"
+            },
+            "is_optional": false,
+            "is_by_reference": false,
+            "type": {
+              "root": {
+                "form": {
+                  "kind": "named",
+                  "name": "string"
+                },
+                "children": []
+              },
+              "limitations": []
+            }
+          }
+        ],
+        "return_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "ExampleOwner"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "string"
+                },
+                "children": []
+              }
+            ]
+          },
+          "limitations": []
+        },
+        "type_parameters": [],
+        "line_start": 3,
+        "line_end": 3,
+        "placement": {
+          "lexical_scope": {
+            "kind": "declaration",
+            "declaration_id": {
+              "source_id": "typescript/src/example.ts",
+              "family": "interface",
+              "qualified_name": "ExampleContract",
+              "ordinal": 1,
+              "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+            }
+          },
+          "namespace": {
+            "kind": "none"
+          }
+        }
       },
       {
+        "declaration_id": {
+          "source_id": "typescript/src/example.ts",
+          "family": "signature",
+          "qualified_name": "ExampleContract.<index@156>",
+          "ordinal": 157,
+          "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+        },
+        "owner_declaration_id": {
+          "source_id": "typescript/src/example.ts",
+          "family": "interface",
+          "qualified_name": "ExampleContract",
+          "ordinal": 1,
+          "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+        },
         "kind": "index",
-        "line_count": 1,
-        "declared_args": 1,
-        "optional_args": 0
+        "parameters": [
+          {
+            "kind": "positional_only",
+            "binding": {
+              "kind": "named",
+              "name": "exampleKey"
+            },
+            "default": {
+              "kind": "absent"
+            },
+            "is_optional": false,
+            "is_by_reference": false,
+            "type": {
+              "root": {
+                "form": {
+                  "kind": "named",
+                  "name": "string"
+                },
+                "children": []
+              },
+              "limitations": []
+            }
+          }
+        ],
+        "return_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "unknown"
+            },
+            "children": []
+          },
+          "limitations": []
+        },
+        "type_parameters": [],
+        "line_start": 4,
+        "line_end": 4,
+        "placement": {
+          "lexical_scope": {
+            "kind": "declaration",
+            "declaration_id": {
+              "source_id": "typescript/src/example.ts",
+              "family": "interface",
+              "qualified_name": "ExampleContract",
+              "ordinal": 1,
+              "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+            }
+          },
+          "namespace": {
+            "kind": "none"
+          }
+        }
       }
     ]
   },
@@ -347,42 +566,103 @@
   "parameters": {
     "exampleParameters": [
       {
-        "name": "exampleRequired",
         "type": {
-          "kind": "reference",
-          "name": "string",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "string"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "exampleRequired"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       },
       {
-        "name": "exampleDefault",
         "type": {
-          "kind": "reference",
-          "name": "string",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "string"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": true
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "exampleDefault"
+        },
+        "default": {
+          "kind": "authored",
+          "expression": "''"
+        },
+        "is_optional": true,
+        "is_by_reference": false
       },
       {
-        "name": "exampleOptional",
         "type": {
-          "kind": "reference",
-          "name": "number",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "number"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "exampleOptional"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       },
       {
-        "name": "exampleRest",
         "type": {
-          "kind": "unsupported"
+          "root": {
+            "form": {
+              "kind": "unsupported"
+            },
+            "children": []
+          },
+          "limitations": [
+            {
+              "node_path": [],
+              "location": {
+                "kind": "whole_slot"
+              },
+              "reason": "unavailable_syntax",
+              "syntax": {
+                "kind": "unavailable"
+              }
+            }
+          ]
         },
         "kind": "variadic_positional",
-        "has_default": false
+        "binding": {
+          "kind": "named",
+          "name": "exampleRest"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": true,
+        "is_by_reference": false
       }
     ]
   },
@@ -1038,6 +1318,14 @@
       "limitations": []
     },
     "unresolved_methods": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
       "status": "complete",
       "limitations": []
     }

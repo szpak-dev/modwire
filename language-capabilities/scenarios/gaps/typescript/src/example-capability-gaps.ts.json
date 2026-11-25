@@ -203,7 +203,6 @@
     {
       "name": "ExampleAssignedValue",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 9,
       "declaration_annotations": [
         "ExampleClassDecorator"
@@ -246,7 +245,6 @@
         {
           "name": "exampleMethod",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [
             "ExampleMethodDecorator"
@@ -279,8 +277,14 @@
           "line_start": 25,
           "line_end": 28,
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "decorators": [
             "ExampleMethodDecorator"
@@ -291,6 +295,17 @@
             "qualified_name": "ExampleAssignedValue",
             "ordinal": 462,
             "content_digest": "3131f46dbfece8aab08095ce87b0011071dba5f3ea54d823e8050ff476277ddc"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -313,7 +328,13 @@
           "name": "exampleValue",
           "is_optional": false,
           "type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -338,14 +359,49 @@
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "typescript/src/example-capability-gaps.ts",
+                    "family": "class",
+                    "qualified_name": "ExampleAssignedValue",
+                    "ordinal": 462,
+                    "content_digest": "3131f46dbfece8aab08095ce87b0011071dba5f3ea54d823e8050ff476277ddc"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 1,
+              "line_end": 1
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleFirst",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -381,12 +437,20 @@
           "status": "complete",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     },
     {
       "name": "ExampleSecond",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -422,12 +486,20 @@
           "status": "complete",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     },
     {
       "name": "ExampleCombined",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -463,12 +535,44 @@
           "status": "complete",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "alias",
+        "target": {
+          "root": {
+            "form": {
+              "kind": "intersection"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "ExampleFirst"
+                },
+                "children": []
+              },
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "ExampleSecond"
+                },
+                "children": []
+              }
+            ]
+          },
+          "limitations": []
+        }
       }
     },
     {
       "name": "ExampleRuntime",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -504,6 +608,15 @@
           "status": "complete",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     }
   ],
@@ -511,7 +624,6 @@
     {
       "name": "ExampleClassDecorator",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 5,
       "declaration_annotations": [],
       "declaration_id": {
@@ -535,24 +647,53 @@
       "line_end": 5,
       "parameters": [
         {
-          "name": "exampleTarget",
           "type": {
-            "name": "T",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "T"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "exampleTarget"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "name": "T",
-        "kind": "reference"
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "T"
+          },
+          "children": []
+        },
+        "limitations": []
       },
-      "kind": "function"
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     },
     {
       "name": "ExampleMethodDecorator",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 9,
       "declaration_annotations": [],
       "declaration_id": {
@@ -576,35 +717,93 @@
       "line_end": 15,
       "parameters": [
         {
-          "name": "exampleTarget",
           "type": {
-            "name": "object",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "object"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "exampleTarget"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         },
         {
-          "name": "exampleProperty",
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "exampleProperty"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         },
         {
-          "name": "exampleDescriptor",
           "type": {
-            "name": "PropertyDescriptor",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "PropertyDescriptor"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "exampleDescriptor"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "name": "void",
-        "kind": "reference"
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "void"
+          },
+          "children": []
+        },
+        "limitations": []
       },
-      "kind": "function"
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "values": [
@@ -618,7 +817,6 @@
       },
       "name": "exampleValue",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_kind": "constant",
       "value_kind": "value_literal",
@@ -648,7 +846,12 @@
           },
           "kind": "member"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": []
     },
     {
       "declaration_id": {
@@ -660,7 +863,6 @@
       },
       "name": "ExampleRuntimeBase",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_kind": "constant",
       "value_kind": "value_unknown",
@@ -672,7 +874,12 @@
         "namespace": {
           "kind": "none"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": []
     }
   ],
   "declaration_relations": [
@@ -695,6 +902,16 @@
           "content_digest": "3131f46dbfece8aab08095ce87b0011071dba5f3ea54d823e8050ff476277ddc"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleFirst"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -716,6 +933,16 @@
           "content_digest": "3131f46dbfece8aab08095ce87b0011071dba5f3ea54d823e8050ff476277ddc"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleRuntimeBase"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -752,9 +979,19 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 39,
   "code_line_count": 31,
-  "public_symbol_count": 7
+  "public_symbol_count": 7,
+  "callable_aliases": [],
+  "member_relations": []
 }

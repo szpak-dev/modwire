@@ -30,7 +30,6 @@
     {
       "name": "TypeReferenceCases",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 7,
       "declaration_annotations": [],
       "declaration_id": {
@@ -71,7 +70,6 @@
         {
           "name": "constructor",
           "visibility": "internal",
-          "visibility_intent": "internal",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -102,7 +100,13 @@
           "line_start": 4,
           "line_end": 4,
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/TypeReferenceCases.java",
@@ -110,12 +114,22 @@
             "qualified_name": "TypeReferenceCases",
             "ordinal": 12884901889,
             "content_digest": "17f1eb2ecd1b3861b9ef1dab187bfed430f7a7195a2616205f8d3e8255232011"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "exampleTypes",
           "visibility": "internal",
-          "visibility_intent": "internal",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -147,36 +161,85 @@
           "line_end": 8,
           "parameters": [
             {
-              "name": "exampleNested",
               "type": {
-                "name": "List",
-                "arguments": [
-                  {
-                    "name": "String",
-                    "kind": "reference"
-                  }
-                ],
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "List"
+                  },
+                  "children": [
+                    {
+                      "form": {
+                        "kind": "named",
+                        "name": "String"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleNested"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             },
             {
-              "name": "exampleUnsupported",
               "type": {
-                "kind": "unsupported"
+                "root": {
+                  "form": {
+                    "kind": "unsupported"
+                  },
+                  "children": []
+                },
+                "limitations": [
+                  {
+                    "node_path": [],
+                    "location": {
+                      "kind": "whole_slot"
+                    },
+                    "reason": "unavailable_syntax",
+                    "syntax": {
+                      "kind": "unavailable"
+                    }
+                  }
+                ]
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleUnsupported"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "List",
-            "arguments": [
-              {
-                "name": "String",
-                "kind": "reference"
-              }
-            ],
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "List"
+              },
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "String"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/TypeReferenceCases.java",
@@ -184,9 +247,28 @@
             "qualified_name": "TypeReferenceCases",
             "ordinal": 12884901889,
             "content_digest": "17f1eb2ecd1b3861b9ef1dab187bfed430f7a7195a2616205f8d3e8255232011"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -241,9 +323,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 10,
   "code_line_count": 7,
-  "public_symbol_count": 0
+  "public_symbol_count": 0,
+  "callable_aliases": [],
+  "member_relations": []
 }
