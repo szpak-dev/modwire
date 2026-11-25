@@ -7,6 +7,7 @@ from ....shared.code.models.callables.source_overload_membership_kind import Sou
 from ....shared.code.models.declarations.declaration_family import DeclarationFamily
 from ....shared.code.models.declarations.source_binding_kind import SourceBindingKind
 from ....shared.code.models.declarations.source_member_relation import SourceMemberRelation
+from ....shared.code.models.declarations.source_scope_kind import SourceScopeKind
 from ....shared.code.models.dependencies.source_dependency_resolution import SourceDependencyResolution
 from ....shared.code.models.sources.source_manifest import SourceManifest
 from .implementation_manifest_validation_error import ImplementationManifestValidationError
@@ -159,6 +160,8 @@ class ImplementationManifestValidator:
     ) -> None:
         source_ids = {str(item.source_id) for item in self.source_manifest.sources}
         signature_ids = {item.id.canonical() for item in self.signatures}
+        parameter_owner_ids = callable_ids | signature_ids
+        span_target_ids = symbol_ids | signature_ids
         self.require(
             all(str(item.id.source_id) in source_ids for item in self.symbols),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
@@ -170,7 +173,7 @@ class ImplementationManifestValidator:
             "callable symbols",
         )
         self.require(
-            all(item.owner_id.canonical() in callable_ids | signature_ids for item in self.parameters),
+            all(item.owner_id.canonical() in parameter_owner_ids for item in self.parameters),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
             "parameter callables",
         )
@@ -191,7 +194,7 @@ class ImplementationManifestValidator:
             "declaration relation symbols",
         )
         self.require(
-            all(item.target_id in symbol_ids | signature_ids for item in self.spans),
+            all(item.target_id in span_target_ids for item in self.spans),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
             "span symbols",
         )
@@ -234,10 +237,48 @@ class ImplementationManifestValidator:
         callable_ids: set[str],
         attribute_ids: set[str],
     ) -> None:
+        declaration_ids = {
+            item.id.canonical()
+            for item in self.symbols
+            if item.id.family
+            in (
+                DeclarationFamily.CLASS,
+                DeclarationFamily.ABSTRACT_CLASS,
+                DeclarationFamily.INTERFACE,
+                DeclarationFamily.TYPE,
+            )
+        }
+        snapshots = {(item.source_id, item.content_digest) for item in self.source_manifest.sources}
+        self.require(
+            all((item.id.source_id, item.id.content_digest) in snapshots for item in self.symbols),
+            ImplementationManifestViolation.UNKNOWN_REFERENCE,
+            "symbol snapshots",
+        )
+        for callable_ in self.callables:
+            self.require(
+                callable_.callable_kind.declaration_family is callable_.symbol_id.family,
+                ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                "callable identity family",
+            )
+            owner = callable_.owner
+            method = callable_.symbol_id.family is DeclarationFamily.METHOD
+            self.require(
+                method != (owner.kind is SourceScopeKind.FILE),
+                ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                "callable owner state",
+            )
+            if owner.kind is SourceBindingKind.RESOLVED:
+                self.require(
+                    owner.declaration_id.canonical() in declaration_ids
+                    and owner.declaration_id.source_id == callable_.symbol_id.source_id
+                    and owner.declaration_id.content_digest == callable_.symbol_id.content_digest,
+                    ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                    "callable exact owner",
+                )
         self.require(
             all(
                 item.id.family is DeclarationFamily.SIGNATURE
-                and item.owner_id.canonical() in symbol_ids
+                and item.owner_id.canonical() in declaration_ids
                 and item.id.source_id == item.owner_id.source_id
                 and item.id.content_digest == item.owner_id.content_digest
                 for item in self.signatures
@@ -254,37 +295,68 @@ class ImplementationManifestValidator:
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
             "declaration relation targets",
         )
-        snapshots = {str(item.source_id): item.content_digest for item in self.source_manifest.sources}
         attributes = {item.id.canonical(): item for item in self.attributes}
         self.require(
-            all(snapshots.get(str(item.id.source_id)) == item.id.content_digest for item in self.attributes),
+            all(
+                (item.id.source_id, item.id.content_digest) in snapshots
+                and item.owner_symbol_id.canonical() in declaration_ids
+                and item.id.content_digest == item.owner_symbol_id.content_digest
+                for item in self.attributes
+            ),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
             "property snapshots",
         )
         alias_ids = {item.declaration_id.canonical() for item in self.callable_aliases}
+        alias_target_ids = callable_ids | alias_ids
+        callable_owners = {item.symbol_id.canonical(): item.owner for item in self.callables}
+        alias_owners = {item.declaration_id.canonical(): item.owner for item in self.callable_aliases}
         for alias in self.callable_aliases:
             self.require(
-                snapshots.get(str(alias.declaration_id.source_id)) == alias.declaration_id.content_digest,
+                (alias.declaration_id.source_id, alias.declaration_id.content_digest) in snapshots,
                 ImplementationManifestViolation.UNKNOWN_REFERENCE,
                 "callable alias snapshot",
             )
             self.require(
                 alias.owner.kind is not SourceBindingKind.RESOLVED
-                or alias.owner.declaration_id.canonical() in symbol_ids,
+                or (
+                    alias.owner.declaration_id.canonical() in declaration_ids
+                    and alias.owner.declaration_id.source_id == alias.declaration_id.source_id
+                    and alias.owner.declaration_id.content_digest == alias.declaration_id.content_digest
+                ),
                 ImplementationManifestViolation.UNKNOWN_REFERENCE,
                 "callable alias owner",
             )
             self.require(
                 alias.target.kind is not SourceBindingKind.RESOLVED
-                or alias.target.declaration_id.canonical() in callable_ids | alias_ids,
+                or alias.target.declaration_id.canonical() in alias_target_ids,
                 ImplementationManifestViolation.UNKNOWN_REFERENCE,
                 "callable alias target",
             )
+            if alias.target.kind is SourceBindingKind.RESOLVED:
+                target_id = alias.target.declaration_id.canonical()
+                target_owner = (
+                    alias_owners[target_id]
+                    if alias.target.declaration_id.family is DeclarationFamily.CALLABLE_ALIAS
+                    else callable_owners[target_id]
+                )
+                self.require(
+                    alias.target.declaration_id.source_id == alias.declaration_id.source_id
+                    and alias.target.declaration_id.content_digest == alias.declaration_id.content_digest
+                    and target_owner == alias.owner,
+                    ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                    "callable alias target owner",
+                )
         for relation in self.member_relations:
             self.require(
                 relation.source_declaration_id.canonical() in callable_ids,
                 ImplementationManifestViolation.UNKNOWN_REFERENCE,
                 "member relation source",
+            )
+            owner = callable_owners[relation.source_declaration_id.canonical()]
+            self.require(
+                owner.kind is SourceBindingKind.RESOLVED,
+                ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                "member relation source owner",
             )
             if relation.target.kind is SourceBindingKind.RESOLVED:
                 target_id = relation.target.declaration_id.canonical()
@@ -294,7 +366,8 @@ class ImplementationManifestValidator:
                     "member relation property",
                 )
                 self.require(
-                    relation.source_declaration_id.source_id == attributes[target_id].id.source_id,
+                    owner.kind is SourceBindingKind.RESOLVED
+                    and owner.declaration_id == attributes[target_id].owner_symbol_id,
                     ImplementationManifestViolation.UNKNOWN_REFERENCE,
                     "member relation snapshot",
                 )
@@ -304,7 +377,9 @@ class ImplementationManifestValidator:
                 self.require(
                     callable.overload.source_id == callable.symbol_id.source_id
                     and callable.overload.content_digest == callable.symbol_id.content_digest
-                    and callable.overload.callable_kind is callable.callable_kind,
+                    and callable.overload.callable_kind is callable.callable_kind
+                    and callable.overload.placement == callable.placement
+                    and callable.overload.name == callable.name,
                     ImplementationManifestViolation.INCONSISTENT_OVERLOAD,
                     callable.symbol_id.canonical(),
                 )

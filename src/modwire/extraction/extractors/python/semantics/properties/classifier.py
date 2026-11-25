@@ -22,7 +22,6 @@ from ......shared.code.models.values.source_property_origin_kind import SourcePr
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.property_candidate import PythonPropertyCandidate
-from ..library_symbol import PythonLibrarySymbol
 from ..policies.source_type_reader import PythonSourceTypeReader
 from ..type_context import PythonTypeContext
 
@@ -37,14 +36,6 @@ class PythonPropertyRule(ABC):
     @cached_property
     def annotation_is_optional_dispatch(self) -> Callable[[ast.expr, PythonTypeContext], bool]:
         return self.annotation_is_optional
-
-    @cached_property
-    def annotated_type_is_optional_dispatch(self) -> Callable[[ast.expr, PythonTypeContext], bool]:
-        return self.annotated_type_is_optional
-
-    @cached_property
-    def is_union_dispatch(self) -> Callable[[ast.operator], bool]:
-        return self.is_union
 
     @cached_property
     def value_is_none_dispatch(self) -> Callable[[ast.expr], bool]:
@@ -126,59 +117,8 @@ class PythonPropertyRule(ABC):
     def class_target(self, target: ast.Name) -> bool:
         return True
 
-    @singledispatchmethod
     def annotation_is_optional(self, node: ast.expr, context: PythonTypeContext) -> bool:
-        return False
-
-    @annotation_is_optional.register
-    def constant_annotation_is_optional(self, node: ast.Constant, context: PythonTypeContext) -> bool:
-        return node.value is None
-
-    @annotation_is_optional.register
-    def name_annotation_is_optional(self, node: ast.Name, context: PythonTypeContext) -> bool:
-        return False
-
-    @annotation_is_optional.register
-    def attribute_annotation_is_optional(self, node: ast.Attribute, context: PythonTypeContext) -> bool:
-        return False
-
-    @annotation_is_optional.register
-    def subscript_annotation_is_optional(self, node: ast.Subscript, context: PythonTypeContext) -> bool:
-        constructor = self.types.library_symbol(node.value, context)
-        if constructor is PythonLibrarySymbol.TYPING_OPTIONAL:
-            return True
-        if constructor is PythonLibrarySymbol.TYPING_UNION:
-            return self.annotation_is_optional_dispatch(node.slice, context)
-        if constructor in (PythonLibrarySymbol.TYPING_ANNOTATED, PythonLibrarySymbol.EXTENSIONS_ANNOTATED):
-            return self.annotated_type_is_optional_dispatch(node.slice, context)
-        return False
-
-    @annotation_is_optional.register
-    def union_annotation_is_optional(self, node: ast.BinOp, context: PythonTypeContext) -> bool:
-        return self.is_union_dispatch(node.op) and (
-            self.annotation_is_optional_dispatch(node.left, context)
-            or self.annotation_is_optional_dispatch(node.right, context)
-        )
-
-    @annotation_is_optional.register
-    def tuple_annotation_is_optional(self, node: ast.Tuple, context: PythonTypeContext) -> bool:
-        return any(self.annotation_is_optional_dispatch(item, context) for item in node.elts)
-
-    @singledispatchmethod
-    def annotated_type_is_optional(self, node: ast.expr, context: PythonTypeContext) -> bool:
-        return self.annotation_is_optional_dispatch(node, context)
-
-    @annotated_type_is_optional.register
-    def annotated_arguments_type_is_optional(self, node: ast.Tuple, context: PythonTypeContext) -> bool:
-        return bool(node.elts) and self.annotation_is_optional_dispatch(node.elts[0], context)
-
-    @singledispatchmethod
-    def is_union(self, operator: ast.operator) -> bool:
-        return False
-
-    @is_union.register
-    def bit_or_is_union(self, operator: ast.BitOr) -> bool:
-        return True
+        return self.types.observe(node, context).is_optional
 
     @singledispatchmethod
     def value_is_none(self, node: ast.expr) -> bool:
@@ -251,23 +191,8 @@ class PythonPropertyRule(ABC):
     ) -> tuple[SourceModifierKind, ...]:
         return self.annotation_modifiers(statement.annotation, context)
 
-    @singledispatchmethod
     def annotation_modifiers(self, annotation: ast.expr, context: PythonTypeContext) -> tuple[SourceModifierKind, ...]:
-        symbol = self.types.library_symbol(annotation, context)
-        return (
-            (SourceModifierKind.FINAL,)
-            if symbol in (PythonLibrarySymbol.TYPING_FINAL, PythonLibrarySymbol.EXTENSIONS_FINAL)
-            else ()
-        )
-
-    @annotation_modifiers.register
-    def subscript_modifiers(
-        self, annotation: ast.Subscript, context: PythonTypeContext
-    ) -> tuple[SourceModifierKind, ...]:
-        symbol = self.types.library_symbol(annotation.value, context)
-        if symbol in (PythonLibrarySymbol.TYPING_CLASS_VARIABLE, PythonLibrarySymbol.EXTENSIONS_CLASS_VARIABLE):
-            return self.annotation_modifiers(annotation.slice, context)
-        return self.annotation_modifiers(annotation.value, context)
+        return self.types.observe(annotation, context).modifiers
 
 
 class PythonPropertyClassifier(ABC):

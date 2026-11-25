@@ -7,6 +7,8 @@ from wireup import injectable
 
 from ......shared.code.models.declarations.declaration_family import DeclarationFamily
 from ...observations.class_candidate import PythonClassCandidate
+from ..library_symbol import PythonLibrarySymbol
+from ..type_context import PythonTypeContext
 from .classifier import PythonClassRule
 
 
@@ -14,30 +16,37 @@ from .classifier import PythonClassRule
 @dataclass(frozen=True)
 class AbstractClassRule(PythonClassRule):
     @cached_property
-    def is_abstract_method_dispatch(self) -> Callable[[ast.stmt], bool]:
+    def is_abstract_method_dispatch(self) -> Callable[[ast.stmt, PythonTypeContext], bool]:
         return self.is_abstract_method
 
     @property
     def order(self) -> int:
         return 10
 
-    def applies(self, candidate: PythonClassCandidate) -> bool:
+    def applies(self, candidate: PythonClassCandidate, context: PythonTypeContext) -> bool:
         node = candidate.node
-        return any(ast.unparse(base) in {"ABC", "abc.ABC"} for base in node.bases) or any(
-            self.is_abstract_method_dispatch(statement) for statement in node.body
-        )
+        member_context = PythonTypeContext(context.source, context.catalog, node, frozenset())
+        return any(
+            context.canonical_reference(ast.unparse(base)) is PythonLibrarySymbol.ABSTRACT_BASE for base in node.bases
+        ) or any(self.is_abstract_method_dispatch(statement, member_context) for statement in node.body)
 
     def classify(self, candidate: PythonClassCandidate) -> DeclarationFamily:
         return DeclarationFamily.ABSTRACT_CLASS
 
     @singledispatchmethod
-    def is_abstract_method(self, statement: ast.stmt) -> bool:
+    def is_abstract_method(self, statement: ast.stmt, context: PythonTypeContext) -> bool:
         return False
 
     @is_abstract_method.register
-    def function_is_abstract(self, statement: ast.FunctionDef) -> bool:
-        return any(ast.unparse(item).rsplit(".", 1)[-1] == "abstractmethod" for item in statement.decorator_list)
+    def function_is_abstract(self, statement: ast.FunctionDef, context: PythonTypeContext) -> bool:
+        return any(
+            context.canonical_reference(ast.unparse(item)) is PythonLibrarySymbol.ABSTRACT_METHOD
+            for item in statement.decorator_list
+        )
 
     @is_abstract_method.register
-    def async_function_is_abstract(self, statement: ast.AsyncFunctionDef) -> bool:
-        return any(ast.unparse(item).rsplit(".", 1)[-1] == "abstractmethod" for item in statement.decorator_list)
+    def async_function_is_abstract(self, statement: ast.AsyncFunctionDef, context: PythonTypeContext) -> bool:
+        return any(
+            context.canonical_reference(ast.unparse(item)) is PythonLibrarySymbol.ABSTRACT_METHOD
+            for item in statement.decorator_list
+        )

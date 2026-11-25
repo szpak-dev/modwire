@@ -8,6 +8,7 @@ from ......shared.code.models.declarations.declaration_family import Declaration
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.class_candidate import PythonClassCandidate
+from ..type_context import PythonTypeContext
 
 
 class PythonClassRule(ABC):
@@ -17,7 +18,7 @@ class PythonClassRule(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def applies(self, candidate: PythonClassCandidate) -> bool:
+    def applies(self, candidate: PythonClassCandidate, context: PythonTypeContext) -> bool:
         raise NotImplementedError
 
     @abstractmethod
@@ -27,7 +28,7 @@ class PythonClassRule(ABC):
 
 class PythonClassClassifier(ABC):
     @abstractmethod
-    def classify(self, candidate: PythonClassCandidate) -> DeclarationFamily:
+    def classify(self, candidate: PythonClassCandidate, context: PythonTypeContext) -> DeclarationFamily:
         raise NotImplementedError
 
 
@@ -36,8 +37,8 @@ class PythonClassClassifier(ABC):
 class OrderedPythonClassClassifier(PythonClassClassifier):
     rules: Mapping[Hashable, PythonClassRule]
 
-    def classify(self, candidate: PythonClassCandidate) -> DeclarationFamily:
+    def classify(self, candidate: PythonClassCandidate, context: PythonTypeContext) -> DeclarationFamily:
         for rule in sorted(self.rules.values(), key=lambda item: item.order):
-            if rule.applies(candidate):
+            if rule.applies(candidate, context):
                 return rule.classify(candidate)
         raise ExtractorInvariantError(ExtractorInvariantViolation.UNCLASSIFIED_CLASS, candidate.node.name)

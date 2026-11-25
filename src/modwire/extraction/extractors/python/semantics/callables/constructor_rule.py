@@ -4,6 +4,7 @@ from wireup import injectable
 
 from ......shared.code.models.callables.source_callable_kind import SourceCallableKind
 from ...observations.callable_candidate import PythonCallableCandidate
+from ..type_context import PythonTypeContext
 from .classifier import PythonCallableRule
 
 
@@ -14,7 +15,7 @@ class ConstructorCallableRule(PythonCallableRule):
     def order(self) -> int:
         return 35
 
-    def applies(self, candidate: PythonCallableCandidate) -> bool:
+    def applies(self, candidate: PythonCallableCandidate, context: PythonTypeContext) -> bool:
         return self.is_class_scope_dispatch(candidate.binding_scope) and candidate.name == "__init__"
 
     def classify(self, candidate: PythonCallableCandidate) -> SourceCallableKind:

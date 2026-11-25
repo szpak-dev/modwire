@@ -354,6 +354,11 @@ final class PhpStructuralIndex {
     public array $namespaces = [];
     public array $limitations = [];
 
+    public function isLiteral(Expr $expression): bool {
+        return $expression instanceof Node\Scalar
+            || ($expression instanceof Expr\ConstFetch && in_array(strtolower($expression->name->toString()), ['true', 'false', 'null'], true));
+    }
+
     public function __construct(public readonly string $sourceId, public readonly string $contentDigest, public readonly string $content, array $nodes) {
         $this->record = new NativeSourceRecord($sourceId, $contentDigest);
         $this->types = new PhpSourceTypeReader($this->record, $content);
@@ -576,6 +581,15 @@ function source_property_entry(
     string $origin,
     ?Expr $default
 ): array {
+    if ($default === null) {
+        $assignment = ['kind' => 'unassigned', 'expression' => '', 'reference' => ''];
+    } else {
+        $literal = $index->isLiteral($default);
+        $reference = !$literal && $default instanceof Expr\ConstFetch;
+        $assignment = ['kind' => $literal ? 'literal' : ($reference ? 'reference' : 'unresolved'),
+            'expression' => source_text($default, $index->content),
+            'reference' => $reference ? $default->name->toString() : ''];
+    }
     return [
         'declaration_id' => $index->createIdentity('property', $ownerDeclarationId['qualified_name'] . '.' . $name, $node),
         'owner_declaration_id' => $ownerDeclarationId,
@@ -587,14 +601,11 @@ function source_property_entry(
         'member_kind' => $memberKind,
         'origins' => [['kind' => $origin, 'placement' => $index->placement($node),
             'line_start' => $node->getStartLine(), 'line_end' => $node->getEndLine()]],
-        'assigned_values' => [$index->record->value('assignments', $default === null
-            ? ['kind' => 'unassigned', 'expression' => '', 'reference' => '']
-            : ['kind' => $default instanceof Node\Scalar || $default instanceof Expr\ConstFetch ? 'literal' : 'unresolved',
-                'expression' => source_text($default, $index->content), 'reference' => ''])],
+        'assigned_values' => [$index->record->value('assignments', $assignment)],
     ];
 }
 
-function value_kind(?Expr $expr): string {
+function value_kind(?Expr $expr, PhpStructuralIndex $index): string {
     if ($expr === null) {
         return 'value_unknown';
     }
@@ -604,7 +615,7 @@ function value_kind(?Expr $expr): string {
     if ($expr instanceof Expr\New_ || $expr instanceof Expr\Array_) {
         return 'value_object';
     }
-    if ($expr instanceof Node\Scalar || $expr instanceof Expr\ConstFetch) {
+    if ($index->isLiteral($expr)) {
         return 'value_literal';
     }
     return 'value_unknown';
@@ -793,7 +804,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                     'private',
                     $node,
                     'assignment',
-                    value_kind($node->expr),
+                    value_kind($node->expr, $index),
                     function_parent($parents) === null ? 'module' : 'local'
                 );
             }
@@ -807,7 +818,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                     'public',
                     $const,
                     'constant',
-                    value_kind($const->value),
+                    value_kind($const->value, $index),
                     'module'
                 );
             }
@@ -821,7 +832,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                     member_visibility($node),
                     $const,
                     'constant',
-                    value_kind($const->value),
+                    value_kind($const->value, $index),
                     'member'
                 );
             }

@@ -11,16 +11,20 @@ from ....shared.code.models.callables.source_unsupported_parameter import Source
 from ....shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ....shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
 from ....shared.code.models.declarations.source_declaration import SourceDeclaration
+from ....shared.code.models.declarations.source_file_scope import SourceFileScope
 from ....shared.code.models.declarations.source_member_relation import SourceMemberRelation
 from ....shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ....shared.code.models.declarations.source_namespace_membership_kind import SourceNamespaceMembershipKind
 from ....shared.code.models.declarations.source_no_visibility_convention import SourceNoVisibilityConvention
 from ....shared.code.models.declarations.source_placement import SourcePlacement
+from ....shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from ....shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
+from ....shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
 from ....shared.code.models.declarations.source_visibility import SourceVisibility
 from ....shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from ....shared.code.models.dependencies.source_dependency_resolution import SourceDependencyResolution
 from ....shared.code.models.maps.code_map import CodeMap
+from ....shared.code.models.sources.source_file import SourceFile
 from ..contracts.manifest_compiler import ManifestCompiler
 from ..models.implementation_manifest import ImplementationManifest
 from ..models.implementation_manifest_validation_error import ImplementationManifestValidationError
@@ -96,6 +100,21 @@ class CodeMapManifestCompiler(ManifestCompiler):
             )
         return tuple(result)
 
+    def callable_owners(
+        self, source: SourceFile
+    ) -> dict[DeclarationIdentity, SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget]:
+        owners: dict[DeclarationIdentity, SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget] = {}
+        file_owner = SourceFileScope()
+        for callable_ in (*source.functions, *source.callable_values, *source.anonymous_callables):
+            owners[callable_.declaration_id] = file_owner
+        for declaration in source.declarations:
+            owner = SourceResolvedTarget(declaration_id=declaration.declaration_id)
+            for method in (*declaration.methods, *declaration.abstract_methods):
+                owners[method.declaration_id] = owner
+        for unresolved_method in source.unresolved_methods:
+            owners[unresolved_method.declaration_id] = unresolved_method.owner
+        return owners
+
     def compile(self, code_map: CodeMap) -> ImplementationManifest:
         namespaces: set[ManifestNamespace] = set()
         symbols: list[ManifestSymbol] = []
@@ -114,6 +133,7 @@ class CodeMapManifestCompiler(ManifestCompiler):
         spans: list[ManifestSpan] = []
 
         for _, source_file in sorted(code_map.extraction.files.items(), key=lambda item: str(item[0])):
+            callable_owners = self.callable_owners(source_file)
             import_identity = str(source_file.import_identity)
             namespaces.update(
                 ManifestNamespace(kind=item.kind, qualified_name=item.qualified_name) for item in source_file.namespaces
@@ -201,6 +221,9 @@ class CodeMapManifestCompiler(ManifestCompiler):
                         callable_kind=callable_value.kind,
                         role=callable_value.role,
                         overload=callable_value.overload,
+                        owner=callable_owners[callable_id],
+                        placement=callable_value.placement,
+                        name=callable_value.name,
                     )
                 )
                 spans.append(

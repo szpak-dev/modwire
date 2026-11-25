@@ -9,5 +9,6 @@ build/
 dist/
 node_modules/
 vendor/
+src/modwire/extraction/extractors/resources/java/target/
 src/modwire/_version.py
 .coverage

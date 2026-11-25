@@ -26,6 +26,7 @@ interface Limitation { kind: 'unsupported_syntax' | 'dynamic_structure' | 'unres
 interface Coverage { status: 'complete' | 'incomplete' | 'not_applicable'; limitations: Limitation[] }
 interface SymbolMetadata { visibility: 'public' | 'protected' | 'private'; visibility_origin: 'explicit' | 'language_default'; visibility_convention: { kind: 'absent' }; modifiers: ('readonly')[] }
 type Overload = { membership_kind: 'standalone' } | { membership_kind: 'group'; source_id: string; content_digest: string; placement: Placement; name: string; callable_kind: CallableKind };
+interface OverloadEvidence { declarations: number; bodies: number }
 interface Callable extends SymbolMetadata { declaration_id: Identity; source_id: string; name: string; qualified_name: string; kind: CallableKind; declaration_annotations: string[]; line_start: number; line_end: number; line_count: number; parameters: Parameter[]; return_type: SourceType; type_parameters: TypeParameter[]; role: 'declaration' | 'body'; overload: Overload; decorators: string[]; docstring: string; placement: Placement }
 interface FunctionCallable extends Callable { kind: 'function' }
 interface AnonymousCallable extends Callable { kind: 'anonymous' }
@@ -65,6 +66,7 @@ class TypeScriptExtractor {
     readonly names = new Map<Identity, string>();
     readonly bindingsByScope = new Map<ts.Node, Map<string, ts.Node[]>>();
     readonly membersByContainer = new Map<ts.Node, Map<string, ts.Node[]>>();
+    readonly overloadsByParent = new Map<ts.Node, Map<string, Map<CallableKind, OverloadEvidence>>>();
     readonly blockSpans = new Map<ts.Block, BlockSpan>();
     readonly containers = new Map<ts.Node, ts.Node>();
     readonly callableNodes = new Map<CallableNode, CallableKind>();
@@ -304,12 +306,19 @@ class TypeScriptExtractor {
     }
     overload(node: CallableNode, kind: CallableKind, name: string, placement: Placement): Overload {
         if (!this.overloadCandidate(node)) return { membership_kind: 'standalone' };
-        const names = this.bindingsByScope.get(this.bindingScope(node));
-        if (names === undefined) throw new SourceInvariantFailure('Callable overload scope was not indexed.');
-        const nodes = names.get(name);
-        if (nodes === undefined) throw new SourceInvariantFailure('Callable overload name was not indexed.');
-        const peers = nodes.filter(candidate => this.overloadCandidate(candidate) && this.callableNodes.get(candidate) === kind);
-        if (peers.length < 2) return { membership_kind: 'standalone' };
+        if (!ts.isFunctionDeclaration(node)) {
+            const container = this.container(node);
+            const owner = this.identities.get(container);
+            const directMember = node.parent === container || (ts.isTypeAliasDeclaration(container) && node.parent === this.aliasType(container));
+            if (!directMember || owner === undefined || !['class', 'abstract_class', 'interface', 'type'].includes(owner.family)) return { membership_kind: 'standalone' };
+        }
+        const names = this.overloadsByParent.get(node.parent);
+        if (names === undefined) throw new SourceInvariantFailure('Callable overload parent was not indexed.');
+        const kinds = names.get(name);
+        if (kinds === undefined) throw new SourceInvariantFailure('Callable overload name was not indexed.');
+        const evidence = kinds.get(kind);
+        if (evidence === undefined) throw new SourceInvariantFailure('Callable overload kind was not indexed.');
+        if (evidence.declarations === 0 || evidence.declarations + evidence.bodies < 2 || evidence.bodies > 1) return { membership_kind: 'standalone' };
         return { membership_kind: 'group', source_id: this.sourceId, content_digest: this.digest, placement, name, callable_kind: kind };
     }
     overloadCandidate(node: ts.Node): node is ts.FunctionDeclaration | ts.MethodDeclaration | ts.MethodSignature | ts.ConstructorDeclaration {
@@ -333,7 +342,21 @@ class TypeScriptExtractor {
             const name = this.nativeName(identity);
             this.indexBinding(this.bindingsByScope, this.bindingScope(node), name, node);
             this.indexBinding(this.membersByContainer, this.container(node), name, node);
+            this.indexOverload(node, name);
         }
+    }
+    indexOverload(node: ts.Node, name: string): void {
+        if (!this.overloadCandidate(node)) return;
+        const kind = this.callableNodes.get(node);
+        if (kind === undefined) throw new SourceInvariantFailure('Callable overload candidate was not indexed.');
+        let names = this.overloadsByParent.get(node.parent);
+        if (names === undefined) { names = new Map<string, Map<CallableKind, OverloadEvidence>>(); this.overloadsByParent.set(node.parent, names); }
+        let kinds = names.get(name);
+        if (kinds === undefined) { kinds = new Map<CallableKind, OverloadEvidence>(); names.set(name, kinds); }
+        let evidence = kinds.get(kind);
+        if (evidence === undefined) { evidence = { declarations: 0, bodies: 0 }; kinds.set(kind, evidence); }
+        if (ts.isMethodSignature(node) || node.body === undefined) evidence.declarations++;
+        else evidence.bodies++;
     }
     indexBinding(index: Map<ts.Node, Map<string, ts.Node[]>>, scope: ts.Node, name: string, node: ts.Node): void {
         let names = index.get(scope);

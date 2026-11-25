@@ -1,12 +1,13 @@
 import ast
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import singledispatchmethod
 
 from wireup import injectable
 
 from ......shared.code.models.callables.source_parameter_kind import SourceParameterKind
 from ......shared.code.models.callables.source_unsupported_parameter_metadata import SourceUnsupportedParameterMetadata
+from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ......shared.code.models.inventories.inventory_source_location import InventorySourceLocation
 from ......shared.code.models.source_types.callable_form import SourceCallableTypeForm
 from ......shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
@@ -30,6 +31,7 @@ from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ..library_symbol import PythonLibrarySymbol
 from ..type_context import PythonTypeContext
+from ..type_observation import PythonTypeObservation
 from .parameter_metadata_reader import PythonParameterMetadataReader
 
 
@@ -39,37 +41,64 @@ class PythonSourceTypeReader:
     metadata: PythonParameterMetadataReader
 
     def read(self, annotation: ast.expr | None, context: PythonTypeContext) -> SourceTypeObservation:
+        return self.observe(annotation, context).type
+
+    def observe(self, annotation: ast.expr | None, context: PythonTypeContext) -> PythonTypeObservation:
+        key = (annotation, context.binding_scope, context.type_parameter_names)
+        if key in context.catalog.type_observations:
+            return context.catalog.type_observations[key]
         if annotation is None:
-            root = SourceTypeNode(form=SourceTypeStateForm(kind=SourceTypeKind.ABSENT), children=())
-            return SourceTypeObservation(root=root, limitations=())
-        root, limitations = self.visit(annotation, context, True, context.source.content)
-        return SourceTypeObservation(root=root, limitations=limitations)
+            result = PythonTypeObservation(
+                root=SourceTypeNode(form=SourceTypeStateForm(kind=SourceTypeKind.ABSENT), children=()),
+                limitations=(),
+                is_optional=False,
+                modifiers=(),
+                is_class_variable=False,
+            )
+        else:
+            result = self.visit(annotation, context, True, context.source.content)
+        context.catalog.type_observations[key] = result
+        return result
 
     @singledispatchmethod
     def visit(
         self, annotation: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
+    ) -> PythonTypeObservation:
         return self.unsupported(annotation, context, located, syntax_source)
 
     @visit.register
     def visit_name(
         self, annotation: ast.Name, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
-        return SourceTypeNode(form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=annotation.id), children=()), ()
+    ) -> PythonTypeObservation:
+        symbol = context.canonical_reference(annotation.id)
+        return PythonTypeObservation(
+            root=SourceTypeNode(form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=annotation.id), children=()),
+            limitations=(),
+            is_optional=False,
+            modifiers=self.native_modifiers(symbol),
+            is_class_variable=self.class_variable(symbol),
+        )
 
     @visit.register
     def visit_attribute(
         self, annotation: ast.Attribute, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
+    ) -> PythonTypeObservation:
         form = self.reference_form(annotation)
         if form.kind is not SourceTypeKind.NAMED:
             return self.unsupported(annotation, context, located, syntax_source)
-        return SourceTypeNode(form=form, children=()), ()
+        symbol = context.canonical_reference(form.name)
+        return PythonTypeObservation(
+            root=SourceTypeNode(form=form, children=()),
+            limitations=(),
+            is_optional=False,
+            modifiers=self.native_modifiers(symbol),
+            is_class_variable=self.class_variable(symbol),
+        )
 
     @visit.register
     def visit_subscript(
         self, annotation: ast.Subscript, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
+    ) -> PythonTypeObservation:
         head = self.reference_form(annotation.value)
         if head.kind is not SourceTypeKind.NAMED:
             return self.unsupported(annotation, context, located, syntax_source)
@@ -79,6 +108,17 @@ class PythonSourceTypeReader:
             if len(arguments) != 2:
                 return self.unsupported(annotation, context, located, syntax_source)
             return self.callable(arguments[0], arguments[1], context, located, syntax_source)
+        if (
+            canonical
+            in (
+                PythonLibrarySymbol.TYPING_FINAL,
+                PythonLibrarySymbol.EXTENSIONS_FINAL,
+                PythonLibrarySymbol.TYPING_CLASS_VARIABLE,
+                PythonLibrarySymbol.EXTENSIONS_CLASS_VARIABLE,
+            )
+            and len(arguments) != 1
+        ):
+            return self.unsupported(annotation, context, located, syntax_source)
         form: SourceNamedTypeForm | SourceCompositeTypeForm = head
         if canonical == PythonLibrarySymbol.TYPING_UNION:
             if len(arguments) < 2:
@@ -101,12 +141,41 @@ class PythonSourceTypeReader:
             )
         else:
             children = tuple(self.visit(argument, context, located, syntax_source) for argument in arguments)
+        if (
+            canonical
+            in (
+                PythonLibrarySymbol.TYPING_ANNOTATED,
+                PythonLibrarySymbol.EXTENSIONS_ANNOTATED,
+                PythonLibrarySymbol.TYPING_FINAL,
+                PythonLibrarySymbol.EXTENSIONS_FINAL,
+                PythonLibrarySymbol.TYPING_CLASS_VARIABLE,
+                PythonLibrarySymbol.EXTENSIONS_CLASS_VARIABLE,
+            )
+            and children
+        ):
+            return self.combine(
+                form,
+                children,
+                children[0].is_optional,
+                tuple(dict.fromkeys((*self.native_modifiers(canonical), *children[0].modifiers))),
+                self.class_variable(canonical) or children[0].is_class_variable,
+            )
         return self.combine(form, children)
+
+    def class_variable(self, symbol: PythonLibrarySymbol) -> bool:
+        return symbol in (PythonLibrarySymbol.TYPING_CLASS_VARIABLE, PythonLibrarySymbol.EXTENSIONS_CLASS_VARIABLE)
+
+    def native_modifiers(self, symbol: PythonLibrarySymbol) -> tuple[SourceModifierKind, ...]:
+        return (
+            (SourceModifierKind.FINAL,)
+            if symbol in (PythonLibrarySymbol.TYPING_FINAL, PythonLibrarySymbol.EXTENSIONS_FINAL)
+            else ()
+        )
 
     @visit.register
     def visit_binary(
         self, annotation: ast.BinOp, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
+    ) -> PythonTypeObservation:
         if not isinstance(annotation.op, ast.BitOr):
             return self.unsupported(annotation, context, located, syntax_source)
         return self.combine(
@@ -120,10 +189,16 @@ class PythonSourceTypeReader:
     @visit.register
     def visit_constant(
         self, annotation: ast.Constant, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
+    ) -> PythonTypeObservation:
         value: object = annotation.value
         if value is None:
-            return SourceTypeNode(form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name="None"), children=()), ()
+            return PythonTypeObservation(
+                root=SourceTypeNode(form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name="None"), children=()),
+                limitations=(),
+                is_optional=True,
+                modifiers=(),
+                is_class_variable=False,
+            )
         if not isinstance(value, str):
             return self.unsupported(annotation, context, located, syntax_source)
         try:
@@ -137,23 +212,29 @@ class PythonSourceTypeReader:
     @singledispatchmethod
     def callable(
         self, parameters: ast.expr, result: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
-        parameter, limitations = self.visit(parameters, context, located, syntax_source)
-        if parameter.form.kind is not SourceTypeKind.UNSUPPORTED:
-            limitations = (self.limitation(parameters, context, located, syntax_source), *limitations)
+    ) -> PythonTypeObservation:
+        parameter = self.visit(parameters, context, located, syntax_source)
+        if parameter.root.form.kind is not SourceTypeKind.UNSUPPORTED:
+            parameter = replace(
+                parameter,
+                limitations=(self.limitation(parameters, context, located, syntax_source), *parameter.limitations),
+            )
         return self.combine(
             SourceCallableTypeForm(
                 kind=SourceTypeKind.CALLABLE,
                 parameter_mode=SourceCallableTypeParameterMode.ORDERED,
                 parameter_metadata=(SourceUnsupportedParameterMetadata(kind=SourceParameterKind.UNSUPPORTED),),
             ),
-            ((parameter, limitations), self.visit(result, context, located, syntax_source)),
+            (
+                parameter,
+                self.visit(result, context, located, syntax_source),
+            ),
         )
 
     @callable.register
     def callable_list(
         self, parameters: ast.List, result: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
+    ) -> PythonTypeObservation:
         return self.combine(
             SourceCallableTypeForm(
                 kind=SourceTypeKind.CALLABLE,
@@ -169,7 +250,7 @@ class PythonSourceTypeReader:
     @callable.register
     def callable_constant(
         self, parameters: ast.Constant, result: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
+    ) -> PythonTypeObservation:
         value: object = parameters.value
         if value is Ellipsis:
             return self.combine(
@@ -195,15 +276,23 @@ class PythonSourceTypeReader:
     def combine(
         self,
         form: SourceNamedTypeForm | SourceCompositeTypeForm | SourceCallableTypeForm,
-        children: tuple[tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]], ...],
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
-        return (
-            SourceTypeNode(form=form, children=tuple(child for child, _ in children)),
-            tuple(
+        children: tuple[PythonTypeObservation, ...],
+        is_optional: bool = False,
+        modifiers: tuple[SourceModifierKind, ...] = (),
+        is_class_variable: bool = False,
+    ) -> PythonTypeObservation:
+        return PythonTypeObservation(
+            root=SourceTypeNode(form=form, children=tuple(child.root for child in children)),
+            limitations=tuple(
                 limitation.model_copy(update={"node_path": (index, *limitation.node_path)})
-                for index, (_, limitations) in enumerate(children)
-                for limitation in limitations
+                for index, child in enumerate(children)
+                for limitation in child.limitations
             ),
+            is_optional=is_optional
+            or form.kind is SourceTypeKind.NULLABLE
+            or (form.kind is SourceTypeKind.UNION and any(child.is_optional for child in children)),
+            modifiers=modifiers,
+            is_class_variable=is_class_variable,
         )
 
     def unsupported(
@@ -213,10 +302,13 @@ class PythonSourceTypeReader:
         located: bool,
         syntax_source: str,
         reason: SourceTypeLimitationKind = SourceTypeLimitationKind.UNSUPPORTED_SYNTAX,
-    ) -> tuple[SourceTypeNode, tuple[SourceTypeLimitation, ...]]:
-        return (
-            SourceTypeNode(form=SourceTypeStateForm(kind=SourceTypeKind.UNSUPPORTED), children=()),
-            (self.limitation(annotation, context, located, syntax_source, reason),),
+    ) -> PythonTypeObservation:
+        return PythonTypeObservation(
+            root=SourceTypeNode(form=SourceTypeStateForm(kind=SourceTypeKind.UNSUPPORTED), children=()),
+            limitations=(self.limitation(annotation, context, located, syntax_source, reason),),
+            is_optional=False,
+            modifiers=(),
+            is_class_variable=False,
         )
 
     def limitation(
@@ -289,7 +381,17 @@ class PythonSourceTypeReader:
         bound_kind = SourceTypeParameterBoundKind.NONE
         if parameter.bound is not None:
             if isinstance(parameter.bound, ast.Tuple):
-                bounds = tuple(self.read(bound, context) for bound in parameter.bound.elts)
+                if len(parameter.bound.elts) < 2:
+                    invalid = self.unsupported(
+                        parameter.bound,
+                        context,
+                        True,
+                        context.source.content,
+                        SourceTypeLimitationKind.INVALID_TYPE_SYNTAX,
+                    )
+                    bounds = (invalid.type,)
+                else:
+                    bounds = tuple(self.read(bound, context) for bound in parameter.bound.elts)
                 bound_kind = SourceTypeParameterBoundKind.CONSTRAINTS
             else:
                 bounds = (self.read(parameter.bound, context),)

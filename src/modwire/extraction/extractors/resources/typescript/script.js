@@ -227100,6 +227100,7 @@ class TypeScriptExtractor {
     names = new Map();
     bindingsByScope = new Map();
     membersByContainer = new Map();
+    overloadsByParent = new Map();
     blockSpans = new Map();
     containers = new Map();
     callableNodes = new Map();
@@ -227369,14 +227370,23 @@ class TypeScriptExtractor {
     overload(node, kind, name, placement) {
         if (!this.overloadCandidate(node))
             return { membership_kind: 'standalone' };
-        const names = this.bindingsByScope.get(this.bindingScope(node));
+        if (!ts_morph_1.ts.isFunctionDeclaration(node)) {
+            const container = this.container(node);
+            const owner = this.identities.get(container);
+            const directMember = node.parent === container || (ts_morph_1.ts.isTypeAliasDeclaration(container) && node.parent === this.aliasType(container));
+            if (!directMember || owner === undefined || !['class', 'abstract_class', 'interface', 'type'].includes(owner.family))
+                return { membership_kind: 'standalone' };
+        }
+        const names = this.overloadsByParent.get(node.parent);
         if (names === undefined)
-            throw new SourceInvariantFailure('Callable overload scope was not indexed.');
-        const nodes = names.get(name);
-        if (nodes === undefined)
+            throw new SourceInvariantFailure('Callable overload parent was not indexed.');
+        const kinds = names.get(name);
+        if (kinds === undefined)
             throw new SourceInvariantFailure('Callable overload name was not indexed.');
-        const peers = nodes.filter(candidate => this.overloadCandidate(candidate) && this.callableNodes.get(candidate) === kind);
-        if (peers.length < 2)
+        const evidence = kinds.get(kind);
+        if (evidence === undefined)
+            throw new SourceInvariantFailure('Callable overload kind was not indexed.');
+        if (evidence.declarations === 0 || evidence.declarations + evidence.bodies < 2 || evidence.bodies > 1)
             return { membership_kind: 'standalone' };
         return { membership_kind: 'group', source_id: this.sourceId, content_digest: this.digest, placement, name, callable_kind: kind };
     }
@@ -227404,7 +227414,34 @@ class TypeScriptExtractor {
             const name = this.nativeName(identity);
             this.indexBinding(this.bindingsByScope, this.bindingScope(node), name, node);
             this.indexBinding(this.membersByContainer, this.container(node), name, node);
+            this.indexOverload(node, name);
         }
+    }
+    indexOverload(node, name) {
+        if (!this.overloadCandidate(node))
+            return;
+        const kind = this.callableNodes.get(node);
+        if (kind === undefined)
+            throw new SourceInvariantFailure('Callable overload candidate was not indexed.');
+        let names = this.overloadsByParent.get(node.parent);
+        if (names === undefined) {
+            names = new Map();
+            this.overloadsByParent.set(node.parent, names);
+        }
+        let kinds = names.get(name);
+        if (kinds === undefined) {
+            kinds = new Map();
+            names.set(name, kinds);
+        }
+        let evidence = kinds.get(kind);
+        if (evidence === undefined) {
+            evidence = { declarations: 0, bodies: 0 };
+            kinds.set(kind, evidence);
+        }
+        if (ts_morph_1.ts.isMethodSignature(node) || node.body === undefined)
+            evidence.declarations++;
+        else
+            evidence.bodies++;
     }
     indexBinding(index, scope, name, node) {
         let names = index.get(scope);

@@ -81,31 +81,27 @@ class OrderedPythonSemanticReader(PythonSemanticReader):
             import_bindings[key].append(imported)
             if name not in unresolved[imported.binding_scope]:
                 unresolved[imported.binding_scope][name] = SourceUnresolvedReason.EXTERNAL
-        for declaration in observation.classes:
-            identities[declaration.node] = self.identities.create(
-                context, self.classes.classify(declaration), declaration.qualified_name, declaration.ordinal
-            )
-            scopes[declaration.node] = declaration.binding_scope
-        for callable in observation.callables:
-            kind = self.callables.classify(callable)
-            kinds[callable.node] = kind
-            identities[callable.node] = self.identities.create(
-                context, kind.declaration_family, callable.qualified_name, callable.ordinal
-            )
-            scopes[callable.node] = callable.binding_scope
-        callable_values = {candidate.identity_node for candidate in observation.callables}
-        property_targets = {candidate.target for candidate in observation.properties}
-        for value in observation.values:
-            identities[value.target] = self.identities.create(
-                context, DeclarationFamily.VALUE, value.qualified_name, value.ordinal
-            )
-            scopes[value.target] = value.binding_scope
         bindings: dict[tuple[ast.AST, str], list[ast.AST]] = {}
-        for node, scope in scopes.items():
-            key = (scope, identities[node].qualified_name.rsplit(".", 1)[-1])
+        for declaration in observation.classes:
+            scopes[declaration.node] = declaration.binding_scope
+            key = (declaration.binding_scope, declaration.node.name)
             if key not in bindings:
                 bindings[key] = []
-            bindings[key].append(node)
+            bindings[key].append(declaration.node)
+        for callable_ in observation.callables:
+            scopes[callable_.node] = callable_.binding_scope
+            key = (callable_.binding_scope, callable_.name)
+            if key not in bindings:
+                bindings[key] = []
+            bindings[key].append(callable_.node)
+        for value in observation.values:
+            scopes[value.target] = value.binding_scope
+            key = (value.binding_scope, value.target.id)
+            if key not in bindings:
+                bindings[key] = []
+            bindings[key].append(value.target)
+        callable_values = {candidate.identity_node for candidate in observation.callables}
+        property_targets = {candidate.target for candidate in observation.properties}
         catalog = PythonSemanticCatalog(
             scope_identities=identities,
             binding_scopes=scopes,
@@ -116,6 +112,27 @@ class OrderedPythonSemanticReader(PythonSemanticReader):
             unresolved_bindings=unresolved,
             wildcard_scopes=frozenset(wildcard_scopes),
         )
+        for declaration in observation.classes:
+            annotation_context = PythonTypeContext(
+                context, catalog, declaration.binding_scope, frozenset()
+            ).for_declaration(declaration.node)
+            identities[declaration.node] = self.identities.create(
+                context,
+                self.classes.classify(declaration, annotation_context),
+                declaration.qualified_name,
+                declaration.ordinal,
+            )
+        for callable_ in observation.callables:
+            annotation_context = PythonTypeContext(context, catalog, callable_.binding_scope, frozenset())
+            kind = self.callables.classify(callable_, annotation_context)
+            kinds[callable_.node] = kind
+            identities[callable_.node] = self.identities.create(
+                context, kind.declaration_family, callable_.qualified_name, callable_.ordinal
+            )
+        for value in observation.values:
+            identities[value.target] = self.identities.create(
+                context, DeclarationFamily.VALUE, value.qualified_name, value.ordinal
+            )
         for value in observation.values:
             annotation_context = PythonTypeContext(context, catalog, value.binding_scope, frozenset())
             if self.aliases.is_alias(value, annotation_context):

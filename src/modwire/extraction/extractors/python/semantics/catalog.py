@@ -32,6 +32,7 @@ from ..observations.import_candidate import PythonImportCandidate
 from ..observations.inventory_evidence import PythonInventoryEvidence
 from .contribution import PythonSemanticContribution
 from .library_symbol import PythonLibrarySymbol
+from .type_observation import PythonTypeObservation
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,15 @@ class PythonSemanticCatalog:
     inventory: PythonInventoryEvidence
     unresolved_bindings: dict[ast.AST, dict[str, SourceUnresolvedReason]]
     wildcard_scopes: frozenset[ast.AST]
+    type_observations: dict[tuple[ast.expr | None, ast.AST, frozenset[str]], PythonTypeObservation] = field(
+        default_factory=dict[tuple[ast.expr | None, ast.AST, frozenset[str]], PythonTypeObservation]
+    )
+    library_references: dict[tuple[str, ast.AST], PythonLibrarySymbol] = field(
+        default_factory=dict[tuple[str, ast.AST], PythonLibrarySymbol]
+    )
+    enum_exclusions: dict[ast.ClassDef, tuple[frozenset[str], bool]] = field(
+        default_factory=dict[ast.ClassDef, tuple[frozenset[str], bool]]
+    )
     placements: dict[ast.AST, SourcePlacement] = field(default_factory=dict[ast.AST, SourcePlacement])
     receiver_names: dict[ast.AST, str] = field(default_factory=dict[ast.AST, str])
     parameter_bindings: dict[ast.AST, tuple[str, ...]] = field(default_factory=dict[ast.AST, tuple[str, ...]])
@@ -81,6 +91,9 @@ class PythonSemanticCatalog:
             inventory=self.inventory,
             unresolved_bindings=self.unresolved_bindings,
             wildcard_scopes=self.wildcard_scopes,
+            type_observations=self.type_observations,
+            library_references=self.library_references,
+            enum_exclusions=self.enum_exclusions,
             placements=self.placements,
             receiver_names=self.receiver_names,
             parameter_bindings=self.parameter_bindings,
@@ -251,23 +264,36 @@ class PythonSemanticCatalog:
         }
 
     def library_symbol(self, reference: str, binding_scope: ast.AST) -> PythonLibrarySymbol:
-        target, scope = self.resolve(reference, binding_scope)
-        if target.kind is not SourceBindingKind.UNRESOLVED or target.reason is not SourceUnresolvedReason.EXTERNAL:
-            return PythonLibrarySymbol.UNRECOGNIZED
+        key = (reference, binding_scope)
+        if key not in self.library_references:
+            self.library_references[key] = self.read_library_symbol(reference, binding_scope)
+        return self.library_references[key]
+
+    def read_library_symbol(self, reference: str, binding_scope: ast.AST) -> PythonLibrarySymbol:
         name, separator, suffix = reference.partition(".")
-        key = (scope, name)
-        if scope in self.wildcard_scopes or key in self.bindings or name in self.parameter_names(scope):
-            return PythonLibrarySymbol.UNRECOGNIZED
-        if key in self.import_bindings:
-            imports = self.import_bindings[key]
-            if len(imports) != 1 or imports[0].is_relative:
+        scope = binding_scope
+        while True:
+            key = (scope, name)
+            if scope in self.wildcard_scopes or name in self.parameter_names(scope):
                 return PythonLibrarySymbol.UNRECOGNIZED
-            imported = imports[0]
-            canonical = self.imported_name(imported.node, imported.alias) + separator + suffix
-        elif not separator:
-            canonical = f"builtins.{reference}"
-        else:
-            return PythonLibrarySymbol.UNRECOGNIZED
+            if scope in self.unresolved_bindings and name in self.unresolved_bindings[scope]:
+                if self.unresolved_bindings[scope][name] is not SourceUnresolvedReason.EXTERNAL:
+                    return PythonLibrarySymbol.UNRECOGNIZED
+            if key in self.bindings and self.bindings[key]:
+                return PythonLibrarySymbol.UNRECOGNIZED
+            if key in self.import_bindings:
+                imports = self.import_bindings[key]
+                if len(imports) != 1 or imports[0].is_relative:
+                    return PythonLibrarySymbol.UNRECOGNIZED
+                imported = imports[0]
+                canonical = self.imported_name(imported.node, imported.alias) + separator + suffix
+                break
+            if scope not in self.binding_scopes:
+                if separator:
+                    return PythonLibrarySymbol.UNRECOGNIZED
+                canonical = f"builtins.{reference}"
+                break
+            scope = self.lookup_parent(self.binding_scopes[scope])
         if canonical in self.library_symbols:
             return self.library_symbols[canonical]
         return PythonLibrarySymbol.UNRECOGNIZED

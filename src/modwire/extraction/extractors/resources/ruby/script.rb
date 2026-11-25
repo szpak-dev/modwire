@@ -102,6 +102,7 @@ class RubySourceExtractor
     @relations = []
     @callable_aliases = []
     @callable_bindings = {}
+    @binding_certain = true
     @visibility_origins = {}.compare_by_identity
     @declaration_nodes = {}
     @declarations_by_qualified_name = {}
@@ -297,7 +298,7 @@ class RubySourceExtractor
       name = "<lambda@#{statement.location.start_offset}>"
       fact = callable_fact(statement, name, lexical_name(name, lexical_scope), "anonymous", visibility, lexical_scope, owner)
       @callable_facts << {"node" => statement, "json" => fact, "owner" => owner}
-      collect_body(statement.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
+      collect_uncertain_body(statement.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
       return visibility
     when :call_node
       if statement.receiver.nil? && VISIBILITIES.include?(statement.name)
@@ -330,8 +331,20 @@ class RubySourceExtractor
       collect_alias(statement, owner, declaration, lexical_scope, singleton_target)
       return visibility
     end
-    statement.each_child_node { |child| collect_body(child, owner, declaration, lexical_scope, singleton_target, instance_member_kind) }
+    statement.each_child_node { |child| collect_uncertain_body(child, owner, declaration, lexical_scope, singleton_target, instance_member_kind) }
     visibility
+  end
+
+  def collect_uncertain_body(node, owner, declaration, lexical_scope, singleton_target, instance_member_kind)
+    previous = @binding_certain
+    @binding_certain = false
+    collect_body(node, owner, declaration, lexical_scope, singleton_target, instance_member_kind)
+  ensure
+    @binding_certain = previous
+  end
+
+  def retain_callable_binding(owner, singleton, name, target)
+    @callable_bindings[[owner, singleton, name]] = @binding_certain ? target : target_fact({"kind" => "unresolved", "reason" => "dynamic"})
   end
 
   def collect_callable(node, owner, declaration, lexical_scope, singleton_target, instance_member_kind, visibility)
@@ -380,10 +393,10 @@ class RubySourceExtractor
     end
     binding_owner = target.nil? ? :file : target.fetch("kind") == "resolved" ? target.fetch("declaration_id") : :unresolved
     if binding_owner != :unresolved
-      @callable_bindings[[binding_owner, singleton, name]] = target_fact({"kind" => "resolved", "declaration_id" => fact.fetch("declaration_id")})
+      retain_callable_binding(binding_owner, singleton, name, target_fact({"kind" => "resolved", "declaration_id" => fact.fetch("declaration_id")}))
     end
     @callable_facts << {"node" => node, "json" => fact, "owner" => target_owner}
-    collect_body(node.body, target_owner, body_declaration, declaration_scope(fact.fetch("declaration_id")), nil, singleton ? :static : :instance)
+    collect_uncertain_body(node.body, target_owner, body_declaration, declaration_scope(fact.fetch("declaration_id")), nil, singleton ? :static : :instance)
   end
 
   def callable_fact(node, name, qualified_name, kind, visibility, lexical_scope, owner)
@@ -441,7 +454,7 @@ class RubySourceExtractor
                     when "resolved" then alias_owner.fetch("declaration_id")
                     else :unresolved
                     end
-    target = if binding_owner == :unresolved
+    target = if !@binding_certain || binding_owner == :unresolved
                target_fact({"kind" => "unresolved", "reason" => "dynamic"})
              else
                @callable_bindings.fetch([binding_owner, !singleton_target.nil?, reference]) do
@@ -453,7 +466,7 @@ class RubySourceExtractor
             "target_reference" => reference, "target" => target,
             "line_start" => node.location.start_line, "line_end" => node.location.end_line}
     @callable_aliases << fact
-    @callable_bindings[[binding_owner, !singleton_target.nil?, name]] = target unless binding_owner == :unresolved
+    retain_callable_binding(binding_owner, !singleton_target.nil?, name, target) unless binding_owner == :unresolved
   end
 
   def target_declaration(target, declaration)
@@ -672,7 +685,7 @@ class RubySourceExtractor
       fact = callable_fact(node.value, name, qualified, "callable_value", "private", lexical_scope, owner)
       fact.merge!("declaration_kind" => "assignment", "value_kind" => "value_callable", "scope" => lexical_scope.fetch("kind") == "file" ? "module" : "local")
       @callable_facts << {"node" => node.value, "json" => fact, "owner" => owner}
-      collect_body(node.value.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
+      collect_uncertain_body(node.value.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
     else
       @values << {"declaration_id" => identity("value", qualified, ordinal(node)), "name" => name,
         **symbol_metadata("private"), "line_count" => line_count(node.location.start_line, node.location.end_line),
@@ -718,7 +731,7 @@ class RubySourceExtractor
     fact.merge!("declaration_kind" => "constant", "value_kind" => "value_callable",
                 "scope" => constant_scope(owner))
     @callable_facts << {"node" => value, "json" => fact, "owner" => owner}
-    collect_body(value.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
+    collect_uncertain_body(value.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
   end
 
   def constant_scope(owner)

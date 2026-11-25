@@ -7,6 +7,7 @@ from wireup import injectable
 
 from ......shared.code.models.callables.source_callable_kind import SourceCallableKind
 from ...observations.callable_candidate import PythonCallableCandidate
+from ..type_context import PythonTypeContext
 from .classifier import PythonCallableRule
 
 
@@ -21,7 +22,7 @@ class FunctionCallableRule(PythonCallableRule):
     def order(self) -> int:
         return 50
 
-    def applies(self, candidate: PythonCallableCandidate) -> bool:
+    def applies(self, candidate: PythonCallableCandidate, context: PythonTypeContext) -> bool:
         return True
 
     def classify(self, candidate: PythonCallableCandidate) -> SourceCallableKind:

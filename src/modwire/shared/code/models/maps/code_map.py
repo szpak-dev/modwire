@@ -96,7 +96,7 @@ class CodeMap(ValueModel):
             form = node.form
             if form.kind is SourceTypeKind.UNSUPPORTED:
                 unknown_type = True
-            elif form.kind is not SourceTypeKind.ABSENT:
+            else:
                 known_type = True
             if form.kind is SourceTypeKind.CALLABLE:
                 for metadata in form.parameter_metadata:

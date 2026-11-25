@@ -24,10 +24,8 @@ class SourceTypeParameter(ImmutableCodeValue):
     @model_validator(mode="after")
     def validate_bounds(self) -> Self:
         count = len(self.bounds)
-        if (
-            (self.bound_kind is SourceTypeParameterBoundKind.NONE and count != 0)
-            or (self.bound_kind is SourceTypeParameterBoundKind.UPPER and count == 0)
-            or (self.bound_kind is SourceTypeParameterBoundKind.CONSTRAINTS and count < 2)
+        if (self.bound_kind is SourceTypeParameterBoundKind.NONE and count != 0) or (
+            self.bound_kind is SourceTypeParameterBoundKind.UPPER and count == 0
         ):
             raise CodeValidationError(CodeViolation.INVALID_TYPE_PARAMETER_BOUNDS, self.name)
         return self

@@ -191,20 +191,11 @@ class PropertySemanticContributor(PythonSemanticContributor):
 
     @class_member_kind.register
     def annotated_member_kind(self, statement: ast.AnnAssign, context: PythonTypeContext) -> SourceMemberKind:
-        return self.annotated_scope(statement.annotation, context)
-
-    @singledispatchmethod
-    def annotated_scope(self, annotation: ast.expr, context: PythonTypeContext) -> SourceMemberKind:
-        symbol = self.types.library_symbol(annotation, context)
         return (
             SourceMemberKind.STATIC
-            if symbol in (PythonLibrarySymbol.TYPING_CLASS_VARIABLE, PythonLibrarySymbol.EXTENSIONS_CLASS_VARIABLE)
+            if self.types.observe(statement.annotation, context).is_class_variable
             else SourceMemberKind.INSTANCE
         )
-
-    @annotated_scope.register
-    def subscript_scope(self, annotation: ast.Subscript, context: PythonTypeContext) -> SourceMemberKind:
-        return self.annotated_scope(annotation.value, context)
 
     @singledispatchmethod
     def accessor_symbol(
