@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { Project, ScriptKind, ts } from 'ts-morph';
 
-type Family = 'class' | 'abstract_class' | 'interface' | 'type' | 'namespace' | 'function' | 'method' | 'property' | 'value' | 'callable';
+type Family = 'class' | 'abstract_class' | 'interface' | 'type' | 'namespace' | 'function' | 'method' | 'property' | 'value' | 'callable' | 'signature' | 'callable_alias';
 type CallableKind = 'function' | 'instance_method' | 'static_method' | 'constructor' | 'callable_value' | 'anonymous';
 interface Identity { source_id: string; content_digest: string; family: Family; qualified_name: string; ordinal: number }
 type Target = { kind: 'resolved'; declaration_id: Identity } | { kind: 'unresolved'; reason: 'external' | 'dynamic' | 'ambiguous' | 'unobserved' };
@@ -13,22 +13,43 @@ type Container = { kind: 'file' } | { kind: 'declaration'; declaration_id: Ident
 interface BlockSpan { start_utf8_offset: number; end_utf8_offset: number }
 type Scope = Container | ({ kind: 'block'; container: Container } & BlockSpan);
 interface Placement { lexical_scope: Scope; namespace: { kind: 'none' } | { kind: 'member'; namespace_reference: string; target: Target } }
-type SourceType = { kind: 'absent' | 'unsupported' } | { kind: 'reference'; name: string; arguments: SourceType[] };
-interface Parameter { name: string; type: SourceType; kind: 'positional' | 'variadic_positional'; has_default: boolean }
+type ParameterBinding = { kind: 'named'; name: string } | { kind: 'pattern'; syntax: string; bound_names: string[] } | { kind: 'anonymous' };
+type ParameterDefault = { kind: 'absent' } | { kind: 'authored'; expression: string };
+interface ParameterMetadata { kind: 'positional_only' | 'variadic_positional'; binding: ParameterBinding; default: ParameterDefault; is_optional: boolean; is_by_reference: boolean }
+interface TypeLimitation { node_path: number[]; reason: 'unsupported_syntax'; location: { kind: 'source'; start_line: number; end_line: number }; syntax: { kind: 'observed'; expression: string } }
+type TypeForm = { kind: 'absent' | 'unsupported' } | { kind: 'named'; name: string } | { kind: 'union' | 'intersection' | 'array' | 'tuple' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
+interface TypeTree { form: TypeForm; children: TypeTree[] }
+interface SourceType { root: TypeTree; limitations: TypeLimitation[] }
+interface TypeParameter { name: string; kind: 'type'; bound_kind: 'none' | 'upper'; bounds: SourceType[]; default: SourceType; variance: 'undeclared' | 'invariant' | 'covariant' | 'contravariant' }
+interface Parameter extends ParameterMetadata { type: SourceType }
 interface Limitation { kind: 'unsupported_syntax' | 'dynamic_structure' | 'unresolved_ownership'; location: { kind: 'source'; start_line: number; end_line: number }; description: string }
 interface Coverage { status: 'complete' | 'incomplete' | 'not_applicable'; limitations: Limitation[] }
-interface Callable { declaration_id: Identity; source_id: string; name: string; qualified_name: string; kind: CallableKind; visibility: string; visibility_intent: string; declaration_annotations: string[]; line_start: number; line_end: number; line_count: number; parameters: Parameter[]; return_type: SourceType; decorators: string[]; docstring: string; placement: Placement; owner_declaration_id?: Identity; owner?: { kind: 'unresolved'; reason: 'dynamic' }; receiver_reference?: string; declaration_kind?: string; value_kind?: string; scope?: string }
-interface Property { declaration_id: Identity; owner_declaration_id: Identity; name: string; type: SourceType; is_optional: boolean; visibility: string; member_kind: string; placement: Placement; assigned_values: { kind: string; expression: string; reference: string }[] }
-interface Signature { kind: 'call' | 'construct' | 'index'; line_count: number; declared_args: number; optional_args: number }
-interface Declaration { declaration_id: Identity; kind: string; name: string; visibility: string; visibility_intent: string; declaration_annotations: string[]; line_count: number; methods: Callable[]; abstract_methods: Callable[]; properties: Property[]; signatures: Signature[]; inventory: Record<string, Coverage>; placement: Placement }
-interface Value { declaration_id: Identity; name: string; visibility: string; visibility_intent: string; line_count: number; declaration_kind: string; value_kind: string; scope: string; placement: Placement }
+interface SymbolMetadata { visibility: 'public' | 'protected' | 'private'; visibility_origin: 'explicit' | 'language_default'; visibility_convention: { kind: 'absent' }; modifiers: ('readonly')[] }
+type Overload = { membership_kind: 'standalone' } | { membership_kind: 'group'; source_id: string; content_digest: string; placement: Placement; name: string; callable_kind: CallableKind };
+interface Callable extends SymbolMetadata { declaration_id: Identity; source_id: string; name: string; qualified_name: string; kind: CallableKind; declaration_annotations: string[]; line_start: number; line_end: number; line_count: number; parameters: Parameter[]; return_type: SourceType; type_parameters: TypeParameter[]; role: 'declaration' | 'body'; overload: Overload; decorators: string[]; docstring: string; placement: Placement }
+interface FunctionCallable extends Callable { kind: 'function' }
+interface AnonymousCallable extends Callable { kind: 'anonymous' }
+interface MethodCallable extends Callable { kind: 'instance_method' | 'static_method' | 'constructor'; owner_declaration_id: Identity }
+interface UnresolvedMethodCallable extends Callable { kind: 'instance_method' | 'static_method' | 'constructor'; owner: { kind: 'unresolved'; reason: 'dynamic' }; receiver_reference: string }
+interface ValueCallable extends Callable { kind: 'callable_value'; declaration_kind: 'constant' | 'assignment'; value_kind: 'value_callable'; scope: 'module' | 'local' }
+interface PropertyOrigin { kind: 'field' | 'accessor' | 'promoted_parameter' | 'enum_member'; placement: Placement; line_start: number; line_end: number }
+interface AssignedValue { kind: 'unassigned' | 'unresolved'; expression: string; reference: string }
+interface Property extends SymbolMetadata { declaration_id: Identity; owner_declaration_id: Identity; name: string; type: SourceType; is_optional: boolean; origins: PropertyOrigin[]; member_kind: 'static' | 'instance'; placement: Placement; assigned_values: AssignedValue[] }
+interface Signature { declaration_id: Identity; owner_declaration_id: Identity; kind: 'call' | 'construct' | 'index'; parameters: Parameter[]; return_type: SourceType; type_parameters: TypeParameter[]; line_start: number; line_end: number; placement: Placement }
+type DeclarationPayload = { kind: 'ordinary' | 'object_alias' | 'signature_alias' } | { kind: 'alias'; target: SourceType };
+interface MemberInventory { methods: Coverage; abstract_methods: Coverage; properties: Coverage; signatures: Coverage }
+interface Declaration extends SymbolMetadata { declaration_id: Identity; kind: string; name: string; declaration_annotations: string[]; line_count: number; methods: MethodCallable[]; abstract_methods: MethodCallable[]; properties: Property[]; signatures: Signature[]; type_parameters: TypeParameter[]; payload: DeclarationPayload; inventory: MemberInventory; placement: Placement }
+interface Value extends SymbolMetadata { declaration_id: Identity; name: string; line_count: number; declaration_kind: string; value_kind: string; scope: string; placement: Placement }
+interface MemberRelation { source_declaration_id: Identity; kind: 'getter_of' | 'setter_of'; target: Target }
+interface FileInventory { declarations: Coverage; functions: Coverage; values: Coverage; callable_values: Coverage; anonymous_callables: Coverage; namespaces: Coverage; exports: Coverage; unresolved_methods: Coverage; callable_aliases: Coverage; member_relations: Coverage }
 interface Namespace { kind: 'namespace' | 'module'; declaration_id: Identity; placement: Placement }
 interface Export { name: string; local_name: string; kind: string; crossing_type: string; path: string; is_relative: boolean; normalized_path: string; is_reexport: boolean; is_default: boolean; is_aliased: boolean; statement_id: number; binding: { kind: 'resolved'; declaration_ids: Identity[] } | { kind: 'unresolved'; reason: 'external' | 'dynamic' | 'ambiguous' | 'unobserved' } }
 interface Import { path: string; is_relative: boolean; normalized_path: string; imported_name: string; is_aliased: boolean; crossing_type: string; file_barrier_crossed: boolean; statement_id: number; join_key: string; uses_joined_import: boolean; imported_symbols: { name: string; alias: string; is_aliased: boolean; is_default: boolean; is_namespace: boolean; is_star: boolean }[] }
 interface Call { source_callable_id: Identity; ordinal: number; target_callable_id: Identity | null; source_id: string; line: number; expression: string; resolution: string; target_name: string }
-interface Relation { source_declaration_id: Identity; kind: string; target_reference: string; target: Target }
-interface ExtractedFile { imports: Import[]; exports: Export[]; namespaces: Namespace[]; declarations: Declaration[]; functions: Callable[]; values: Value[]; callable_values: Callable[]; anonymous_callables: Callable[]; unresolved_methods: Callable[]; calls: Call[]; declaration_relations: Relation[]; inventory: Record<string, Coverage>; line_count: number; code_line_count: number; public_symbol_count: number }
+interface Relation { source_declaration_id: Identity; kind: string; target_reference: string; target: Target; target_type: SourceType }
+interface ExtractedFile { imports: Import[]; exports: Export[]; namespaces: Namespace[]; declarations: Declaration[]; functions: FunctionCallable[]; values: Value[]; callable_values: ValueCallable[]; anonymous_callables: AnonymousCallable[]; unresolved_methods: UnresolvedMethodCallable[]; callable_aliases: never[]; member_relations: MemberRelation[]; calls: Call[]; declaration_relations: Relation[]; inventory: FileInventory; line_count: number; code_line_count: number; public_symbol_count: number }
 type CallableNode = ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction | ts.MethodDeclaration | ts.MethodSignature | ts.ConstructorDeclaration | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration;
+type SignatureNode = ts.CallSignatureDeclaration | ts.ConstructSignatureDeclaration | ts.IndexSignatureDeclaration | ts.FunctionTypeNode | ts.ConstructorTypeNode;
 type DeclarationNode = ts.ClassDeclaration | ts.ClassExpression | ts.InterfaceDeclaration | ts.TypeAliasDeclaration | ts.EnumDeclaration;
 
 class SourceParseFailure extends Error {
@@ -41,6 +62,7 @@ class TypeScriptExtractor {
     readonly source: ts.SourceFile;
     readonly digest: string;
     readonly identities = new Map<ts.Node, Identity>();
+    readonly names = new Map<Identity, string>();
     readonly bindingsByScope = new Map<ts.Node, Map<string, ts.Node[]>>();
     readonly membersByContainer = new Map<ts.Node, Map<string, ts.Node[]>>();
     readonly blockSpans = new Map<ts.Block, BlockSpan>();
@@ -50,7 +72,13 @@ class TypeScriptExtractor {
     readonly aliasTypes = new Map<ts.TypeAliasDeclaration, ts.TypeNode>();
     readonly declarations = new Map<ts.Node, Declaration>();
     readonly callables = new Map<Identity, Callable>();
-    readonly inventory: Record<string, Coverage> = {};
+    readonly inventory: FileInventory;
+    readonly methods = new Map<Identity, MethodCallable>();
+    readonly functions: FunctionCallable[] = [];
+    readonly callableValues: ValueCallable[] = [];
+    readonly anonymousCallables: AnonymousCallable[] = [];
+    readonly unresolvedMethods: UnresolvedMethodCallable[] = [];
+    readonly memberRelations: MemberRelation[] = [];
     readonly imports: Import[] = [];
     readonly exports: Export[] = [];
     readonly values: Value[] = [];
@@ -71,12 +99,16 @@ class TypeScriptExtractor {
             throw new SourceParseFailure(filePath, location.line + 1, location.character + 1, ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
         }
         this.digest = createHash('sha256').update(content).digest('hex');
-        for (const family of ['declarations', 'functions', 'values', 'callable_values', 'anonymous_callables', 'namespaces', 'exports']) this.inventory[family] = this.coverage();
-        this.inventory.unresolved_methods = this.coverage();
+        this.inventory = {
+            declarations: this.coverage(), functions: this.coverage(), values: this.coverage(),
+            callable_values: this.coverage(), anonymous_callables: this.coverage(), namespaces: this.coverage(),
+            exports: this.coverage(), unresolved_methods: this.coverage(),
+            callable_aliases: this.coverage('not_applicable'), member_relations: this.coverage(),
+        };
     }
 
     coverage(status: 'complete' | 'not_applicable' = 'complete'): Coverage { return { status, limitations: [] }; }
-    limit(family: string, node: ts.Node, description: string): void {
+    limit(family: keyof FileInventory, node: ts.Node, description: string): void {
         const coverage = this.inventory[family];
         coverage.status = 'incomplete';
         coverage.limitations.push({ kind: 'unsupported_syntax', location: { kind: 'source', start_line: this.line(node.getStart(this.source)), end_line: this.line(node.end - 1) }, description });
@@ -84,7 +116,7 @@ class TypeScriptExtractor {
     line(position: number): number { return this.source.getLineAndCharacterOfPosition(position).line + 1; }
     lineCount(node: ts.Node): number { return this.line(node.end - 1) - this.line(node.getStart(this.source)) + 1; }
     modifier(node: ts.Node, kind: ts.SyntaxKind): boolean { return ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some(modifier => modifier.kind === kind) ?? false); }
-    visibility(node: ts.Node): string { return this.modifier(node, ts.SyntaxKind.PrivateKeyword) ? 'private' : this.modifier(node, ts.SyntaxKind.ProtectedKeyword) ? 'protected' : 'public'; }
+    visibility(node: ts.Node): SymbolMetadata['visibility'] { return this.modifier(node, ts.SyntaxKind.PrivateKeyword) ? 'private' : this.modifier(node, ts.SyntaxKind.ProtectedKeyword) ? 'protected' : 'public'; }
     decorators(node: ts.Node): string[] { return ts.canHaveDecorators(node) ? (ts.getDecorators(node)?.map(decorator => decorator.expression.getText(this.source)) ?? []) : []; }
     identity(node: ts.Node): Identity {
         const identity = this.identities.get(node);
@@ -103,8 +135,15 @@ class TypeScriptExtractor {
     }
     createIdentity(node: ts.Node, family: Family, name: string, container: ts.Node): Identity {
         const parent = container === this.source ? undefined : this.identity(container);
-        return { source_id: this.sourceId, content_digest: this.digest, family,
+        const identity: Identity = { source_id: this.sourceId, content_digest: this.digest, family,
             qualified_name: parent === undefined ? name : `${parent.qualified_name}.${name}`, ordinal: node.getStart(this.source) + 1 };
+        this.names.set(identity, name);
+        return identity;
+    }
+    nativeName(identity: Identity): string {
+        const name = this.names.get(identity);
+        if (name === undefined) throw new SourceInvariantFailure('Declaration has no indexed native name.');
+        return name;
     }
     callableNode(node: ts.Node): node is CallableNode {
         return ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node) || ts.isMethodDeclaration(node)
@@ -192,14 +231,89 @@ class TypeScriptExtractor {
         return { lexical_scope: scope, namespace };
     }
     type(node: ts.TypeNode | undefined): SourceType {
-        if (node === undefined) return { kind: 'absent' };
-        if (ts.isTypeReferenceNode(node)) return { kind: 'reference', name: node.typeName.getText(this.source), arguments: node.typeArguments?.map(type => this.type(type)) ?? [] };
-        if ([ts.SyntaxKind.StringKeyword, ts.SyntaxKind.NumberKeyword, ts.SyntaxKind.BooleanKeyword, ts.SyntaxKind.VoidKeyword, ts.SyntaxKind.AnyKeyword, ts.SyntaxKind.UnknownKeyword, ts.SyntaxKind.NeverKeyword, ts.SyntaxKind.ObjectKeyword, ts.SyntaxKind.UndefinedKeyword, ts.SyntaxKind.BigIntKeyword, ts.SyntaxKind.SymbolKeyword].includes(node.kind))
-            return { kind: 'reference', name: node.getText(this.source), arguments: [] };
-        return { kind: 'unsupported' };
+        const limitations: TypeLimitation[] = [];
+        return { root: this.typeTree(node, [], limitations), limitations };
+    }
+    unsupportedType(node: ts.Node, position: number[], limitations: TypeLimitation[]): TypeTree {
+        limitations.push({ node_path: position, reason: 'unsupported_syntax',
+            location: { kind: 'source', start_line: this.line(node.getStart(this.source)), end_line: this.line(node.end - 1) },
+            syntax: { kind: 'observed', expression: node.getText(this.source) } });
+        return { form: { kind: 'unsupported' }, children: [] };
+    }
+    typeTree(node: ts.TypeNode | undefined, position: number[], limitations: TypeLimitation[]): TypeTree {
+        if (node === undefined) return { form: { kind: 'absent' }, children: [] };
+        if (ts.isParenthesizedTypeNode(node)) return this.typeTree(node.type, position, limitations);
+        if (ts.isTypeReferenceNode(node) || ts.isExpressionWithTypeArguments(node)) {
+            const arguments_ = node.typeArguments === undefined ? [] : node.typeArguments;
+            const name = ts.isTypeReferenceNode(node) ? node.typeName.getText(this.source) : node.expression.getText(this.source);
+            return { form: { kind: 'named', name }, children: arguments_.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
+        }
+        if (ts.isUnionTypeNode(node) || ts.isIntersectionTypeNode(node)) return {
+            form: { kind: ts.isUnionTypeNode(node) ? 'union' : 'intersection' },
+            children: node.types.map((child, index) => this.typeTree(child, [...position, index], limitations)),
+        };
+        if (ts.isArrayTypeNode(node)) return { form: { kind: 'array' }, children: [this.typeTree(node.elementType, [...position, 0], limitations)] };
+        if (ts.isTupleTypeNode(node)) return { form: { kind: 'tuple' }, children: node.elements.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
+        if (ts.isFunctionTypeNode(node)) {
+            if (node.typeParameters !== undefined && node.typeParameters.length !== 0) return this.unsupportedType(node, position, limitations);
+            return { form: { kind: 'callable', parameter_mode: 'ordered', parameter_metadata: node.parameters.map(parameter => this.parameterMetadata(parameter)) },
+                children: [...node.parameters.map((parameter, index) => this.typeTree(parameter.type, [...position, index], limitations)),
+                    this.typeTree(node.type, [...position, node.parameters.length], limitations)] };
+        }
+        if ([ts.SyntaxKind.StringKeyword, ts.SyntaxKind.NumberKeyword, ts.SyntaxKind.BooleanKeyword, ts.SyntaxKind.VoidKeyword,
+            ts.SyntaxKind.AnyKeyword, ts.SyntaxKind.UnknownKeyword, ts.SyntaxKind.NeverKeyword, ts.SyntaxKind.ObjectKeyword,
+            ts.SyntaxKind.UndefinedKeyword, ts.SyntaxKind.BigIntKeyword, ts.SyntaxKind.SymbolKeyword, ts.SyntaxKind.ThisType].includes(node.kind)
+            || (ts.isLiteralTypeNode(node) && node.literal.kind === ts.SyntaxKind.NullKeyword)) {
+            return { form: { kind: 'named', name: node.getText(this.source) }, children: [] };
+        }
+        return this.unsupportedType(node, position, limitations);
+    }
+    boundNames(binding: ts.BindingName): string[] {
+        if (ts.isIdentifier(binding)) return [binding.text];
+        return binding.elements.flatMap(element => ts.isOmittedExpression(element) ? [] : this.boundNames(element.name));
+    }
+    parameterMetadata(parameter: ts.ParameterDeclaration): ParameterMetadata {
+        return {
+            kind: parameter.dotDotDotToken === undefined ? 'positional_only' : 'variadic_positional',
+            binding: ts.isIdentifier(parameter.name) ? { kind: 'named', name: parameter.name.text } : { kind: 'pattern', syntax: parameter.name.getText(this.source), bound_names: this.boundNames(parameter.name) },
+            default: parameter.initializer === undefined ? { kind: 'absent' } : { kind: 'authored', expression: parameter.initializer.getText(this.source) },
+            is_optional: parameter.questionToken !== undefined || parameter.initializer !== undefined || parameter.dotDotDotToken !== undefined,
+            is_by_reference: false,
+        };
     }
     parameters(parameters: readonly ts.ParameterDeclaration[]): Parameter[] {
-        return parameters.map(parameter => ({ name: parameter.name.getText(this.source), type: this.type(parameter.type), kind: parameter.dotDotDotToken === undefined ? 'positional' : 'variadic_positional', has_default: parameter.initializer !== undefined }));
+        return parameters.map(parameter => ({ ...this.parameterMetadata(parameter), type: this.type(parameter.type) }));
+    }
+    typeParameters(parameters: ts.NodeArray<ts.TypeParameterDeclaration> | undefined): TypeParameter[] {
+        if (parameters === undefined) return [];
+        return parameters.map(parameter => {
+            const inward = this.modifier(parameter, ts.SyntaxKind.InKeyword);
+            const outward = this.modifier(parameter, ts.SyntaxKind.OutKeyword);
+            return { name: parameter.name.text, kind: 'type',
+                bound_kind: parameter.constraint === undefined ? 'none' : 'upper',
+                bounds: parameter.constraint === undefined ? [] : [this.type(parameter.constraint)],
+                default: this.type(parameter.default),
+                variance: inward && outward ? 'invariant' : inward ? 'contravariant' : outward ? 'covariant' : 'undeclared' };
+        });
+    }
+    symbolMetadata(node: ts.Node): SymbolMetadata {
+        const privateName = (ts.isPropertyDeclaration(node) || ts.isMethodDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) && ts.isPrivateIdentifier(node.name);
+        const explicit = privateName || [ts.SyntaxKind.PublicKeyword, ts.SyntaxKind.ProtectedKeyword, ts.SyntaxKind.PrivateKeyword].some(kind => this.modifier(node, kind));
+        return { visibility: privateName ? 'private' : this.visibility(node), visibility_origin: explicit ? 'explicit' : 'language_default',
+            visibility_convention: { kind: 'absent' }, modifiers: this.modifier(node, ts.SyntaxKind.ReadonlyKeyword) ? ['readonly'] : [] };
+    }
+    overload(node: CallableNode, kind: CallableKind, name: string, placement: Placement): Overload {
+        if (!this.overloadCandidate(node)) return { membership_kind: 'standalone' };
+        const names = this.bindingsByScope.get(this.bindingScope(node));
+        if (names === undefined) throw new SourceInvariantFailure('Callable overload scope was not indexed.');
+        const nodes = names.get(name);
+        if (nodes === undefined) throw new SourceInvariantFailure('Callable overload name was not indexed.');
+        const peers = nodes.filter(candidate => this.overloadCandidate(candidate) && this.callableNodes.get(candidate) === kind);
+        if (peers.length < 2) return { membership_kind: 'standalone' };
+        return { membership_kind: 'group', source_id: this.sourceId, content_digest: this.digest, placement, name, callable_kind: kind };
+    }
+    overloadCandidate(node: ts.Node): node is ts.FunctionDeclaration | ts.MethodDeclaration | ts.MethodSignature | ts.ConstructorDeclaration {
+        return ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isMethodSignature(node) || ts.isConstructorDeclaration(node);
     }
     bindingScope(node: ts.Node): ts.Node {
         let current = node.parent;
@@ -216,8 +330,7 @@ class TypeScriptExtractor {
     }
     indexBindings(): void {
         for (const [node, identity] of this.identities) {
-            const name = identity.qualified_name.split('.').pop();
-            if (name === undefined) throw new SourceInvariantFailure('Declaration identity has no name.');
+            const name = this.nativeName(identity);
             this.indexBinding(this.bindingsByScope, this.bindingScope(node), name, node);
             this.indexBinding(this.membersByContainer, this.container(node), name, node);
         }
@@ -265,72 +378,140 @@ class TypeScriptExtractor {
     }
     emitCallable(node: CallableNode, kind: CallableKind): Callable {
         const identity = this.identity(node);
-        const name = ts.isConstructorDeclaration(node) ? 'constructor' : identity.qualified_name.split('.').pop();
-        if (name === undefined) throw new SourceInvariantFailure('Callable identity has no name.');
+        const name = this.nativeName(identity);
+        const placement = this.placement(node);
         const fact: Callable = { declaration_id: identity, source_id: this.sourceId, name, qualified_name: identity.qualified_name, kind,
-            visibility: this.visibility(node), visibility_intent: this.visibility(node), declaration_annotations: this.decorators(node),
+            ...this.symbolMetadata(node), declaration_annotations: this.decorators(node),
             line_start: this.line(node.getStart(this.source)), line_end: this.line(node.end - 1), line_count: this.lineCount(node),
-            parameters: this.parameters(node.parameters), return_type: this.type(node.type), decorators: this.decorators(node), docstring: '', placement: this.placement(node) };
-        if (identity.family === 'method') {
-            const container = this.container(node);
-            const owner = this.identities.get(container);
-            const directMember = node.parent === container || (ts.isTypeAliasDeclaration(container) && node.parent === this.aliasType(container));
-            if (directMember && owner !== undefined && ['class', 'abstract_class', 'interface', 'type'].includes(owner.family)) fact.owner_declaration_id = owner;
-            else { fact.owner = { kind: 'unresolved', reason: 'dynamic' }; fact.receiver_reference = node.parent.getText(this.source); }
+            parameters: this.parameters(node.parameters), return_type: this.type(node.type), type_parameters: this.typeParameters(node.typeParameters),
+            role: ts.isMethodSignature(node) || node.body === undefined ? 'declaration' : 'body',
+            overload: this.overload(node, kind, name, placement), decorators: this.decorators(node), docstring: '', placement };
+        if (kind === 'function') {
+            const callable: FunctionCallable = { ...fact, kind };
+            this.functions.push(callable); return callable;
+        }
+        if (kind === 'anonymous') {
+            const callable: AnonymousCallable = { ...fact, kind };
+            this.anonymousCallables.push(callable); return callable;
         }
         if (kind === 'callable_value') {
-            fact.declaration_kind = ts.isVariableDeclaration(node.parent) ? this.valueDeclarationKind(node.parent) : 'assignment';
-            fact.value_kind = 'value_callable'; fact.scope = this.container(node) === this.source ? 'module' : 'local';
+            if (!ts.isVariableDeclaration(node.parent)) throw new SourceInvariantFailure('Callable value has no variable declaration.');
+            const callable: ValueCallable = { ...fact, kind, declaration_kind: this.valueDeclarationKind(node.parent),
+                value_kind: 'value_callable', scope: this.container(node) === this.source ? 'module' : 'local' };
+            this.callableValues.push(callable); return callable;
         }
-        return fact;
+        const container = this.container(node);
+        const owner = this.identities.get(container);
+        const directMember = node.parent === container || (ts.isTypeAliasDeclaration(container) && node.parent === this.aliasType(container));
+        if (directMember && owner !== undefined && ['class', 'abstract_class', 'interface', 'type'].includes(owner.family)) {
+            const callable: MethodCallable = { ...fact, kind, owner_declaration_id: owner };
+            this.methods.set(identity, callable); return callable;
+        }
+        const callable: UnresolvedMethodCallable = { ...fact, kind, owner: { kind: 'unresolved', reason: 'dynamic' }, receiver_reference: node.parent.getText(this.source) };
+        this.unresolvedMethods.push(callable);
+        if (ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) this.limit('member_relations', node, 'Accessor has no exact represented property owner.');
+        return callable;
     }
     valueDeclarationKind(node: ts.VariableDeclaration): 'constant' | 'assignment' {
         return ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts.NodeFlags.Const) !== 0 ? 'constant' : 'assignment';
     }
+    propertyType(node: ts.PropertyDeclaration | ts.PropertySignature | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration | ts.ParameterDeclaration | ts.EnumMember): SourceType {
+        if (ts.isEnumMember(node)) return this.type(undefined);
+        if (ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
+            const callable = this.callables.get(this.identity(node));
+            if (callable === undefined) throw new SourceInvariantFailure('Accessor callable was not emitted.');
+            if (ts.isGetAccessorDeclaration(node)) return callable.return_type;
+            const parameter = callable.parameters[0];
+            if (parameter !== undefined) return parameter.type;
+            const limitations: TypeLimitation[] = [];
+            return { root: this.unsupportedType(node, [], limitations), limitations };
+        }
+        return this.type(node.type);
+    }
+    assignedValue(node: ts.PropertyDeclaration | ts.PropertySignature | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration | ts.ParameterDeclaration | ts.EnumMember): AssignedValue {
+        if (ts.isPropertyDeclaration(node) || ts.isParameter(node) || ts.isEnumMember(node)) {
+            if (node.initializer !== undefined) return { kind: 'unresolved', expression: node.initializer.getText(this.source), reference: '' };
+        }
+        return { kind: 'unassigned', expression: '', reference: '' };
+    }
     emitProperty(node: ts.PropertyDeclaration | ts.PropertySignature | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration | ts.ParameterDeclaration | ts.EnumMember, owner: Declaration): Property {
         const name = node.name.getText(this.source);
         const identity: Identity = { ...owner.declaration_id, family: 'property', qualified_name: `${owner.declaration_id.qualified_name}.${name}`, ordinal: node.getStart(this.source) + 1 };
-        const type = ts.isEnumMember(node) ? undefined : ts.isSetAccessor(node) ? node.parameters[0]?.type : node.type;
         const optional = (ts.isPropertyDeclaration(node) || ts.isPropertySignature(node) || ts.isParameter(node)) && node.questionToken !== undefined;
-        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: this.type(type), is_optional: optional,
-            visibility: this.visibility(node), member_kind: this.modifier(node, ts.SyntaxKind.StaticKeyword) || ts.isEnumMember(node) ? 'static' : 'instance', placement: this.placement(node),
-            assigned_values: [{ kind: 'unsupported', expression: '', reference: '' }] };
+        const placement = this.placement(node);
+        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: this.propertyType(node), is_optional: optional,
+            ...this.symbolMetadata(node), member_kind: this.modifier(node, ts.SyntaxKind.StaticKeyword) || ts.isEnumMember(node) ? 'static' : 'instance', placement,
+            origins: [{ kind: ts.isParameter(node) ? 'promoted_parameter' : ts.isEnumMember(node) ? 'enum_member'
+                : ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node) ? 'accessor' : 'field',
+                placement, line_start: this.line(node.getStart(this.source)), line_end: this.line(node.end - 1) }],
+            assigned_values: [this.assignedValue(node)] };
+    }
+    retainProperty(node: ts.PropertyDeclaration | ts.PropertySignature | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration | ts.ParameterDeclaration | ts.EnumMember,
+                   owner: Declaration, properties: Map<string, Property>): void {
+        const incoming = this.emitProperty(node, owner);
+        const key = JSON.stringify([incoming.name, incoming.member_kind]);
+        const existing = properties.get(key);
+        let property: Property;
+        if (existing === undefined) { property = incoming; properties.set(key, property); owner.properties.push(property); }
+        else {
+            property = existing;
+            property.origins.push(...incoming.origins);
+            property.assigned_values.push(...incoming.assigned_values);
+            property.is_optional = property.is_optional || incoming.is_optional;
+            property.modifiers = [...new Set([...property.modifiers, ...incoming.modifiers])];
+            if (property.type.root.form.kind === 'absent') property.type = incoming.type;
+        }
+        if (ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) this.memberRelations.push({
+            source_declaration_id: this.identity(node), kind: ts.isGetAccessorDeclaration(node) ? 'getter_of' : 'setter_of',
+            target: { kind: 'resolved', declaration_id: property.declaration_id },
+        });
+    }
+    declarationTypeParameters(node: DeclarationNode): TypeParameter[] {
+        return ts.isEnumDeclaration(node) ? [] : this.typeParameters(node.typeParameters);
     }
     emitDeclaration(node: DeclarationNode, kind: string): Declaration {
         const identity = this.identity(node);
-        const fact: Declaration = { declaration_id: identity, kind, name: node.name?.getText(this.source) ?? identity.qualified_name,
-            visibility: 'public', visibility_intent: 'public', declaration_annotations: this.decorators(node), line_count: this.lineCount(node),
-            methods: [], abstract_methods: [], properties: [], signatures: [], placement: this.placement(node), inventory: { methods: this.coverage(), abstract_methods: this.coverage(), properties: this.coverage(), signatures: this.coverage() } };
+        const fact: Declaration = { declaration_id: identity, kind, name: node.name === undefined ? identity.qualified_name : node.name.getText(this.source),
+            ...this.symbolMetadata(node), declaration_annotations: this.decorators(node), line_count: this.lineCount(node),
+            methods: [], abstract_methods: [], properties: [], signatures: [], type_parameters: this.declarationTypeParameters(node),
+            payload: { kind: 'ordinary' }, placement: this.placement(node),
+            inventory: { methods: this.coverage(), abstract_methods: this.coverage(), properties: this.coverage(), signatures: this.coverage() } };
         let members: readonly ts.Node[];
         if (ts.isTypeAliasDeclaration(node)) {
             const type = this.aliasType(node);
-            members = ts.isTypeLiteralNode(type) ? type.members : [];
-            if (ts.isFunctionTypeNode(type) || ts.isConstructorTypeNode(type)) fact.signatures.push(this.emitSignature(type, ts.isFunctionTypeNode(type) ? 'call' : 'construct'));
+            if (ts.isTypeLiteralNode(type)) { fact.payload = { kind: 'object_alias' }; members = type.members; }
+            else if (ts.isFunctionTypeNode(type) || ts.isConstructorTypeNode(type)) {
+                fact.payload = { kind: 'signature_alias' }; members = [];
+                fact.signatures.push(this.emitSignature(type, ts.isFunctionTypeNode(type) ? 'call' : 'construct', node));
+            } else { fact.payload = { kind: 'alias', target: this.type(type) }; members = []; }
         } else members = node.members;
+        const properties = new Map<string, Property>();
         for (const member of members) {
             const identity = this.identities.get(member);
-            const callable = identity === undefined ? undefined : this.callables.get(identity);
-            if (callable !== undefined) {
-                if (ts.isMethodSignature(member) || this.modifier(member, ts.SyntaxKind.AbstractKeyword)) fact.abstract_methods.push(callable);
-                else fact.methods.push(callable);
+            if (identity !== undefined) {
+                const callable = this.methods.get(identity);
+                if (callable !== undefined) {
+                    if (ts.isMethodSignature(member) || this.modifier(member, ts.SyntaxKind.AbstractKeyword)) fact.abstract_methods.push(callable);
+                    else fact.methods.push(callable);
+                }
             }
-            if (ts.isPropertyDeclaration(member) || ts.isPropertySignature(member) || ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member) || ts.isEnumMember(member)) {
-                if (!fact.properties.some(property => property.name === member.name.getText(this.source))) fact.properties.push(this.emitProperty(member, fact));
-            }
+            if (ts.isPropertyDeclaration(member) || ts.isPropertySignature(member) || ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member) || ts.isEnumMember(member)) this.retainProperty(member, fact, properties);
             if (ts.isConstructorDeclaration(member)) for (const parameter of member.parameters) {
-                if ([ts.SyntaxKind.PublicKeyword, ts.SyntaxKind.ProtectedKeyword, ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ReadonlyKeyword].some(kind => this.modifier(parameter, kind))) fact.properties.push(this.emitProperty(parameter, fact));
+                if ([ts.SyntaxKind.PublicKeyword, ts.SyntaxKind.ProtectedKeyword, ts.SyntaxKind.PrivateKeyword, ts.SyntaxKind.ReadonlyKeyword].some(kind => this.modifier(parameter, kind))) this.retainProperty(parameter, fact, properties);
             }
-            if (ts.isCallSignatureDeclaration(member) || ts.isConstructSignatureDeclaration(member) || ts.isIndexSignatureDeclaration(member)) fact.signatures.push(this.emitSignature(member, ts.isCallSignatureDeclaration(member) ? 'call' : ts.isConstructSignatureDeclaration(member) ? 'construct' : 'index'));
+            if (ts.isCallSignatureDeclaration(member) || ts.isConstructSignatureDeclaration(member) || ts.isIndexSignatureDeclaration(member)) fact.signatures.push(this.emitSignature(member, ts.isCallSignatureDeclaration(member) ? 'call' : ts.isConstructSignatureDeclaration(member) ? 'construct' : 'index', node));
         }
-        if (ts.isClassDeclaration(node) || ts.isClassExpression(node) || ts.isInterfaceDeclaration(node)) for (const clause of node.heritageClauses ?? []) for (const type of clause.types) {
+        if (ts.isClassDeclaration(node) || ts.isClassExpression(node) || ts.isInterfaceDeclaration(node)) for (const clause of node.heritageClauses === undefined ? [] : node.heritageClauses) for (const type of clause.types) {
             const reference = type.expression.getText(this.source);
-            this.relations.push({ source_declaration_id: identity, kind: clause.token === ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements', target_reference: reference, target: this.resolve(reference, node) });
+            this.relations.push({ source_declaration_id: identity, kind: clause.token === ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements', target_reference: reference, target: this.resolve(reference, node), target_type: this.type(type) });
         }
         return fact;
     }
-    emitSignature(node: ts.SignatureDeclaration, kind: Signature['kind']): Signature {
-        return { kind, line_count: this.lineCount(node), declared_args: node.parameters.length,
-            optional_args: node.parameters.filter(parameter => parameter.questionToken !== undefined || parameter.initializer !== undefined).length };
+    emitSignature(node: SignatureNode, kind: Signature['kind'], owner: DeclarationNode): Signature {
+        return { declaration_id: this.createIdentity(node, 'signature', `<${kind}@${node.getStart(this.source)}>`, owner),
+            owner_declaration_id: this.identity(owner), kind, parameters: this.parameters(node.parameters), return_type: this.type(node.type),
+            type_parameters: this.typeParameters(node.typeParameters), line_start: this.line(node.getStart(this.source)),
+            line_end: this.line(node.end - 1), placement: this.placement(node) };
     }
     normalized(specifier: string): string {
         return specifier.startsWith('.') ? path.relative(this.root, path.resolve(path.dirname(this.filePath), specifier)).split(path.sep).join('/').replace(/\.[^/.]+$/, '') : specifier;
@@ -387,15 +568,14 @@ class TypeScriptExtractor {
                 this.limit('callable_values', node, 'Destructured bindings cannot be tied to an exact callable value.');
             }
             else if (this.identities.has(node)) {
-                const value: Value = { declaration_id: this.identity(node), name: node.name.text, visibility: 'public', visibility_intent: 'public', line_count: this.lineCount(node), declaration_kind: this.valueDeclarationKind(node),
+                const value: Value = { declaration_id: this.identity(node), name: node.name.text, ...this.symbolMetadata(node), line_count: this.lineCount(node), declaration_kind: this.valueDeclarationKind(node),
                     value_kind: node.initializer === undefined ? 'value_unknown' : ts.isClassExpression(node.initializer) ? 'value_class' : ts.isObjectLiteralExpression(node.initializer) ? 'value_object' : ts.isLiteralExpression(node.initializer) ? 'value_literal' : 'value_unknown',
                     scope: this.container(node) === this.source ? 'module' : 'local', placement: this.placement(node) };
                 this.values.push(value);
             }
         }
         if (this.modifier(node, ts.SyntaxKind.ExportKeyword) && this.identities.has(node)) {
-            const identity = this.identity(node); const name = identity.qualified_name.split('.').pop();
-            if (name === undefined) throw new SourceInvariantFailure('Export has no native name.');
+            const identity = this.identity(node); const name = this.nativeName(identity);
             this.export(this.modifier(node, ts.SyntaxKind.DefaultKeyword) ? 'default' : name, name, node, '', this.modifier(node, ts.SyntaxKind.DefaultKeyword));
         }
         if (ts.isVariableStatement(node) && this.modifier(node, ts.SyntaxKind.ExportKeyword)) for (const declaration of node.declarationList.declarations) {
@@ -425,7 +605,7 @@ class TypeScriptExtractor {
                     const target = this.resolve(expression, node);
                     const callable = target.kind === 'resolved' ? this.callables.get(target.declaration_id) : undefined;
                     let candidates = callable === undefined ? [] : [callable];
-                    if (ts.isNewExpression(node) && target.kind === 'resolved') candidates = [...this.callables.values()].filter(callable => callable.kind === 'constructor' && callable.owner_declaration_id === target.declaration_id);
+                    if (ts.isNewExpression(node) && target.kind === 'resolved') candidates = [...this.methods.values()].filter(callable => callable.kind === 'constructor' && callable.owner_declaration_id === target.declaration_id);
                     const ordinal = (ordinals.get(owner) ?? 0) + 1; ordinals.set(owner, ordinal);
                     result.push({ source_callable_id: source.declaration_id, ordinal, target_callable_id: candidates.length === 1 ? candidates[0].declaration_id : null,
                         source_id: this.sourceId, line: this.line(node.getStart(this.source)), expression, resolution: candidates.length === 1 ? 'resolved' : ts.isIdentifier(node.expression) || ts.isPropertyAccessExpression(node.expression) ? 'unresolved' : 'dynamic', target_name: expression.split('.').pop() ?? expression });
@@ -442,9 +622,8 @@ class TypeScriptExtractor {
         for (const [node, kind] of this.callableNodes) this.callables.set(this.identity(node), this.emitCallable(node, kind));
         for (const [node, kind] of this.declarationNodes) this.declarations.set(node, this.emitDeclaration(node, kind));
         this.observe(this.source);
-        const callables = [...this.callables.values()];
-        return { imports: this.imports, exports: this.exports, namespaces: this.namespaces, declarations: [...this.declarations.values()], functions: callables.filter(callable => callable.kind === 'function'), values: this.values,
-            callable_values: callables.filter(callable => callable.kind === 'callable_value'), anonymous_callables: callables.filter(callable => callable.kind === 'anonymous'), unresolved_methods: callables.filter(callable => callable.owner !== undefined), calls: this.calls(), declaration_relations: this.relations, inventory: this.inventory,
+        return { imports: this.imports, exports: this.exports, namespaces: this.namespaces, declarations: [...this.declarations.values()], functions: this.functions, values: this.values,
+            callable_values: this.callableValues, anonymous_callables: this.anonymousCallables, unresolved_methods: this.unresolvedMethods, callable_aliases: [], member_relations: this.memberRelations, calls: this.calls(), declaration_relations: this.relations, inventory: this.inventory,
             line_count: this.content.split('\n').length, code_line_count: this.content.split('\n').filter(line => line.trim() !== '' && !line.trim().startsWith('//')).length, public_symbol_count: new Set(this.exports.filter(item => !item.is_reexport).map(item => item.name)).size };
     }
 }

@@ -14,6 +14,8 @@ class PythonSourceAssembler:
         return ParsedSourceFile(
             inventory=inventory,
             unresolved_methods=[],
+            callable_aliases=[],
+            member_relations=list(catalog.member_relations),
             imports=list(catalog.imports),
             exports=list(catalog.exports),
             namespaces=list(catalog.namespaces),

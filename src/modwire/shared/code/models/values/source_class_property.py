@@ -7,15 +7,18 @@ from ....values.models.value_model import ValueModel
 from ....values.models.value_reference import ValueReference
 from ..declarations.declaration_family import DeclarationFamily
 from ..declarations.declaration_identity import DeclarationIdentity
+from ..declarations.source_conventional_visibility import SourceConventionalVisibility
+from ..declarations.source_modifier_kind import SourceModifierKind
+from ..declarations.source_no_visibility_convention import SourceNoVisibilityConvention
 from ..declarations.source_placement import SourcePlacement
 from ..declarations.source_visibility import SourceVisibility
+from ..declarations.source_visibility_origin import SourceVisibilityOrigin
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
-from ..source_types.absent import SourceTypeAbsent
-from ..source_types.reference import SourceTypeReference
-from ..source_types.unsupported import SourceTypeUnsupported
+from ..source_types.observation import SourceTypeObservation
 from .source_assigned_value import SourceAssignedValue
 from .source_member_kind import SourceMemberKind
+from .source_property_origin import SourcePropertyOrigin
 
 
 @dataclass(slots=True, kw_only=True, config=ValueModel.model_config)
@@ -24,10 +27,14 @@ class SourceClassProperty:
     owner_declaration_id: Annotated[DeclarationIdentity, ValueReference()]
     name: str
     is_optional: bool
-    type: Annotated[SourceTypeAbsent | SourceTypeReference | SourceTypeUnsupported, ValueReference()] = Field(
-        union_mode="left_to_right"
-    )
+    type: Annotated[SourceTypeObservation, ValueReference()]
     visibility: SourceVisibility
+    visibility_origin: SourceVisibilityOrigin
+    visibility_convention: Annotated[
+        SourceConventionalVisibility | SourceNoVisibilityConvention, Field(discriminator="kind")
+    ]
+    modifiers: tuple[SourceModifierKind, ...]
+    origins: tuple[SourcePropertyOrigin, ...] = Field(min_length=1)
     member_kind: SourceMemberKind
     placement: Annotated[SourcePlacement, ValueReference()]
     assigned_values: tuple[Annotated[SourceAssignedValue, ValueReference()], ...] = Field(min_length=1)

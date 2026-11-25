@@ -4,6 +4,7 @@ from wireup import injectable
 
 from ......shared.code.models.declarations.source_scope_kind import SourceScopeKind
 from ......shared.code.models.declarations.source_visibility import SourceVisibility
+from ......shared.code.models.declarations.source_visibility_convention_kind import SourceVisibilityConventionKind
 from ...observations.source_context import PythonSourceContext
 from ...observations.source_observation import PythonSourceObservation
 from ..catalog import PythonSemanticCatalog
@@ -29,7 +30,8 @@ class MetricSemanticContributor(PythonSemanticContributor):
             for declaration in catalog.declarations
             if (
                 declaration.placement.lexical_scope.kind is SourceScopeKind.FILE
-                and declaration.visibility_intent is SourceVisibility.PUBLIC
+                and declaration.visibility_convention.kind is SourceVisibilityConventionKind.NAMING
+                and declaration.visibility_convention.value is SourceVisibility.PUBLIC
                 and not declaration.name.startswith("_")
             )
         )
@@ -37,7 +39,8 @@ class MetricSemanticContributor(PythonSemanticContributor):
             1
             for function in catalog.functions
             if function.placement.lexical_scope.kind is SourceScopeKind.FILE
-            and function.visibility_intent is SourceVisibility.PUBLIC
+            and function.visibility_convention.kind is SourceVisibilityConventionKind.NAMING
+            and function.visibility_convention.value is SourceVisibility.PUBLIC
             and not function.name.startswith("_")
         )
         return PythonSemanticContribution(

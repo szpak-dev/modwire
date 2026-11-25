@@ -9,12 +9,14 @@ from ......shared.code.models.declarations.declaration_identity import Declarati
 from ......shared.code.models.declarations.source_placement import SourcePlacement
 from ......shared.code.models.values.source_class_property import SourceClassProperty
 from ......shared.code.models.values.source_member_kind import SourceMemberKind
+from ......shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.property_candidate import PythonPropertyCandidate
 from ..policies.assigned_value_reader import PythonAssignedValueReader
 from ..policies.source_type_reader import PythonSourceTypeReader
 from ..policies.visibility_policy import PythonVisibilityPolicy
+from ..type_context import PythonTypeContext
 from .classifier import PythonPropertyRule
 
 
@@ -40,6 +42,7 @@ class DecoratedMethodPropertyRule(PythonPropertyRule):
             DeclarationIdentity,
             SourceMemberKind,
             SourcePlacement,
+            PythonTypeContext,
         ],
         SourceClassProperty,
     ]:
@@ -59,9 +62,10 @@ class DecoratedMethodPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
         return self.read_dispatch(
-            candidate.statement, candidate, declaration_id, owner_declaration_id, member_kind, placement
+            candidate.statement, candidate, declaration_id, owner_declaration_id, member_kind, placement, context
         )
 
     @singledispatchmethod
@@ -82,6 +86,7 @@ class DecoratedMethodPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
         raise ExtractorInvariantError(
             ExtractorInvariantViolation.DECORATED_METHOD_PROPERTY_REQUIRES_FUNCTION, candidate.name
@@ -97,15 +102,19 @@ class DecoratedMethodPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
         return self.build(
             candidate=candidate,
             declaration_id=declaration_id,
             owner_declaration_id=owner_declaration_id,
-            is_optional=statement.returns is not None and self.annotation_is_optional_dispatch(statement.returns),
-            type=self.types.read(statement.returns),
+            is_optional=statement.returns is not None
+            and self.annotation_is_optional_dispatch(statement.returns, context),
+            type=context.catalog.methods_by_identity[context.catalog.scope_identities[statement]].return_type,
             visibility=self.visibility.classify(candidate.name),
             member_kind=member_kind,
             placement=placement,
+            origin_kind=SourcePropertyOriginKind.ACCESSOR,
+            modifiers=self.source_modifiers(candidate.statement, context),
             assigned_value=self.assigned_values.unassigned(),
         )

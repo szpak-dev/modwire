@@ -9,12 +9,15 @@ from ..declarations.source_placement import SourcePlacement
 from ..declarations.source_symbol import SourceSymbol
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
-from ..source_types.absent import SourceTypeAbsent
-from ..source_types.reference import SourceTypeReference
-from ..source_types.unsupported import SourceTypeUnsupported
+from ..source_types.observation import SourceTypeObservation
+from ..source_types.type_parameter import SourceTypeParameter
 from ..sources.identity import FileId
 from .source_callable_kind import SourceCallableKind
+from .source_callable_role import SourceCallableRole
+from .source_overload_group_identity import SourceOverloadGroupIdentity
 from .source_parameter import SourceParameter
+from .source_standalone_callable import SourceStandaloneCallable
+from .source_unsupported_parameter import SourceUnsupportedParameter
 
 
 class SourceCallable(SourceSymbol):
@@ -25,10 +28,13 @@ class SourceCallable(SourceSymbol):
     placement: Annotated[SourcePlacement, ValueReference()]
     line_start: int
     line_end: int
-    parameters: tuple[Annotated[SourceParameter, ValueReference()], ...] = Field(default_factory=tuple)
-    return_type: Annotated[SourceTypeAbsent | SourceTypeReference | SourceTypeUnsupported, ValueReference()] = Field(
-        union_mode="left_to_right"
-    )
+    parameters: tuple[
+        Annotated[SourceParameter | SourceUnsupportedParameter, ValueReference(), Field(discriminator="kind")], ...
+    ]
+    return_type: Annotated[SourceTypeObservation, ValueReference()]
+    type_parameters: tuple[SourceTypeParameter, ...]
+    role: SourceCallableRole
+    overload: Annotated[SourceStandaloneCallable | SourceOverloadGroupIdentity, Field(discriminator="membership_kind")]
     decorators: tuple[str, ...] = Field(default_factory=tuple)
     docstring: str = ""
 

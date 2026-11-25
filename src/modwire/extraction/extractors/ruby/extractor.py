@@ -27,7 +27,7 @@ class RubyExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.ruby.prism",
-                version="3",
+                version="4",
                 language="ruby",
                 runtime="ruby",
             ),
@@ -62,15 +62,16 @@ class RubyExtractor(SourceExtractor):
                     capability=FactCapability.PARAMETERS,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Positional, keyword, rest, keyword-rest, block, and forwarding parameters are normalized."
+                        "Ordered bindings, authored defaults, keywords, rest, blocks, and forwarding are preserved with "
+                        "explicit unsupported evidence."
                     ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
-                    status=CapabilityStatus.SUPPORTED,
+                    status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Every callable type slot is explicitly reported as absent because Ruby has no inline "
-                        "type syntax."
+                        "Callable types remain absent; authored constant relationship targets retain names and other "
+                        "expressions retain unsupported evidence."
                     ),
                 ),
                 CapabilityCoverage(
@@ -81,7 +82,10 @@ class RubyExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.MODIFIERS,
                     status=CapabilityStatus.PARTIAL,
-                    explanation="Authored method visibility and callable kind are normalized.",
+                    explanation=(
+                        "Authored visibility directives are separate from language defaults; callable kinds remain "
+                        "explicit."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ATTRIBUTES,
@@ -93,8 +97,11 @@ class RubyExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ASSIGNED_VALUES,
-                    status=CapabilityStatus.UNSUPPORTED,
-                    explanation="Ruby assigned-value relationship evidence is not extracted yet.",
+                    status=CapabilityStatus.PARTIAL,
+                    explanation=(
+                        "Authored property initializer expressions and unassigned declarations are preserved without "
+                        "resolving runtime values."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.INHERITANCE,

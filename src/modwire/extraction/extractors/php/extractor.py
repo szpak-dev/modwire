@@ -26,7 +26,7 @@ class PhpExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.php.php-parser",
-                version="5",
+                version="6",
                 language="php",
                 runtime="php",
             ),
@@ -57,14 +57,17 @@ class PhpExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.PARAMETERS,
                     status=CapabilityStatus.SUPPORTED,
-                    explanation="Callable parameter order, kind, annotation, and default presence are extracted.",
+                    explanation=(
+                        "Ordered bindings, authored defaults, independent variadic optionality, and by-reference markers "
+                        "are preserved."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Named references are structural; unions, intersections, and other authored type syntax are "
-                        "reported as unsupported."
+                        "Native types preserve names, nullable forms, unions, and intersections; unsupported syntax "
+                        "retains local evidence."
                     ),
                 ),
                 CapabilityCoverage(
@@ -78,7 +81,10 @@ class PhpExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.MODIFIERS,
                     status=CapabilityStatus.PARTIAL,
-                    explanation="Visibility intent, callable kind, and property member kind are normalized.",
+                    explanation=(
+                        "Authored visibility is separate from defaults and naming conventions; final and readonly "
+                        "modifiers are retained."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ATTRIBUTES,
@@ -90,8 +96,11 @@ class PhpExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ASSIGNED_VALUES,
-                    status=CapabilityStatus.UNSUPPORTED,
-                    explanation="PHP property assigned-value evidence is not extracted yet.",
+                    status=CapabilityStatus.PARTIAL,
+                    explanation=(
+                        "Authored property initializer expressions and unassigned declarations are preserved without "
+                        "resolving runtime values."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.INHERITANCE,

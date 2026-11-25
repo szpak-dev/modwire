@@ -27,3 +27,6 @@ class ExtractorInvariantViolation(StrEnum):
     MISSING_CLASS_END_LINE = "missing_class_end_line"
     MISSING_FUNCTION_END_LINE = "missing_function_end_line"
     MISSING_SOURCE_PARSE_LOCATION = "missing_source_parse_location"
+    MISSING_AUTHORED_SOURCE_SYNTAX = "missing_authored_source_syntax"
+    UNCLASSIFIED_GENERIC_DECLARATION = "unclassified_generic_declaration"
+    UNCLASSIFIED_TYPE_PARAMETER = "unclassified_type_parameter"

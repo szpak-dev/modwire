@@ -2,6 +2,11 @@ from dataclasses import dataclass, field
 
 from ....shared.code.models.callables.source_call import SourceCall
 from ....shared.code.models.callables.source_call_resolution import SourceCallResolution
+from ....shared.code.models.callables.source_callable_alias import SourceCallableAlias
+from ....shared.code.models.callables.source_overload_membership_kind import SourceOverloadMembershipKind
+from ....shared.code.models.declarations.declaration_family import DeclarationFamily
+from ....shared.code.models.declarations.source_binding_kind import SourceBindingKind
+from ....shared.code.models.declarations.source_member_relation import SourceMemberRelation
 from ....shared.code.models.dependencies.source_dependency_resolution import SourceDependencyResolution
 from ....shared.code.models.sources.source_manifest import SourceManifest
 from .implementation_manifest_validation_error import ImplementationManifestValidationError
@@ -15,6 +20,7 @@ from .manifest_dependency_target_kind import ManifestDependencyTargetKind
 from .manifest_fact_ordering import ManifestFactOrdering
 from .manifest_namespace import ManifestNamespace
 from .manifest_parameter import ManifestParameter
+from .manifest_signature import ManifestSignature
 from .manifest_span import ManifestSpan
 from .manifest_symbol import ManifestSymbol
 
@@ -25,6 +31,9 @@ class ImplementationManifestValidator:
     namespaces: tuple[ManifestNamespace, ...]
     symbols: tuple[ManifestSymbol, ...]
     callables: tuple[ManifestCallable, ...]
+    signatures: tuple[ManifestSignature, ...]
+    callable_aliases: tuple[SourceCallableAlias, ...]
+    member_relations: tuple[SourceMemberRelation, ...]
     parameters: tuple[ManifestParameter, ...]
     attributes: tuple[ManifestAttribute, ...]
     annotations: tuple[ManifestAnnotation, ...]
@@ -39,9 +48,10 @@ class ImplementationManifestValidator:
         symbol_ids = {item.id.canonical() for item in self.symbols}
         callable_ids = {item.symbol_id.canonical() for item in self.callables}
         parameter_ids = {item.id for item in self.parameters}
-        attribute_ids = {item.id for item in self.attributes}
+        attribute_ids = {item.id.canonical() for item in self.attributes}
         self.validate_identities(symbol_ids, callable_ids, parameter_ids, attribute_ids)
         self.validate_references(symbol_ids, callable_ids, parameter_ids, attribute_ids)
+        self.validate_payload_references(symbol_ids, callable_ids, attribute_ids)
         self.validate_calls(callable_ids)
         self.validate_dependencies()
 
@@ -51,6 +61,9 @@ class ImplementationManifestValidator:
             ("symbols", self.symbols),
             ("callables", self.callables),
             ("parameters", self.parameters),
+            ("signatures", self.signatures),
+            ("callable aliases", self.callable_aliases),
+            ("member relations", self.member_relations),
             ("attributes", self.attributes),
             ("annotations", self.annotations),
             ("calls", self.calls),
@@ -93,7 +106,7 @@ class ImplementationManifestValidator:
             ImplementationManifestViolation.DUPLICATE_IDENTITY,
             "parameters",
         )
-        parameter_positions = {(item.callable_id.canonical(), item.position) for item in self.parameters}
+        parameter_positions = {(item.owner_id.canonical(), item.position) for item in self.parameters}
         self.require(
             len(parameter_positions) == len(self.parameters),
             ImplementationManifestViolation.DUPLICATE_IDENTITY,
@@ -104,6 +117,26 @@ class ImplementationManifestValidator:
             ImplementationManifestViolation.DUPLICATE_IDENTITY,
             "attributes",
         )
+        self.require(
+            all(item.id == f"{item.owner_id.canonical()}:parameter:{item.position}" for item in self.parameters),
+            ImplementationManifestViolation.INCONSISTENT_PARAMETER_IDENTITY,
+            "parameter identities",
+        )
+        positions: dict[str, set[int]] = {}
+        for parameter in self.parameters:
+            positions.setdefault(parameter.owner_id.canonical(), set()).add(parameter.position)
+        self.require(
+            all(values == set(range(len(values))) for values in positions.values()),
+            ImplementationManifestViolation.INCONSISTENT_PARAMETER_IDENTITY,
+            "contiguous parameter positions",
+        )
+        for subject, identities in (
+            ("signatures", [item.id.canonical() for item in self.signatures]),
+            ("callable aliases", [item.declaration_id.canonical() for item in self.callable_aliases]),
+        ):
+            self.require(
+                len(identities) == len(set(identities)), ImplementationManifestViolation.DUPLICATE_IDENTITY, subject
+            )
         call_ids = {item.identity() for item in self.calls}
         self.require(
             len(call_ids) == len(self.calls),
@@ -125,6 +158,7 @@ class ImplementationManifestValidator:
         attribute_ids: set[str],
     ) -> None:
         source_ids = {str(item.source_id) for item in self.source_manifest.sources}
+        signature_ids = {item.id.canonical() for item in self.signatures}
         self.require(
             all(str(item.id.source_id) in source_ids for item in self.symbols),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
@@ -136,7 +170,7 @@ class ImplementationManifestValidator:
             "callable symbols",
         )
         self.require(
-            all(item.callable_id.canonical() in callable_ids for item in self.parameters),
+            all(item.owner_id.canonical() in callable_ids | signature_ids for item in self.parameters),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
             "parameter callables",
         )
@@ -145,7 +179,7 @@ class ImplementationManifestValidator:
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
             "attribute symbols",
         )
-        targets = symbol_ids | parameter_ids | attribute_ids
+        targets = symbol_ids | parameter_ids | attribute_ids | signature_ids
         self.require(
             all(item.target_id in targets for item in self.annotations),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
@@ -157,7 +191,7 @@ class ImplementationManifestValidator:
             "declaration relation symbols",
         )
         self.require(
-            all(item.target_id in symbol_ids for item in self.spans),
+            all(item.target_id in symbol_ids | signature_ids for item in self.spans),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
             "span symbols",
         )
@@ -192,6 +226,94 @@ class ImplementationManifestValidator:
             ),
             ImplementationManifestViolation.UNKNOWN_REFERENCE,
             "dependency source targets",
+        )
+
+    def validate_payload_references(
+        self,
+        symbol_ids: set[str],
+        callable_ids: set[str],
+        attribute_ids: set[str],
+    ) -> None:
+        self.require(
+            all(
+                item.id.family is DeclarationFamily.SIGNATURE
+                and item.owner_id.canonical() in symbol_ids
+                and item.id.source_id == item.owner_id.source_id
+                and item.id.content_digest == item.owner_id.content_digest
+                for item in self.signatures
+            ),
+            ImplementationManifestViolation.UNKNOWN_REFERENCE,
+            "signature owners",
+        )
+        self.require(
+            all(
+                item.target.kind is not SourceBindingKind.RESOLVED
+                or item.target.declaration_id.canonical() in symbol_ids
+                for item in self.declaration_relations
+            ),
+            ImplementationManifestViolation.UNKNOWN_REFERENCE,
+            "declaration relation targets",
+        )
+        snapshots = {str(item.source_id): item.content_digest for item in self.source_manifest.sources}
+        attributes = {item.id.canonical(): item for item in self.attributes}
+        self.require(
+            all(snapshots.get(str(item.id.source_id)) == item.id.content_digest for item in self.attributes),
+            ImplementationManifestViolation.UNKNOWN_REFERENCE,
+            "property snapshots",
+        )
+        alias_ids = {item.declaration_id.canonical() for item in self.callable_aliases}
+        for alias in self.callable_aliases:
+            self.require(
+                snapshots.get(str(alias.declaration_id.source_id)) == alias.declaration_id.content_digest,
+                ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                "callable alias snapshot",
+            )
+            self.require(
+                alias.owner.kind is not SourceBindingKind.RESOLVED
+                or alias.owner.declaration_id.canonical() in symbol_ids,
+                ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                "callable alias owner",
+            )
+            self.require(
+                alias.target.kind is not SourceBindingKind.RESOLVED
+                or alias.target.declaration_id.canonical() in callable_ids | alias_ids,
+                ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                "callable alias target",
+            )
+        for relation in self.member_relations:
+            self.require(
+                relation.source_declaration_id.canonical() in callable_ids,
+                ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                "member relation source",
+            )
+            if relation.target.kind is SourceBindingKind.RESOLVED:
+                target_id = relation.target.declaration_id.canonical()
+                self.require(
+                    target_id in attribute_ids,
+                    ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                    "member relation property",
+                )
+                self.require(
+                    relation.source_declaration_id.source_id == attributes[target_id].id.source_id,
+                    ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                    "member relation snapshot",
+                )
+        groups: dict[str, int] = {}
+        for callable in self.callables:
+            if callable.overload.membership_kind is SourceOverloadMembershipKind.GROUP:
+                self.require(
+                    callable.overload.source_id == callable.symbol_id.source_id
+                    and callable.overload.content_digest == callable.symbol_id.content_digest
+                    and callable.overload.callable_kind is callable.callable_kind,
+                    ImplementationManifestViolation.INCONSISTENT_OVERLOAD,
+                    callable.symbol_id.canonical(),
+                )
+                key = self.ordering.key(callable.overload)
+                groups[key] = groups.get(key, 0) + 1
+        self.require(
+            all(count >= 2 for count in groups.values()),
+            ImplementationManifestViolation.INCONSISTENT_OVERLOAD,
+            "overload group cardinality",
         )
 
     def validate_calls(self, callable_ids: set[str]) -> None:

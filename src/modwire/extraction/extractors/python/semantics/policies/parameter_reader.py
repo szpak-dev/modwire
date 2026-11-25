@@ -1,21 +1,22 @@
-import ast
 from abc import ABC, abstractmethod
-from collections.abc import Callable
 from dataclasses import dataclass
-from functools import cached_property, singledispatchmethod
 
 from wireup import injectable
 
 from ......shared.code.models.callables.source_callable_kind import SourceCallableKind
 from ......shared.code.models.callables.source_parameter import SourceParameter
-from ......shared.code.models.callables.source_parameter_kind import SourceParameterKind
+from ......shared.code.models.callables.source_unsupported_parameter import SourceUnsupportedParameter
 from ...observations.callable_candidate import PythonCallableCandidate
+from ..type_context import PythonTypeContext
+from .parameter_metadata_reader import PythonParameterMetadataReader
 from .source_type_reader import PythonSourceTypeReader
 
 
 class PythonParameterReader(ABC):
     @abstractmethod
-    def read(self, candidate: PythonCallableCandidate, kind: SourceCallableKind) -> tuple[SourceParameter, ...]:
+    def read(
+        self, candidate: PythonCallableCandidate, kind: SourceCallableKind, context: PythonTypeContext
+    ) -> tuple[SourceParameter | SourceUnsupportedParameter, ...]:
         raise NotImplementedError
 
 
@@ -23,79 +24,27 @@ class PythonParameterReader(ABC):
 @dataclass(frozen=True)
 class SyntaxParameterReader(PythonParameterReader):
     types: PythonSourceTypeReader
+    metadata: PythonParameterMetadataReader
 
-    @cached_property
-    def visit_dispatch(self) -> Callable[[ast.AST], tuple[SourceParameter, ...]]:
-        return self.visit
-
-    def read(self, candidate: PythonCallableCandidate, kind: SourceCallableKind) -> tuple[SourceParameter, ...]:
-        parameters = self.visit_dispatch(candidate.node)
+    def read(
+        self, candidate: PythonCallableCandidate, kind: SourceCallableKind, context: PythonTypeContext
+    ) -> tuple[SourceParameter | SourceUnsupportedParameter, ...]:
+        arguments = self.metadata.arguments(candidate)
+        metadata = self.metadata.read(candidate, context.source)
+        parameters = tuple(
+            SourceParameter(
+                kind=item.kind,
+                binding=item.binding,
+                default=item.default,
+                is_optional=item.is_optional,
+                is_by_reference=item.is_by_reference,
+                type=self.types.read(argument.annotation, context),
+            )
+            for argument, item in zip(arguments, metadata, strict=True)
+        )
         if (
-            kind
-            in {
-                SourceCallableKind.INSTANCE_METHOD,
-                SourceCallableKind.TYPE_METHOD,
-                SourceCallableKind.CONSTRUCTOR,
-            }
-            and parameters
-            and parameters[0].kind is SourceParameterKind.POSITIONAL
+            kind in (SourceCallableKind.INSTANCE_METHOD, SourceCallableKind.TYPE_METHOD, SourceCallableKind.CONSTRUCTOR)
+            and candidate.node.args.posonlyargs + candidate.node.args.args
         ):
             return parameters[1:]
         return parameters
-
-    @singledispatchmethod
-    def visit(self, node: ast.AST) -> tuple[SourceParameter, ...]:
-        return ()
-
-    @visit.register
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> tuple[SourceParameter, ...]:
-        return self.arguments(node.args)
-
-    @visit.register
-    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> tuple[SourceParameter, ...]:
-        return self.arguments(node.args)
-
-    @visit.register
-    def visit_Lambda(self, node: ast.Lambda) -> tuple[SourceParameter, ...]:
-        return self.arguments(node.args)
-
-    def arguments(self, arguments: ast.arguments) -> tuple[SourceParameter, ...]:
-        positional = [*arguments.posonlyargs, *arguments.args]
-        required_count = len(positional) - len(arguments.defaults)
-        parameters = [
-            SourceParameter(
-                name=argument.arg,
-                type=self.types.read(argument.annotation),
-                kind=SourceParameterKind.POSITIONAL,
-                has_default=index >= required_count,
-            )
-            for index, argument in enumerate(positional)
-        ]
-        if arguments.vararg is not None:
-            parameters.append(
-                SourceParameter(
-                    name=arguments.vararg.arg,
-                    type=self.types.read(arguments.vararg.annotation),
-                    kind=SourceParameterKind.VARIADIC_POSITIONAL,
-                    has_default=True,
-                )
-            )
-        parameters.extend(
-            SourceParameter(
-                name=argument.arg,
-                type=self.types.read(argument.annotation),
-                kind=SourceParameterKind.NAMED_ONLY,
-                has_default=default is not None,
-            )
-            for argument, default in zip(arguments.kwonlyargs, arguments.kw_defaults, strict=True)
-        )
-        if arguments.kwarg is not None:
-            parameters.append(
-                SourceParameter(
-                    name=arguments.kwarg.arg,
-                    type=self.types.read(arguments.kwarg.annotation),
-                    kind=SourceParameterKind.VARIADIC_NAMED,
-                    has_default=True,
-                )
-            )
-        return tuple(parameters)

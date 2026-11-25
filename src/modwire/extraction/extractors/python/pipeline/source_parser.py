@@ -66,6 +66,8 @@ class PythonSyntaxParser(SourceParser):
             exports=self.coverage((*evidence.exports, *evidence.implicit_exports)),
             namespaces=InventoryCoverage(status=InventoryStatus.NOT_APPLICABLE, limitations=()),
             unresolved_methods=InventoryCoverage(status=InventoryStatus.NOT_APPLICABLE, limitations=()),
+            callable_aliases=InventoryCoverage(status=InventoryStatus.NOT_APPLICABLE, limitations=()),
+            member_relations=self.coverage(tuple(evidence.unowned_properties)),
         )
 
     def coverage(self, limitations: tuple[InventoryLimitation, ...]) -> InventoryCoverage:

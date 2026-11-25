@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 from functools import cached_property
-from typing import Self, assert_never
+from itertools import chain
+from typing import assert_never, Self
 
 from pydantic import Field, model_validator
 
@@ -8,14 +9,19 @@ from ....values.models.value_model import ValueModel
 from ..callables.source_anonymous_callable import SourceAnonymousCallable
 from ..callables.source_call import SourceCall
 from ..callables.source_callable import SourceCallable
+from ..callables.source_callable_alias import SourceCallableAlias
 from ..callables.source_callable_value import SourceCallableValue
 from ..callables.source_function import SourceFunction
+from ..callables.source_overload_group_identity import SourceOverloadGroupIdentity
+from ..callables.source_overload_membership_kind import SourceOverloadMembershipKind
+from ..callables.source_signature import SourceSignature
 from ..callables.source_unresolved_method import SourceUnresolvedMethod
 from ..declarations.declaration_family import DeclarationFamily
 from ..declarations.declaration_identity import DeclarationIdentity
 from ..declarations.source_binding_kind import SourceBindingKind
 from ..declarations.source_declaration import SourceDeclaration
 from ..declarations.source_declaration_relation import SourceDeclarationRelation
+from ..declarations.source_member_relation import SourceMemberRelation
 from ..declarations.source_namespace import SourceNamespace
 from ..declarations.source_namespace_membership import SourceNamespaceMembership
 from ..declarations.source_namespace_membership_kind import SourceNamespaceMembershipKind
@@ -47,6 +53,8 @@ class SourceFile(ValueModel):
     calls: tuple[SourceCall, ...] = Field(default_factory=tuple)
     declaration_relations: tuple[SourceDeclarationRelation, ...] = Field(default_factory=tuple)
     unresolved_methods: tuple[SourceUnresolvedMethod, ...]
+    callable_aliases: tuple[SourceCallableAlias, ...]
+    member_relations: tuple[SourceMemberRelation, ...]
     inventory: FileInventoryCoverage
     line_count: int
     code_line_count: int
@@ -61,6 +69,7 @@ class SourceFile(ValueModel):
         self.validate_inventory()
         self.validate_placement()
         self.validate_bindings()
+        self.validate_payload_bindings()
         return self
 
     def validate_declaration_identities(self) -> Self:
@@ -135,13 +144,24 @@ class SourceFile(ValueModel):
     @cached_property
     def placement_inventory(
         self,
-    ) -> tuple[SourceDeclaration | SourceNamespace | SourceValue | SourceCallable | SourceClassProperty, ...]:
+    ) -> tuple[
+        SourceDeclaration
+        | SourceNamespace
+        | SourceValue
+        | SourceCallable
+        | SourceClassProperty
+        | SourceSignature
+        | SourceCallableAlias,
+        ...,
+    ]:
         return (
             *self.declarations,
             *self.namespaces,
             *self.values,
             *self.canonical_callables(),
             *(member for declaration in self.declarations for member in declaration.properties),
+            *(signature for declaration in self.declarations for signature in declaration.signatures),
+            *self.callable_aliases,
         )
 
     def validate_inventory(self) -> Self:
@@ -153,6 +173,8 @@ class SourceFile(ValueModel):
         self.inventory.namespaces.validate_item_count(len(self.namespaces))
         self.inventory.exports.validate_item_count(len(self.exports))
         self.inventory.unresolved_methods.validate_item_count(len(self.unresolved_methods))
+        self.inventory.callable_aliases.validate_item_count(len(self.callable_aliases))
+        self.inventory.member_relations.validate_item_count(len(self.member_relations))
         return self
 
     def validate_placement(self) -> Self:
@@ -167,19 +189,27 @@ class SourceFile(ValueModel):
         if any(item.declaration_id.family is not DeclarationFamily.NAMESPACE for item in self.namespaces):
             raise CodeValidationError(CodeViolation.INVALID_NAMESPACE_TARGET, str(self.file_id))
         scope_parents: dict[int, int | None] = {}
-        for item in placements:
-            scope = item.placement.lexical_scope
+        for identity, placement in chain(
+            ((item.declaration_id, item.placement) for item in placements),
+            (
+                (property_.declaration_id, origin.placement)
+                for declaration in self.declarations
+                for property_ in declaration.properties
+                for origin in property_.origins
+            ),
+        ):
+            scope = placement.lexical_scope
             scope_id = id(scope)
             if scope_id not in scope_parents:
                 if scope.kind is SourceScopeKind.BLOCK:
                     if scope.end_utf8_offset <= scope.start_utf8_offset:
-                        raise CodeValidationError(CodeViolation.INVALID_BLOCK_SCOPE, item.declaration_id.canonical())
+                        raise CodeValidationError(CodeViolation.INVALID_BLOCK_SCOPE, identity.canonical())
                     scope = scope.container
                 parent: int | None = None
                 if scope.kind is SourceScopeKind.DECLARATION:
                     parent = identities.get(scope.declaration_id)
                     if parent is None:
-                        raise CodeValidationError(CodeViolation.UNKNOWN_LEXICAL_SCOPE, item.declaration_id.canonical())
+                        raise CodeValidationError(CodeViolation.UNKNOWN_LEXICAL_SCOPE, identity.canonical())
                 scope_parents[scope_id] = parent
         parents = {
             index: parent
@@ -215,8 +245,16 @@ class SourceFile(ValueModel):
         }
         validated_namespaces: set[int] = set()
         previous_namespace: SourceNoNamespace | SourceNamespaceMembership | None = None
-        for item in placements:
-            namespace = item.placement.namespace
+        for identity, placement in chain(
+            ((item.declaration_id, item.placement) for item in placements),
+            (
+                (property_.declaration_id, origin.placement)
+                for declaration in self.declarations
+                for property_ in declaration.properties
+                for origin in property_.origins
+            ),
+        ):
+            namespace = placement.namespace
             if namespace is previous_namespace:
                 continue
             previous_namespace = namespace
@@ -229,7 +267,7 @@ class SourceFile(ValueModel):
                 and namespace.target.kind is SourceBindingKind.RESOLVED
                 and namespace.target.declaration_id not in namespace_ids
             ):
-                raise CodeValidationError(CodeViolation.INVALID_NAMESPACE_TARGET, item.declaration_id.canonical())
+                raise CodeValidationError(CodeViolation.INVALID_NAMESPACE_TARGET, identity.canonical())
         for export in self.exports:
             if export.binding.kind is SourceBindingKind.RESOLVED:
                 if not export.binding.declaration_ids:
@@ -253,7 +291,12 @@ class SourceFile(ValueModel):
         if callables_changed:
             del copied.callable_inventory
             copied.canonical_callables()
-        if callables_changed or copied.namespaces is not self.namespaces or copied.values is not self.values:
+        if (
+            callables_changed
+            or copied.namespaces is not self.namespaces
+            or copied.values is not self.values
+            or copied.callable_aliases is not self.callable_aliases
+        ):
             del copied.placement_inventory
             _ = copied.placement_inventory
         return copied
@@ -280,3 +323,69 @@ class SourceFile(ValueModel):
         ):
             return DeclarationFamily.VALUE
         assert_never(kind)
+
+    def validate_payload_bindings(self) -> Self:
+        methods = {
+            item.declaration_id: item
+            for declaration in self.declarations
+            for item in (*declaration.methods, *declaration.abstract_methods)
+        }
+        properties = {item.declaration_id: item for declaration in self.declarations for item in declaration.properties}
+        for declaration in self.declarations:
+            for signature in declaration.signatures:
+                if signature.line_end > self.line_count:
+                    raise CodeValidationError(CodeViolation.INVALID_SIGNATURE, declaration.name)
+        for property_ in properties.values():
+            for origin in property_.origins:
+                if origin.line_end > self.line_count:
+                    raise CodeValidationError(CodeViolation.INVALID_PROPERTY_ORIGIN, property_.name)
+        for relation in self.member_relations:
+            if relation.source_declaration_id not in methods:
+                raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
+            if relation.target.kind is SourceBindingKind.RESOLVED:
+                if relation.target.declaration_id not in properties:
+                    raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
+                if (
+                    methods[relation.source_declaration_id].owner_declaration_id
+                    != properties[relation.target.declaration_id].owner_declaration_id
+                ):
+                    raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
+        if self.callable_aliases:
+            declaration_ids = {item.declaration_id for item in self.declarations}
+            callable_ids = {item.declaration_id for item in self.canonical_callables()}
+            aliases = {item.declaration_id: item for item in self.callable_aliases}
+            for alias in self.callable_aliases:
+                if alias.line_end > self.line_count:
+                    raise CodeValidationError(CodeViolation.INVALID_CALLABLE_ALIAS, alias.name)
+                if alias.owner.kind is SourceBindingKind.RESOLVED:
+                    if alias.owner.declaration_id not in declaration_ids:
+                        raise CodeValidationError(CodeViolation.INVALID_CALLABLE_ALIAS, alias.name)
+                if alias.target.kind is SourceBindingKind.RESOLVED:
+                    target = alias.target.declaration_id
+                    if target not in callable_ids and target not in aliases:
+                        raise CodeValidationError(CodeViolation.INVALID_CALLABLE_ALIAS, alias.name)
+                    if target in aliases and aliases[target].owner != alias.owner:
+                        raise CodeValidationError(CodeViolation.INVALID_CALLABLE_ALIAS, alias.name)
+                    if target in methods and (
+                        alias.owner.kind is not SourceBindingKind.RESOLVED
+                        or methods[target].owner_declaration_id != alias.owner.declaration_id
+                    ):
+                        raise CodeValidationError(CodeViolation.INVALID_CALLABLE_ALIAS, alias.name)
+        groups: dict[SourceOverloadGroupIdentity, int] = {}
+        for callable_ in self.canonical_callables():
+            group = callable_.overload
+            if group.membership_kind is SourceOverloadMembershipKind.GROUP:
+                if (
+                    group.source_id != self.file_id
+                    or group.content_digest != callable_.declaration_id.content_digest
+                    or group.placement != callable_.placement
+                    or group.name != callable_.name
+                    or group.callable_kind is not callable_.kind
+                ):
+                    raise CodeValidationError(CodeViolation.INVALID_OVERLOAD_GROUP, callable_.qualified_name)
+                if group not in groups:
+                    groups[group] = 0
+                groups[group] += 1
+        if any(count < 2 for count in groups.values()):
+            raise CodeValidationError(CodeViolation.INVALID_OVERLOAD_GROUP, str(self.file_id))
+        return self

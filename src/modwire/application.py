@@ -2,9 +2,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Self
 
-from wireup import create_sync_container
-
 import modwire
+from wireup import create_sync_container
 
 from .architecture.boundaries.models.architecture_error import ArchitectureError
 from .architecture.boundaries.models.unknown_flow_analyzer_error import UnknownFlowAnalyzerError
@@ -74,22 +73,38 @@ from .implementation.manifest.models.manifest_dependency_target_kind import Mani
 from .implementation.manifest.models.manifest_format import ManifestFormat
 from .implementation.manifest.models.manifest_namespace import ManifestNamespace
 from .implementation.manifest.models.manifest_parameter import ManifestParameter
+from .implementation.manifest.models.manifest_signature import ManifestSignature
 from .implementation.manifest.models.manifest_span import ManifestSpan
 from .implementation.manifest.models.manifest_symbol import ManifestSymbol
 from .implementation.manifest.models.unsupported_manifest_format_error import UnsupportedManifestFormatError
 from .shared.code.models.callables.source_anonymous_callable import SourceAnonymousCallable
+from .shared.code.models.callables.source_anonymous_parameter_binding import SourceAnonymousParameterBinding
+from .shared.code.models.callables.source_authored_parameter_default import SourceAuthoredParameterDefault
 from .shared.code.models.callables.source_call import SourceCall
 from .shared.code.models.callables.source_call_resolution import SourceCallResolution
 from .shared.code.models.callables.source_callable import SourceCallable
+from .shared.code.models.callables.source_callable_alias import SourceCallableAlias
 from .shared.code.models.callables.source_callable_kind import SourceCallableKind
+from .shared.code.models.callables.source_callable_role import SourceCallableRole
 from .shared.code.models.callables.source_callable_value import SourceCallableValue
 from .shared.code.models.callables.source_class_method import SourceClassMethod
+from .shared.code.models.callables.source_default_kind import SourceDefaultKind
 from .shared.code.models.callables.source_function import SourceFunction
+from .shared.code.models.callables.source_named_parameter_binding import SourceNamedParameterBinding
+from .shared.code.models.callables.source_no_parameter_default import SourceNoParameterDefault
+from .shared.code.models.callables.source_overload_group_identity import SourceOverloadGroupIdentity
+from .shared.code.models.callables.source_overload_membership_kind import SourceOverloadMembershipKind
 from .shared.code.models.callables.source_parameter import SourceParameter
+from .shared.code.models.callables.source_parameter_binding_kind import SourceParameterBindingKind
 from .shared.code.models.callables.source_parameter_kind import SourceParameterKind
+from .shared.code.models.callables.source_parameter_metadata import SourceParameterMetadata
+from .shared.code.models.callables.source_pattern_parameter_binding import SourcePatternParameterBinding
 from .shared.code.models.callables.source_signature import SourceSignature
 from .shared.code.models.callables.source_signature_kind import SourceSignatureKind
+from .shared.code.models.callables.source_standalone_callable import SourceStandaloneCallable
 from .shared.code.models.callables.source_unresolved_method import SourceUnresolvedMethod
+from .shared.code.models.callables.source_unsupported_parameter import SourceUnsupportedParameter
+from .shared.code.models.callables.source_unsupported_parameter_metadata import SourceUnsupportedParameterMetadata
 from .shared.code.models.capabilities.capability_coverage import CapabilityCoverage
 from .shared.code.models.capabilities.capability_status import CapabilityStatus
 from .shared.code.models.capabilities.fact_capability import FactCapability
@@ -97,25 +112,40 @@ from .shared.code.models.capabilities.relationship_coverage import RelationshipC
 from .shared.code.models.capabilities.relationship_family import RelationshipFamily
 from .shared.code.models.declarations.declaration_family import DeclarationFamily
 from .shared.code.models.declarations.declaration_identity import DeclarationIdentity
+from .shared.code.models.declarations.source_alias_declaration_payload import SourceAliasDeclarationPayload
 from .shared.code.models.declarations.source_binding_kind import SourceBindingKind
 from .shared.code.models.declarations.source_block_scope import SourceBlockScope
+from .shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
 from .shared.code.models.declarations.source_declaration import SourceDeclaration
+from .shared.code.models.declarations.source_declaration_payload_kind import SourceDeclarationPayloadKind
 from .shared.code.models.declarations.source_declaration_relation import SourceDeclarationRelation
 from .shared.code.models.declarations.source_declaration_relation_kind import SourceDeclarationRelationKind
 from .shared.code.models.declarations.source_declaration_scope import SourceDeclarationScope
 from .shared.code.models.declarations.source_file_scope import SourceFileScope
+from .shared.code.models.declarations.source_member_relation import SourceMemberRelation
+from .shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
+from .shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from .shared.code.models.declarations.source_namespace import SourceNamespace
 from .shared.code.models.declarations.source_namespace_kind import SourceNamespaceKind
 from .shared.code.models.declarations.source_namespace_membership import SourceNamespaceMembership
 from .shared.code.models.declarations.source_namespace_membership_kind import SourceNamespaceMembershipKind
 from .shared.code.models.declarations.source_no_namespace import SourceNoNamespace
+from .shared.code.models.declarations.source_no_visibility_convention import SourceNoVisibilityConvention
+from .shared.code.models.declarations.source_object_alias_declaration_payload import SourceObjectAliasDeclarationPayload
+from .shared.code.models.declarations.source_ordinary_declaration_payload import SourceOrdinaryDeclarationPayload
 from .shared.code.models.declarations.source_placement import SourcePlacement
 from .shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from .shared.code.models.declarations.source_scope_kind import SourceScopeKind
+from .shared.code.models.declarations.source_signature_alias_declaration_payload import (
+    SourceSignatureAliasDeclarationPayload,
+)
+from .shared.code.models.declarations.source_symbol import SourceSymbol
 from .shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
 from .shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
 from .shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
 from .shared.code.models.declarations.source_visibility import SourceVisibility
+from .shared.code.models.declarations.source_visibility_convention_kind import SourceVisibilityConventionKind
+from .shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from .shared.code.models.dependencies.dependency_graph import DependencyGraph
 from .shared.code.models.dependencies.edge import Edge
 from .shared.code.models.dependencies.node import Node
@@ -143,10 +173,27 @@ from .shared.code.models.queries.dependency_node_result import DependencyNodeRes
 from .shared.code.models.queries.query_builder import QueryBuilder
 from .shared.code.models.queries.source_file_result import SourceFileResult
 from .shared.code.models.queries.source_item_result import SourceItemResult
-from .shared.code.models.source_types.absent import SourceTypeAbsent
+from .shared.code.models.source_types.callable_form import SourceCallableTypeForm
+from .shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
+from .shared.code.models.source_types.composite_form import SourceCompositeTypeForm
 from .shared.code.models.source_types.kind import SourceTypeKind
-from .shared.code.models.source_types.reference import SourceTypeReference
-from .shared.code.models.source_types.unsupported import SourceTypeUnsupported
+from .shared.code.models.source_types.limitation import SourceTypeLimitation
+from .shared.code.models.source_types.limitation_kind import SourceTypeLimitationKind
+from .shared.code.models.source_types.named_form import SourceNamedTypeForm
+from .shared.code.models.source_types.node import SourceTypeNode
+from .shared.code.models.source_types.observation import SourceTypeObservation
+from .shared.code.models.source_types.observed_type_syntax import SourceObservedTypeSyntax
+from .shared.code.models.source_types.payload_location_kind import SourcePayloadLocationKind
+from .shared.code.models.source_types.state_form import SourceTypeStateForm
+from .shared.code.models.source_types.syntax_kind import SourceTypeSyntaxKind
+from .shared.code.models.source_types.type_parameter import SourceTypeParameter
+from .shared.code.models.source_types.type_parameter_bound_kind import SourceTypeParameterBoundKind
+from .shared.code.models.source_types.type_parameter_kind import SourceTypeParameterKind
+from .shared.code.models.source_types.type_parameter_variance import SourceTypeParameterVariance
+from .shared.code.models.source_types.unavailable_type_syntax import SourceUnavailableTypeSyntax
+from .shared.code.models.source_types.whole_payload_slot_location import SourceWholePayloadSlotLocation
+from .shared.code.models.source_types.wildcard_bound_kind import SourceWildcardBoundKind
+from .shared.code.models.source_types.wildcard_form import SourceWildcardTypeForm
 from .shared.code.models.sources.digest_algorithm import DigestAlgorithm
 from .shared.code.models.sources.identity import FileId, ImportIdentity, ImportSpecifier
 from .shared.code.models.sources.import_crossing_type import ImportCrossingType
@@ -166,13 +213,67 @@ from .shared.code.models.values.source_assigned_value import SourceAssignedValue
 from .shared.code.models.values.source_assigned_value_kind import SourceAssignedValueKind
 from .shared.code.models.values.source_class_property import SourceClassProperty
 from .shared.code.models.values.source_member_kind import SourceMemberKind
+from .shared.code.models.values.source_property_origin import SourcePropertyOrigin
+from .shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
 from .shared.code.models.values.source_value import SourceValue
 from .shared.code.models.values.source_value_declaration_kind import SourceValueDeclarationKind
 from .shared.code.models.values.source_value_scope import SourceValueScope
 from .shared.failures.models.modwire_error import ModwireError
 from .shared.failures.models.modwire_error_code import ModwireErrorCode
 
+
 __all__ = [
+    "SourceAnonymousParameterBinding",
+    "SourceAuthoredParameterDefault",
+    "SourceCallableAlias",
+    "SourceCallableRole",
+    "SourceDefaultKind",
+    "SourceNamedParameterBinding",
+    "SourceNoParameterDefault",
+    "SourceOverloadGroupIdentity",
+    "SourceOverloadMembershipKind",
+    "SourceParameterBindingKind",
+    "SourceParameterMetadata",
+    "SourcePatternParameterBinding",
+    "SourceStandaloneCallable",
+    "SourceUnsupportedParameter",
+    "SourceUnsupportedParameterMetadata",
+    "SourceAliasDeclarationPayload",
+    "SourceConventionalVisibility",
+    "SourceDeclarationPayloadKind",
+    "SourceMemberRelation",
+    "SourceMemberRelationKind",
+    "SourceModifierKind",
+    "SourceNoVisibilityConvention",
+    "SourceObjectAliasDeclarationPayload",
+    "SourceOrdinaryDeclarationPayload",
+    "SourceSignatureAliasDeclarationPayload",
+    "SourceSymbol",
+    "SourceVisibilityConventionKind",
+    "SourceVisibilityOrigin",
+    "SourceCallableTypeForm",
+    "SourceCallableTypeParameterMode",
+    "SourceCompositeTypeForm",
+    "SourceTypeLimitation",
+    "SourceTypeLimitationKind",
+    "SourceNamedTypeForm",
+    "SourceTypeNode",
+    "SourceTypeObservation",
+    "SourceObservedTypeSyntax",
+    "SourcePayloadLocationKind",
+    "SourceTypeStateForm",
+    "SourceTypeSyntaxKind",
+    "SourceTypeParameter",
+    "SourceTypeParameterBoundKind",
+    "SourceTypeParameterKind",
+    "SourceTypeParameterVariance",
+    "SourceUnavailableTypeSyntax",
+    "SourceWholePayloadSlotLocation",
+    "SourceWildcardBoundKind",
+    "SourceWildcardTypeForm",
+    "SourcePropertyOrigin",
+    "SourcePropertyOriginKind",
+    "ManifestSignature",
     "ShapeRuleKind",
     "ShapeSymbolKind",
     "BatchPlannerKind",
@@ -286,10 +387,7 @@ __all__ = [
     "SourceParameter",
     "SourceParameterKind",
     "SourceSymbolKind",
-    "SourceTypeAbsent",
     "SourceTypeKind",
-    "SourceTypeReference",
-    "SourceTypeUnsupported",
     "SourceVisibility",
     "CodeMapProducer",
     "DependencyEdgeResult",

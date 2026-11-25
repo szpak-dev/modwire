@@ -7,15 +7,21 @@ from wireup import injectable
 
 from ......shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ......shared.code.models.declarations.source_placement import SourcePlacement
-from ......shared.code.models.source_types.absent import SourceTypeAbsent
-from ......shared.code.models.source_types.reference import SourceTypeReference
+from ......shared.code.models.source_types.kind import SourceTypeKind
+from ......shared.code.models.source_types.named_form import SourceNamedTypeForm
+from ......shared.code.models.source_types.node import SourceTypeNode
+from ......shared.code.models.source_types.observation import SourceTypeObservation
 from ......shared.code.models.values.source_class_property import SourceClassProperty
 from ......shared.code.models.values.source_member_kind import SourceMemberKind
+from ......shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.property_candidate import PythonPropertyCandidate
+from ..library_symbol import PythonLibrarySymbol
 from ..policies.assigned_value_reader import PythonAssignedValueReader
+from ..policies.source_type_reader import PythonSourceTypeReader
 from ..policies.visibility_policy import PythonVisibilityPolicy
+from ..type_context import PythonTypeContext
 from .classifier import PythonPropertyRule
 
 
@@ -24,6 +30,7 @@ from .classifier import PythonPropertyRule
 class AssignedClassPropertyRule(PythonPropertyRule):
     assigned_values: PythonAssignedValueReader
     visibility: PythonVisibilityPolicy
+    types: PythonSourceTypeReader
 
     @cached_property
     def is_assignment_dispatch(self) -> Callable[[ast.stmt], bool]:
@@ -40,14 +47,11 @@ class AssignedClassPropertyRule(PythonPropertyRule):
             DeclarationIdentity,
             SourceMemberKind,
             SourcePlacement,
+            PythonTypeContext,
         ],
         SourceClassProperty,
     ]:
         return self.read
-
-    @cached_property
-    def scope_type_dispatch(self) -> Callable[[ast.AST], SourceTypeReference | SourceTypeAbsent]:
-        return self.scope_type
 
     @property
     def order(self) -> int:
@@ -63,9 +67,10 @@ class AssignedClassPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
         return self.read_dispatch(
-            candidate.statement, candidate, declaration_id, owner_declaration_id, member_kind, placement
+            candidate.statement, candidate, declaration_id, owner_declaration_id, member_kind, placement, context
         )
 
     @singledispatchmethod
@@ -85,6 +90,7 @@ class AssignedClassPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
         raise ExtractorInvariantError(
             ExtractorInvariantViolation.ASSIGNED_CLASS_PROPERTY_REQUIRES_ASSIGNMENT, candidate.name
@@ -99,28 +105,37 @@ class AssignedClassPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
+        enum_member = self.string_enum_member(candidate.binding_scope, context)
         return self.build(
             candidate=candidate,
             declaration_id=declaration_id,
             owner_declaration_id=owner_declaration_id,
             is_optional=self.value_is_none_dispatch(statement.value),
-            type=self.source_type(candidate),
+            type=SourceTypeObservation(
+                root=SourceTypeNode(form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name="str"), children=()),
+                limitations=(),
+            )
+            if enum_member
+            else self.types.read(None, context),
             visibility=self.visibility.classify(candidate.name),
             member_kind=member_kind,
             placement=placement,
+            origin_kind=SourcePropertyOriginKind.ENUM_MEMBER if enum_member else SourcePropertyOriginKind.FIELD,
+            modifiers=self.source_modifiers(candidate.statement, context),
             assigned_value=self.assigned_values.read_expression(statement.value),
         )
 
-    def source_type(self, candidate: PythonPropertyCandidate) -> SourceTypeReference | SourceTypeAbsent:
-        return self.scope_type_dispatch(candidate.binding_scope)
-
     @singledispatchmethod
-    def scope_type(self, scope: ast.AST) -> SourceTypeReference | SourceTypeAbsent:
-        return SourceTypeAbsent()
+    def string_enum_member(self, scope: ast.AST, context: PythonTypeContext) -> bool:
+        return False
 
-    @scope_type.register
-    def class_scope_type(self, scope: ast.ClassDef) -> SourceTypeReference | SourceTypeAbsent:
-        if any(ast.unparse(base).rsplit(".", 1)[-1] == "StrEnum" for base in scope.bases):
-            return SourceTypeReference(name="str")
-        return SourceTypeAbsent()
+    @string_enum_member.register
+    def string_enum_class_member(self, scope: ast.ClassDef, context: PythonTypeContext) -> bool:
+        base_context = PythonTypeContext(
+            context.source, context.catalog, context.catalog.binding_scopes[scope], frozenset()
+        ).for_declaration(scope)
+        return any(
+            self.types.library_symbol(base, base_context) is PythonLibrarySymbol.STRING_ENUM for base in scope.bases
+        )

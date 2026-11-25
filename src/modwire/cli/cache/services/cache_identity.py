@@ -23,9 +23,9 @@ from ...pipeline.models.source_entry import SourceEntry
 class CacheIdentity:
     version: PackageVersion
 
-    SOURCE_VERSION: ClassVar[int] = 2
-    SOURCE_SET_VERSION: ClassVar[int] = 3
-    CODE_MAP_VERSION: ClassVar[int] = 3
+    SOURCE_VERSION: ClassVar[int] = 3
+    SOURCE_SET_VERSION: ClassVar[int] = 4
+    CODE_MAP_VERSION: ClassVar[int] = 4
     REPORT_VERSION: ClassVar[int] = 1
 
     def source(

@@ -4,6 +4,7 @@ from wireup import injectable
 
 from ....shared.code.models.callables.source_callable import SourceCallable
 from ....shared.code.models.callables.source_callable_kind import SourceCallableKind
+from ....shared.code.models.callables.source_parameter_kind import SourceParameterKind
 from ...config.models.shape_rules import ShapeRules
 from ..domain import BaseShapeResolver, SymbolShapeResolverInterface
 from ..models.shape_realm_architecture_map import ShapeRealmArchitectureMap
@@ -86,7 +87,10 @@ class CallableResolver(SymbolShapeResolverInterface, BaseShapeResolver):
                 symbol_name=symbol.name,
             ),
         ]
-        if not allow_optional_args and any(parameter.has_default for parameter in symbol.parameters):
+        if not allow_optional_args and any(
+            parameter.kind is not SourceParameterKind.UNSUPPORTED and parameter.is_optional
+            for parameter in symbol.parameters
+        ):
             violations.append(
                 ShapeViolation(
                     source_id=source_id,

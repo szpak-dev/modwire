@@ -4,6 +4,9 @@ from pydantic import AfterValidator, ConfigDict, Field
 
 from ....extraction.extractors.models.parsed_source_file import ParsedSourceFile
 from ....shared.code.models.callables.source_parameter import SourceParameter
+from ....shared.code.models.callables.source_parameter_metadata import SourceParameterMetadata
+from ....shared.code.models.callables.source_unsupported_parameter import SourceUnsupportedParameter
+from ....shared.code.models.callables.source_unsupported_parameter_metadata import SourceUnsupportedParameterMetadata
 from ....shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ....shared.code.models.declarations.source_namespace_membership import SourceNamespaceMembership
 from ....shared.code.models.declarations.source_no_namespace import SourceNoNamespace
@@ -12,9 +15,8 @@ from ....shared.code.models.declarations.source_resolved_target import SourceRes
 from ....shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
 from ....shared.code.models.inventories.inventory_coverage import InventoryCoverage
 from ....shared.code.models.inventories.member_inventory_coverage import MemberInventoryCoverage
-from ....shared.code.models.source_types.absent import SourceTypeAbsent
-from ....shared.code.models.source_types.reference import SourceTypeReference
-from ....shared.code.models.source_types.unsupported import SourceTypeUnsupported
+from ....shared.code.models.source_types.node import SourceTypeNode
+from ....shared.code.models.source_types.observation import SourceTypeObservation
 from ....shared.code.models.sources.identity import FileId
 from ....shared.code.models.values.source_assigned_value import SourceAssignedValue
 from ....shared.values.models.value_model import ValueModel
@@ -30,15 +32,6 @@ class IndexedSourceRecord(ValueModel):
         list[Annotated[SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind")]],
         AfterValidator(ValueTable[SourceResolvedTarget | SourceUnresolvedTarget]().retain),
     ]
-    types: Annotated[
-        list[
-            Annotated[
-                SourceTypeAbsent | SourceTypeReference | SourceTypeUnsupported,
-                Field(union_mode="left_to_right"),
-            ]
-        ],
-        AfterValidator(ValueTable[SourceTypeAbsent | SourceTypeReference | SourceTypeUnsupported]().retain),
-    ]
     coverages: Annotated[list[InventoryCoverage], AfterValidator(ValueTable[InventoryCoverage]().retain)]
     member_inventories: Annotated[
         list[MemberInventoryCoverage], AfterValidator(ValueTable[MemberInventoryCoverage]().retain)
@@ -49,5 +42,14 @@ class IndexedSourceRecord(ValueModel):
     ]
     placements: Annotated[list[SourcePlacement], AfterValidator(ValueTable[SourcePlacement]().retain)]
     assignments: Annotated[list[SourceAssignedValue], AfterValidator(ValueTable[SourceAssignedValue]().retain)]
-    parameters: Annotated[list[SourceParameter], AfterValidator(ValueTable[SourceParameter]().retain)]
+    parameter_metadata: Annotated[
+        list[Annotated[SourceParameterMetadata | SourceUnsupportedParameterMetadata, Field(discriminator="kind")]],
+        AfterValidator(ValueTable[SourceParameterMetadata | SourceUnsupportedParameterMetadata]().retain),
+    ]
+    type_nodes: list[Annotated[SourceTypeNode, AfterValidator(ValueTable[SourceTypeNode]().retain_entry)]]
+    types: Annotated[list[SourceTypeObservation], AfterValidator(ValueTable[SourceTypeObservation]().retain)]
+    parameters: Annotated[
+        list[Annotated[SourceParameter | SourceUnsupportedParameter, Field(discriminator="kind")]],
+        AfterValidator(ValueTable[SourceParameter | SourceUnsupportedParameter]().retain),
+    ]
     facts: ParsedSourceFile

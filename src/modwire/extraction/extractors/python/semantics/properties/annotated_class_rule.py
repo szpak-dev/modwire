@@ -9,12 +9,14 @@ from ......shared.code.models.declarations.declaration_identity import Declarati
 from ......shared.code.models.declarations.source_placement import SourcePlacement
 from ......shared.code.models.values.source_class_property import SourceClassProperty
 from ......shared.code.models.values.source_member_kind import SourceMemberKind
+from ......shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.property_candidate import PythonPropertyCandidate
 from ..policies.assigned_value_reader import PythonAssignedValueReader
 from ..policies.source_type_reader import PythonSourceTypeReader
 from ..policies.visibility_policy import PythonVisibilityPolicy
+from ..type_context import PythonTypeContext
 from .classifier import PythonPropertyRule
 
 
@@ -40,6 +42,7 @@ class AnnotatedClassPropertyRule(PythonPropertyRule):
             DeclarationIdentity,
             SourceMemberKind,
             SourcePlacement,
+            PythonTypeContext,
         ],
         SourceClassProperty,
     ]:
@@ -59,9 +62,10 @@ class AnnotatedClassPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
         return self.read_dispatch(
-            candidate.statement, candidate, declaration_id, owner_declaration_id, member_kind, placement
+            candidate.statement, candidate, declaration_id, owner_declaration_id, member_kind, placement, context
         )
 
     @singledispatchmethod
@@ -81,6 +85,7 @@ class AnnotatedClassPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
         raise ExtractorInvariantError(
             ExtractorInvariantViolation.ANNOTATED_CLASS_PROPERTY_REQUIRES_ANNOTATED_ASSIGNMENT,
@@ -96,6 +101,7 @@ class AnnotatedClassPropertyRule(PythonPropertyRule):
         owner_declaration_id: DeclarationIdentity,
         member_kind: SourceMemberKind,
         placement: SourcePlacement,
+        context: PythonTypeContext,
     ) -> SourceClassProperty:
         assigned = self.assigned_values.unassigned()
         value_is_none = False
@@ -106,10 +112,12 @@ class AnnotatedClassPropertyRule(PythonPropertyRule):
             candidate=candidate,
             declaration_id=declaration_id,
             owner_declaration_id=owner_declaration_id,
-            is_optional=self.annotation_is_optional_dispatch(statement.annotation) or value_is_none,
-            type=self.types.read(statement.annotation),
+            is_optional=self.annotation_is_optional_dispatch(statement.annotation, context) or value_is_none,
+            type=self.types.read(statement.annotation, context),
             visibility=self.visibility.classify(candidate.name),
             member_kind=member_kind,
             placement=placement,
+            origin_kind=SourcePropertyOriginKind.FIELD,
+            modifiers=self.source_modifiers(candidate.statement, context),
             assigned_value=assigned,
         )

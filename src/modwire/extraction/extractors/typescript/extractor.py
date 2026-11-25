@@ -24,7 +24,7 @@ class TypeScriptExtractor(SourceExtractor):
             order=1,
             descriptor=ExtractorDescriptor(
                 id="modwire.typescript.ts-morph",
-                version="4",
+                version="5",
                 language="typescript",
                 runtime="node",
             ),
@@ -55,14 +55,17 @@ class TypeScriptExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.PARAMETERS,
                     status=CapabilityStatus.SUPPORTED,
-                    explanation="Callable parameter order, kind, annotation, and default presence are extracted.",
+                    explanation=(
+                        "Ordered named and destructured bindings, authored defaults, rest parameters, and independent "
+                        "optionality are preserved."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Named references and ordered generic arguments are structural; other authored type syntax "
-                        "is reported as unsupported."
+                        "Native types preserve named arguments, arrays, unions, intersections, tuples, and callable "
+                        "forms; unsupported children retain local evidence."
                     ),
                 ),
                 CapabilityCoverage(
@@ -76,7 +79,10 @@ class TypeScriptExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.MODIFIERS,
                     status=CapabilityStatus.PARTIAL,
-                    explanation="Visibility intent, callable kind, and property member kind are normalized.",
+                    explanation=(
+                        "Authored visibility and private names are separate from defaults; readonly properties and "
+                        "parameter properties retain modifiers."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ATTRIBUTES,
@@ -88,8 +94,11 @@ class TypeScriptExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ASSIGNED_VALUES,
-                    status=CapabilityStatus.UNSUPPORTED,
-                    explanation="TypeScript property assigned-value evidence is not extracted yet.",
+                    status=CapabilityStatus.PARTIAL,
+                    explanation=(
+                        "Authored property initializer expressions and unassigned declarations are preserved without "
+                        "resolving runtime values."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.INHERITANCE,

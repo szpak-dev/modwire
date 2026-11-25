@@ -12,3 +12,5 @@ class DeclarationFamily(StrEnum):
     PROPERTY = "property"
     VALUE = "value"
     CALLABLE = "callable"
+    SIGNATURE = "signature"
+    CALLABLE_ALIAS = "callable_alias"

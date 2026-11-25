@@ -2,11 +2,13 @@ from pydantic import Field
 
 from ....shared.code.models.callables.source_anonymous_callable import SourceAnonymousCallable
 from ....shared.code.models.callables.source_call import SourceCall
+from ....shared.code.models.callables.source_callable_alias import SourceCallableAlias
 from ....shared.code.models.callables.source_callable_value import SourceCallableValue
 from ....shared.code.models.callables.source_function import SourceFunction
 from ....shared.code.models.callables.source_unresolved_method import SourceUnresolvedMethod
 from ....shared.code.models.declarations.source_declaration import SourceDeclaration
 from ....shared.code.models.declarations.source_declaration_relation import SourceDeclarationRelation
+from ....shared.code.models.declarations.source_member_relation import SourceMemberRelation
 from ....shared.code.models.declarations.source_namespace import SourceNamespace
 from ....shared.code.models.inventories.file_inventory_coverage import FileInventoryCoverage
 from ....shared.code.models.sources.source_export import SourceExport
@@ -16,6 +18,8 @@ from ....shared.values.models.value_model import ValueModel
 
 
 class ParsedSourceFile(ValueModel):
+    callable_aliases: list[SourceCallableAlias]
+    member_relations: list[SourceMemberRelation]
     inventory: FileInventoryCoverage
     unresolved_methods: list[SourceUnresolvedMethod]
     imports: list[SourceImport] = Field(default_factory=list[SourceImport])
