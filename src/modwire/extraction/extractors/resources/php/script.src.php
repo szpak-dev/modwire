@@ -254,15 +254,15 @@ function parameter_definitions(array $params, PhpStructuralIndex $index): array 
             'binding' => ['kind' => 'named', 'name' => $param->var->name],
             'type' => $index->types->read($param->type),
             'kind' => $param->variadic ? 'variadic_positional' : 'positional_or_named',
-            'default' => $param->default === null ? ['kind' => 'absent']
-                : ['kind' => 'authored', 'expression' => source_text($param->default, $index->content)],
+            'default' => $index->record->value('parameter_defaults', $param->default === null ? ['kind' => 'absent']
+                : ['kind' => 'authored', 'expression' => source_text($param->default, $index->content)]),
             'is_optional' => $param->default !== null || $param->variadic,
             'is_by_reference' => $param->byRef,
         ]);
     }, $params);
 }
 
-function symbol_metadata(string $name, string $visibility, Node $node): array {
+function symbol_metadata(string $name, string $visibility, Node $node, NativeSourceRecord $record): array {
     $flags = match (true) {
         $node instanceof Stmt\Class_, $node instanceof Stmt\ClassMethod,
         $node instanceof Stmt\Property, $node instanceof Stmt\ClassConst, $node instanceof Param => $node->flags,
@@ -273,7 +273,7 @@ function symbol_metadata(string $name, string $visibility, Node $node): array {
     if (($flags & PhpParser\Modifiers::READONLY) !== 0) $modifiers[] = 'readonly';
     return ['visibility' => $visibility,
         'visibility_origin' => ($flags & PhpParser\Modifiers::VISIBILITY_MASK) !== 0 ? 'explicit' : 'language_default',
-        'visibility_convention' => ['kind' => 'naming', 'value' => visibility_intent($name, 'public')],
+        'visibility_convention' => $record->value('visibility_conventions', ['kind' => 'naming', 'value' => visibility_intent($name, 'public')]),
         'modifiers' => $modifiers];
 }
 
@@ -320,7 +320,8 @@ final class NativeSourceRecord {
 
     public function __construct(string $sourceId, string $contentDigest) {
         foreach (['texts', 'identities', 'targets', 'coverages', 'member_inventories',
-                  'namespaces', 'placements', 'assignments', 'parameter_metadata', 'type_nodes', 'types', 'parameters'] as $name) {
+                  'namespaces', 'placements', 'assignments', 'visibility_conventions', 'callable_memberships',
+                  'parameter_defaults', 'parameter_metadata', 'type_nodes', 'types', 'declaration_payloads', 'parameters'] as $name) {
             $this->tables[$name] = new NativeValueTable();
         }
         $this->sourceId = $this->value('texts', $sourceId);
@@ -518,7 +519,7 @@ function source_callable_entry(
         'name' => $name,
         'qualified_name' => $index->identities[spl_object_id($node)]['qualified_name'],
         'kind' => $kind,
-        ...symbol_metadata($name, $visibility, $node),
+        ...symbol_metadata($name, $visibility, $node, $index->record),
         'declaration_annotations' => [],
         'line_start' => $node->getStartLine(),
         'line_end' => $node->getEndLine(),
@@ -527,7 +528,7 @@ function source_callable_entry(
         'return_type' => $index->types->read($returnType),
         'type_parameters' => [],
         'role' => $node instanceof Stmt\ClassMethod && $node->stmts === null ? 'declaration' : 'body',
-        'overload' => ['membership_kind' => 'standalone'],
+        'overload' => $index->record->value('callable_memberships', ['membership_kind' => 'standalone']),
         'decorators' => [],
         'docstring' => '',
     ];
@@ -560,7 +561,7 @@ function source_value_entry(
         'declaration_id' => $index->identities[spl_object_id($node)],
         'placement' => $index->placement($node),
         'name' => $name,
-        ...symbol_metadata($name, $visibility, $metadataNode),
+        ...symbol_metadata($name, $visibility, $metadataNode, $index->record),
         'line_count' => line_span($node),
         'declaration_kind' => $declarationKind,
         'value_kind' => $valueKind,
@@ -597,7 +598,7 @@ function source_property_entry(
         'name' => $name,
         'is_optional' => $isOptional,
         'type' => $index->types->read($type),
-        ...symbol_metadata($name, $visibility, $declaration),
+        ...symbol_metadata($name, $visibility, $declaration, $index->record),
         'member_kind' => $memberKind,
         'origins' => [['kind' => $origin, 'placement' => $index->placement($node),
             'line_start' => $node->getStartLine(), 'line_end' => $node->getEndLine()]],
@@ -771,8 +772,8 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
         foreach ($targets as [$relationKind, $target]) $relations[] = ['source_declaration_id' => $identity,
             'kind' => $relationKind, 'target_reference' => $target->toString(), 'target_type' => $index->types->read($target), 'target' => $index->resolve($target->toString(), $node)];
         $declarations[] = ['declaration_id' => $identity, 'kind' => $kind, 'name' => $identity['qualified_name'],
-            ...symbol_metadata($identity['qualified_name'], 'public', $node), 'declaration_annotations' => declaration_annotations($node),
-            'type_parameters' => [], 'payload' => ['kind' => 'ordinary'],
+            ...symbol_metadata($identity['qualified_name'], 'public', $node, $index->record), 'declaration_annotations' => declaration_annotations($node),
+            'type_parameters' => [], 'payload' => $index->record->value('declaration_payloads', ['kind' => 'ordinary']),
             'line_count' => line_span($node), 'methods' => $methods, 'abstract_methods' => $abstract, 'properties' => $properties,
             'signatures' => [], 'inventory' => member_inventory($index->record), 'placement' => $index->placement($node)];
         if ($node->name !== null) $exports[] = source_export_entry($identity['qualified_name'],

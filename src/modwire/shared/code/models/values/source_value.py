@@ -27,7 +27,7 @@ class SourceValue:
     visibility: SourceVisibility
     visibility_origin: SourceVisibilityOrigin
     visibility_convention: Annotated[
-        SourceConventionalVisibility | SourceNoVisibilityConvention, Field(discriminator="kind")
+        SourceConventionalVisibility | SourceNoVisibilityConvention, Field(discriminator="kind"), ValueReference()
     ]
     modifiers: tuple[SourceModifierKind, ...]
     line_count: int

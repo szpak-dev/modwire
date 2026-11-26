@@ -1,8 +1,11 @@
+from collections.abc import Mapping
+from functools import cached_property
 from typing import Annotated, Self
 
 from pydantic import Field, model_validator
 
 from ....values.models.value_reference import ValueReference
+from ..callables.source_parameter_kind import SourceParameterKind
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..immutable_code_value import ImmutableCodeValue
@@ -26,6 +29,28 @@ class SourceTypeNode(ImmutableCodeValue):
         Field(discriminator="kind"),
     ]
     children: tuple[Annotated["SourceTypeNode", ValueReference()], ...]
+
+    @cached_property
+    def required_limitation_paths(self) -> frozenset[tuple[int, ...]]:
+        required: set[tuple[int, ...]] = set()
+        pending: list[tuple[SourceTypeNode, tuple[int, ...]]] = [(self, ())]
+        while pending:
+            node, path = pending.pop()
+            form = node.form
+            if form.kind is SourceTypeKind.UNSUPPORTED:
+                required.add(path)
+            elif form.kind is SourceTypeKind.CALLABLE:
+                for index, metadata in enumerate(form.parameter_metadata):
+                    if metadata.kind is SourceParameterKind.UNSUPPORTED:
+                        required.add((*path, index))
+            pending.extend((child, (*path, index)) for index, child in enumerate(node.children))
+        return frozenset(required)
+
+    def model_copy(self, *, update: Mapping[str, object] | None = None, deep: bool = False) -> Self:
+        copied = super().model_copy(update=update, deep=deep)
+        if "required_limitation_paths" in copied.__dict__:
+            del copied.required_limitation_paths
+        return copied
 
     @model_validator(mode="after")
     def validate_arity(self) -> Self:

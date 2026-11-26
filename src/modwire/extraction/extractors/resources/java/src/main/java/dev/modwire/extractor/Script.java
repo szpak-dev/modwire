@@ -180,6 +180,10 @@ final class NativeSourceRecord {
     final NativeValueTable namespaces = new NativeValueTable("namespaces");
     final NativeValueTable placements = new NativeValueTable("placements");
     final NativeValueTable assignments = new NativeValueTable("assignments");
+    final NativeValueTable visibilityConventions = new NativeValueTable("visibility_conventions");
+    final NativeValueTable callableMemberships = new NativeValueTable("callable_memberships");
+    final NativeValueTable parameterDefaults = new NativeValueTable("parameter_defaults");
+    final NativeValueTable declarationPayloads = new NativeValueTable("declaration_payloads");
     final NativeValueTable parameters = new NativeValueTable("parameters");
     private final Map<JsonElement, Integer> references = new IdentityHashMap<>();
 
@@ -188,7 +192,8 @@ final class NativeSourceRecord {
         output.beginObject().name("source_id").value(sourceId);
         int offset = 0;
         for (NativeValueTable table : List.of(texts, identities, targets, coverages, memberInventories, namespaces, placements,
-                assignments, parameterMetadata, typeNodes, types, parameters)) {
+                assignments, visibilityConventions, callableMemberships, parameterDefaults,
+                parameterMetadata, typeNodes, types, declarationPayloads, parameters)) {
             Map<JsonElement, Integer> unique = new LinkedHashMap<>();
             int tableOffset = offset;
             for (JsonElement value : table.values) {
@@ -468,7 +473,7 @@ final class JavaSourceExtractor {
         fact.addProperty("name", qualifiedName);
         symbolMetadata(fact, declaration, visibility);
         fact.add("type_parameters", typeParameters(declaration));
-        fact.add("payload", tagged("ordinary"));
+        fact.add("payload", record.declarationPayloads.add(tagged("ordinary")));
         fact.add("declaration_annotations", annotations(declaration.getAnnotations()));
         fact.addProperty("line_count", lineCount(declaration));
         fact.add("methods", methods);
@@ -627,7 +632,7 @@ final class JavaSourceExtractor {
         JsonObject fact = new JsonObject();
         fact.add("declaration_id", identity); fact.add("placement", placement(node)); fact.add("inventory", memberInventory());
         fact.addProperty("kind", "class"); fact.addProperty("name", name); symbolMetadata(fact, node, "private");
-        fact.add("type_parameters", new JsonArray()); fact.add("payload", tagged("ordinary"));
+        fact.add("type_parameters", new JsonArray()); fact.add("payload", record.declarationPayloads.add(tagged("ordinary")));
         fact.add("declaration_annotations", new JsonArray()); fact.addProperty("line_count", lineCount(node));
         fact.add("methods", methods); fact.add("abstract_methods", abstractMethods); fact.add("properties", properties); fact.add("signatures", new JsonArray());
         declarations.add(fact);
@@ -752,7 +757,7 @@ final class JavaSourceExtractor {
         callable.addProperty("role", declaration instanceof AnnotationMemberDeclaration
             || declaration instanceof MethodDeclaration method && method.getBody().isEmpty() ? "declaration" : "body");
         JsonObject overload = new JsonObject(); overload.addProperty("membership_kind", "standalone");
-        callable.add("overload", overload);
+        callable.add("overload", record.callableMemberships.add(overload));
         callable.add("declaration_annotations", annotationsForNode(declaration));
         callable.addProperty("line_start", beginLine(declaration));
         callable.addProperty("line_end", endLine(declaration));
@@ -773,7 +778,7 @@ final class JavaSourceExtractor {
             fact.add("binding", binding);
             fact.add("type", sourceType(parameter.getType()));
             fact.addProperty("kind", parameter.isVarArgs() ? "variadic_positional" : "positional_only");
-            fact.add("default", tagged("absent"));
+            fact.add("default", record.parameterDefaults.add(tagged("absent")));
             fact.addProperty("is_optional", parameter.isVarArgs());
             fact.addProperty("is_by_reference", false);
             result.add(record.parameters.add(fact));
@@ -882,7 +887,7 @@ final class JavaSourceExtractor {
         }
         fact.addProperty("visibility", visibility);
         fact.addProperty("visibility_origin", explicit ? "explicit" : "language_default");
-        fact.add("visibility_convention", tagged("absent")); fact.add("modifiers", modifiers);
+        fact.add("visibility_convention", record.visibilityConventions.add(tagged("absent"))); fact.add("modifiers", modifiers);
     }
 
     private void groupOverloads() {
@@ -899,6 +904,7 @@ final class JavaSourceExtractor {
             group.add("source_id", sourceIdValue); group.add("content_digest", contentDigestValue);
             group.add("placement", entry.getKey().placement()); group.addProperty("name", entry.getKey().name());
             group.addProperty("callable_kind", entry.getKey().kind());
+            record.callableMemberships.add(group);
             for (JsonObject callable : entry.getValue()) callable.add("overload", group);
         }
     }

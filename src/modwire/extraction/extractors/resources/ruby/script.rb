@@ -90,6 +90,7 @@ class RubySourceExtractor
     @path = Pathname.new(path).expand_path
     @source_id = source_id
     @texts = NativeValueTable.new
+    @text_values = {}
     @source_id_reference = @texts.add(source_id)
     @identities = NativeValueTable.new
     @identity_values = {}
@@ -115,7 +116,16 @@ class RubySourceExtractor
     @types = NativeValueTable.new
     @parameter_metadata = NativeValueTable.new
     @type_nodes = NativeValueTable.new
+    @type_node_values = {}
     @absent_type = @types.add({"root" => @type_nodes.add({"form" => {"kind" => "absent"}, "children" => []}), "limitations" => []})
+    @visibility_conventions = NativeValueTable.new
+    @no_visibility_convention = @visibility_conventions.add({"kind" => "absent"})
+    @callable_memberships = NativeValueTable.new
+    @standalone_callable = @callable_memberships.add({"membership_kind" => "standalone"})
+    @declaration_payloads = NativeValueTable.new
+    @ordinary_payload = @declaration_payloads.add({"kind" => "ordinary"})
+    @parameter_defaults = NativeValueTable.new
+    @parameter_default_values = {}
     @coverages = NativeValueTable.new
     @member_inventories = NativeValueTable.new
     @member_inventory_values = {}
@@ -142,6 +152,7 @@ class RubySourceExtractor
     @relations.each do |item|
       source = item.fetch("source_declaration_id")
       item["target"] = resolve_reference(item.fetch("target_reference"), source.fetch("qualified_name"))
+      item["target_reference"] = text_reference(item.fetch("target_reference"))
     end
     callable_values = []
     anonymous_callables = []
@@ -184,7 +195,10 @@ class RubySourceExtractor
               "member_inventories" => @member_inventories,
               "namespaces" => @namespace_memberships,
               "placements" => @placements, "assignments" => @assignments,
+              "visibility_conventions" => @visibility_conventions, "callable_memberships" => @callable_memberships,
+              "parameter_defaults" => @parameter_defaults,
               "parameter_metadata" => @parameter_metadata, "type_nodes" => @type_nodes, "types" => @types,
+              "declaration_payloads" => @declaration_payloads,
               "parameters" => @parameters}.transform_values do |table|
       documents = table.encode(offset)
       offset += documents.length
@@ -219,7 +233,7 @@ class RubySourceExtractor
         "declaration_id" => identity(module_declaration ? "type" : "class", name, ordinal(node)),
         "kind" => module_declaration ? "module" : "class", "name" => name,
         **symbol_metadata("public"), "declaration_annotations" => [],
-        "type_parameters" => [], "payload" => {"kind" => "ordinary"},
+        "type_parameters" => [], "payload" => @ordinary_payload,
         "line_count" => line_count(node.location.start_line, node.location.end_line), "methods" => [], "abstract_methods" => [], "properties" => {}, "signatures" => [],
         "inventory" => member_inventory
       }
@@ -412,7 +426,7 @@ class RubySourceExtractor
     {"declaration_id" => identity(family, qualified_name, ordinal(node)), "source_id" => @source_id_reference,
      "name" => name, "qualified_name" => qualified_name, "kind" => kind,
      **symbol_metadata(visibility), "declaration_annotations" => [],
-     "type_parameters" => [], "role" => "body", "overload" => {"membership_kind" => "standalone"},
+     "type_parameters" => [], "role" => "body", "overload" => @standalone_callable,
      "line_start" => first_line, "line_end" => last_line, "line_count" => line_count(first_line, last_line),
      "parameters" => parameters(node.parameters), "return_type" => absent_type, "decorators" => [], "docstring" => "",
      "placement" => placement(lexical_scope, owner)}
@@ -420,7 +434,7 @@ class RubySourceExtractor
 
   def symbol_metadata(visibility, origin = "language_default")
     {"visibility" => visibility, "visibility_origin" => origin,
-     "visibility_convention" => {"kind" => "absent"}, "modifiers" => []}
+     "visibility_convention" => @no_visibility_convention, "modifiers" => []}
   end
 
   def collect_property(name, node, declaration, lexical_scope, owner, member_kind, origin_kind)
@@ -646,8 +660,11 @@ class RubySourceExtractor
   def parameter_fact(binding, kind, default, optional)
     key = [binding, kind, default, optional]
     @parameter_values.fetch(key) do
+      default_value = @parameter_default_values.fetch(default) do
+        @parameter_default_values[default] = @parameter_defaults.add(default)
+      end
       @parameter_values[key] = @parameters.add({
-        "binding" => binding, "type" => absent_type, "kind" => kind, "default" => default,
+        "binding" => binding, "type" => absent_type, "kind" => kind, "default" => default_value,
         "is_optional" => optional, "is_by_reference" => false
       })
     end
@@ -920,17 +937,26 @@ class RubySourceExtractor
 
   def relation(identity, kind, target)
     reference = constant_reference(target)
+    syntax = target.slice
+    syntax_reference = text_reference(syntax)
     if reference.nil?
       form = {"kind" => "unsupported"}
       limitations = [{"node_path" => [], "reason" => "unsupported_syntax",
         "location" => {"kind" => "source", "start_line" => target.location.start_line, "end_line" => target.location.end_line},
-        "syntax" => {"kind" => "observed", "expression" => target.slice}}]
+        "syntax" => {"kind" => "observed", "expression" => syntax_reference}}]
     else
-      form = {"kind" => "named", "name" => target.slice}
+      form = {"kind" => "named", "name" => syntax_reference}
       limitations = []
     end
-    type = @types.add({"root" => @type_nodes.add({"form" => form, "children" => []}), "limitations" => limitations})
-    {"source_declaration_id" => identity, "kind" => kind, "target_reference" => target.slice, "target_type" => type}
+    node = @type_node_values.fetch(form) do
+      @type_node_values[form] = @type_nodes.add({"form" => form, "children" => []})
+    end
+    type = @types.add({"root" => node, "limitations" => limitations})
+    {"source_declaration_id" => identity, "kind" => kind, "target_reference" => syntax, "target_type" => type}
+  end
+
+  def text_reference(text)
+    @text_values.fetch(text) { @text_values[text] = @texts.add(text) }
   end
 
   def ordinal(node)

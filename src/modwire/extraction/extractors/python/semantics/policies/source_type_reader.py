@@ -1,7 +1,7 @@
 import ast
 import sys
 from dataclasses import dataclass, replace
-from functools import singledispatchmethod
+from functools import cached_property, singledispatchmethod
 
 from wireup import injectable
 
@@ -40,23 +40,26 @@ from .parameter_metadata_reader import PythonParameterMetadataReader
 class PythonSourceTypeReader:
     metadata: PythonParameterMetadataReader
 
+    @cached_property
+    def absent(self) -> PythonTypeObservation:
+        return PythonTypeObservation(
+            root=SourceTypeNode(form=SourceTypeStateForm(kind=SourceTypeKind.ABSENT), children=()),
+            limitations=(),
+            is_optional=False,
+            modifiers=(),
+            is_class_variable=False,
+        )
+
     def read(self, annotation: ast.expr | None, context: PythonTypeContext) -> SourceTypeObservation:
         return self.observe(annotation, context).type
 
     def observe(self, annotation: ast.expr | None, context: PythonTypeContext) -> PythonTypeObservation:
+        if annotation is None:
+            return self.absent
         key = (annotation, context.binding_scope, context.type_parameter_names)
         if key in context.catalog.type_observations:
             return context.catalog.type_observations[key]
-        if annotation is None:
-            result = PythonTypeObservation(
-                root=SourceTypeNode(form=SourceTypeStateForm(kind=SourceTypeKind.ABSENT), children=()),
-                limitations=(),
-                is_optional=False,
-                modifiers=(),
-                is_class_variable=False,
-            )
-        else:
-            result = self.visit(annotation, context, True, context.source.content)
+        result = self.visit(annotation, context, True, context.source.content)
         context.catalog.type_observations[key] = result
         return result
 

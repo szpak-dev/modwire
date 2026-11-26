@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
+from ....values.models.value_reference import ValueReference
 from ..immutable_code_value import ImmutableCodeValue
 from .source_anonymous_parameter_binding import SourceAnonymousParameterBinding
 from .source_authored_parameter_default import SourceAuthoredParameterDefault
@@ -25,6 +26,8 @@ class SourceParameterMetadata(ImmutableCodeValue):
         SourceNamedParameterBinding | SourcePatternParameterBinding | SourceAnonymousParameterBinding,
         Field(discriminator="kind"),
     ]
-    default: Annotated[SourceNoParameterDefault | SourceAuthoredParameterDefault, Field(discriminator="kind")]
+    default: Annotated[
+        SourceNoParameterDefault | SourceAuthoredParameterDefault, Field(discriminator="kind"), ValueReference()
+    ]
     is_optional: bool
     is_by_reference: bool

@@ -34,6 +34,7 @@ class SourceDeclaration(SourceSymbol):
         | SourceObjectAliasDeclarationPayload
         | SourceSignatureAliasDeclarationPayload,
         Field(discriminator="kind"),
+        ValueReference(),
     ]
     methods: tuple[SourceClassMethod, ...] = Field(default_factory=tuple)
     abstract_methods: tuple[SourceClassMethod, ...] = Field(default_factory=tuple)

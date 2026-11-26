@@ -34,7 +34,9 @@ class SourceCallable(SourceSymbol):
     return_type: Annotated[SourceTypeObservation, ValueReference()]
     type_parameters: tuple[SourceTypeParameter, ...]
     role: SourceCallableRole
-    overload: Annotated[SourceStandaloneCallable | SourceOverloadGroupIdentity, Field(discriminator="membership_kind")]
+    overload: Annotated[
+        SourceStandaloneCallable | SourceOverloadGroupIdentity, Field(discriminator="membership_kind"), ValueReference()
+    ]
     decorators: tuple[str, ...] = Field(default_factory=tuple)
     docstring: str = ""
 
