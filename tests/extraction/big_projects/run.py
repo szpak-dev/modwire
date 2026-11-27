@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import resource
 import statistics
 import subprocess
 import sys
@@ -12,6 +14,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from modwire.application import ModwireApplication, ScanPolicy
+from scripts.benchmarks.big_projects.ordinary import OrdinaryHistory, OrdinarySample
 
 from .argument_default import ArgumentDefault
 from .arguments import BenchmarkArguments
@@ -81,7 +84,18 @@ class BigProjectBenchmark:
         self.clone_root.mkdir(parents=True, exist_ok=True)
         print(f"Big project root: {self.clone_root}")
         print(f"Projects: {len(projects)}")
-        failures = sum(not self.measure(project) for project in projects)
+        self.history = OrdinaryHistory(
+            self.repository_root,
+            json.dumps(self.config, sort_keys=True),
+            self.repetitions,
+            tuple(project.label for project in projects),
+        )
+        try:
+            failures = sum(not self.measure(project) for project in projects)
+        except BaseException:
+            self.history.finish("interrupted")
+            raise
+        self.history.finish("failed" if failures else "complete")
         return 1 if failures else 0
 
     def projects(self) -> list[Project]:
@@ -113,6 +127,7 @@ class BigProjectBenchmark:
             self.measure_extraction(project, source_root, sync_seconds, started)
             return True
         except Exception as error:
+            self.history.failure(project.label, str(error), time.perf_counter() - started)
             print(f"  failed after {time.perf_counter() - started:.2f}s: {error}", file=sys.stderr)
             return False
 
@@ -125,15 +140,41 @@ class BigProjectBenchmark:
         generate_map_durations: list[float] = []
         measurements: list[tuple[int, int, int, int]] = []
         reference_code_map = None
-        for _ in range(self.repetitions):
+        for repetition in range(1, self.repetitions + 1):
+            cpu_before = self.cpu_seconds()
             extract_started = time.perf_counter()
             code_map = self.application.generate_map(project.language, str(project_root), self.scan_policy())
             generate_map_durations.append(time.perf_counter() - extract_started)
+            cpu_seconds = self.cpu_seconds() - cpu_before
+            extraction = code_map.extraction
+            selected = [
+                (str(item.source_id), item.relative_path, item.content_digest) for item in extraction.manifest.sources
+            ]
+            self.history.save(
+                OrdinarySample(
+                    project=project.label,
+                    project_revision=project.revision,
+                    repetition=repetition,
+                    scan_seconds=generate_map_durations[-1],
+                    cpu_seconds=cpu_seconds,
+                    files_found=extraction.files_found,
+                    files_built=len(extraction.files),
+                    files_excluded=extraction.files_excluded,
+                    directories_pruned=extraction.directories_pruned,
+                    selected_sources_sha256=hashlib.sha256(
+                        json.dumps(selected, separators=(",", ":")).encode()
+                    ).hexdigest(),
+                    workers=self.application.extraction.request(
+                        project.language, str(project_root)
+                    ).strategy.batch_config.max_workers,
+                    runtime_version=extraction.manifest.runtime.version,
+                    native_resource_digest=extraction.manifest.runtime.resource_digest,
+                )
+            )
             if reference_code_map is None:
                 reference_code_map = code_map
             elif code_map != reference_code_map:
                 raise RuntimeError("Public CodeMap changed between repeated extractions")
-            extraction = code_map.extraction
             measurements.append(
                 (
                     extraction.files_found,
@@ -158,6 +199,10 @@ class BigProjectBenchmark:
             f"excluded_files={files_excluded} "
             f"pruned_directories={directories_pruned}"
         )
+
+    def cpu_seconds(self) -> float:
+        usage = [resource.getrusage(kind) for kind in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)]
+        return sum(item.ru_utime + item.ru_stime for item in usage)
 
     def scan_policy(self) -> ScanPolicy:
         configured = cast(dict[str, list[str]], self.config["scan"])

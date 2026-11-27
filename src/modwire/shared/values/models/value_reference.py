@@ -13,30 +13,32 @@ from .value_reuse import ValueReuse
 class ValueReference:
     def __get_pydantic_core_schema__(self, source_type: object, handler: GetCoreSchemaHandler) -> CoreSchema:
         value_schema = handler(source_type)
+        resolved = self.resolved_schema(source_type, handler)
         document_schema = core_schema.union_schema(
             [
                 core_schema.chain_schema(
                     [
                         handler.generate_schema(SkipJsonSchema[Annotated[int, Field(strict=True, ge=0)]]),
                         core_schema.with_info_plain_validator_function(self.resolve),
-                        self.resolved_schema(source_type, handler),
+                        resolved,
                     ]
                 ),
                 value_schema,
             ],
             mode="left_to_right",
         )
-        typed_schema = core_schema.chain_schema(
-            [self.resolved_schema(source_type, handler)],
-            serialization=core_schema.wrap_serializer_function_ser_schema(self.serialize, schema=value_schema),
-        )
-        return core_schema.json_or_python_schema(
-            json_schema=document_schema,
-            python_schema=core_schema.union_schema([typed_schema, document_schema], mode="left_to_right"),
+        return core_schema.chain_schema(
+            [
+                core_schema.json_or_python_schema(
+                    json_schema=document_schema,
+                    python_schema=core_schema.union_schema([resolved, document_schema], mode="left_to_right"),
+                ),
+                core_schema.no_info_wrap_validator_function(self.validated_value, value_schema),
+            ]
         )
 
-    def serialize(self, value: object, handler: Callable[[object], object]) -> object:
-        return handler(value)
+    def validated_value(self, value: object, _handler: Callable[[object], object]) -> object:
+        return value
 
     def resolved_schema(self, source_type: object, handler: GetCoreSchemaHandler) -> CoreSchema:
         return core_schema.is_instance_schema(source_type)
