@@ -18,7 +18,9 @@ class ValueReference:
                 core_schema.chain_schema(
                     [
                         handler.generate_schema(SkipJsonSchema[Annotated[int, Field(strict=True, ge=0)]]),
-                        core_schema.with_info_plain_validator_function(self.resolve),
+                        core_schema.with_info_plain_validator_function(
+                            self.resolve, metadata={"modwire_index_resolver": True}
+                        ),
                         resolved,
                     ]
                 ),
