@@ -179,6 +179,9 @@ class ProjectTiming(BaseModel):
     failed: bool
 
 
-class TimingHistory(BaseModel):
+class ProjectTimings(BaseModel):
     projects: list[ProjectTiming]
+
+
+class TimingHistory(ProjectTimings):
     failures: list[OrdinaryFailure]

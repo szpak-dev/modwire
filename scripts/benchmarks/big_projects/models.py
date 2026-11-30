@@ -90,6 +90,7 @@ class RunManifest(BaseModel):
     candidate: SourceSnapshot
     deadline_seconds: float
     deadline_enforced: bool = True
+    allow_worker_change: bool = False
     minimum_pairs: int
     selected_projects: tuple[str, ...]
     host: str

@@ -16,7 +16,7 @@ from .comparison import RunComparison
 from .guard import ProcessGuard
 from .history import RunHistory
 from .models import BenchmarkConfig, Measurement, Outcome, RunManifest, RunSummary, ScanMetrics, SourceSnapshot
-from .ordinary import OrdinaryManifest
+from .ordinary import OrdinaryFailure, OrdinaryManifest, ProjectTimings
 
 
 class ScanAttempt(BaseModel):
@@ -35,11 +35,13 @@ class Arguments(argparse.Namespace):
     history: Path
     baseline_ref: str
     baseline_run: list[Path]
+    candidate_snapshot: list[Path]
     label: str
     repeat: int
     only: list[str]
     deadline: float
     no_deadline: bool
+    allow_worker_change: bool
 
 
 class BenchmarkCommand:
@@ -60,10 +62,22 @@ class BenchmarkCommand:
             help="Use a previous recorded candidate as the control for the next fix.",
         )
         parser.add_argument("--label", default="working-tree")
+        parser.add_argument(
+            "--candidate-snapshot",
+            type=Path,
+            nargs=1,
+            default=[],
+            help="Use a saved source snapshot manifest as the immutable candidate.",
+        )
         parser.add_argument("--repeat", type=int, default=3)
         parser.add_argument("--only", action="append", default=[])
         parser.add_argument("--deadline", type=float, default=15.0)
         parser.add_argument("--no-deadline", action="store_true", help="Let scans finish without a time limit.")
+        parser.add_argument(
+            "--allow-worker-change",
+            action="store_true",
+            help="Compare an intentional language-wide worker policy change while retaining source-selection checks.",
+        )
         args = parser.parse_args(namespace=Arguments())
         if args.repeat < 3 or not 0 < args.deadline <= 15:
             parser.error("Use at least three pairs and a deadline greater than zero and at most 15 seconds.")
@@ -85,6 +99,14 @@ class BenchmarkCommand:
                     f"{path.parent.name} {ordinary.status} ordinary {ordinary.source.digest[:12]} "
                     f"{len(ordinary.projects)} projects, {ordinary.repetitions} repetitions"
                 )
+                timings = path.parent / "timings.json"
+                if timings.is_file():
+                    self.display_ordinary(ProjectTimings.model_validate_json(timings.read_bytes()))
+                for project in ordinary.projects:
+                    failure_path = path.parent / project / "failure.json"
+                    if failure_path.is_file():
+                        failure = OrdinaryFailure.model_validate_json(failure_path.read_bytes())
+                        print(f"{failure.project}: failed after {failure.elapsed_seconds:.3f}s: {failure.detail}")
             return 0
         return self.run(args, history)
 
@@ -103,13 +125,17 @@ class BenchmarkCommand:
             raise ValueError(f"Unknown projects: {sorted(missing)}")
         directory = history.create()
         print(f"Run history {directory}", flush=True)
-        candidate = history.snapshot(repo)
+        candidate = (
+            SourceSnapshot.model_validate_json(args.candidate_snapshot[0].read_bytes())
+            if args.candidate_snapshot
+            else history.snapshot(repo)
+        )
         baseline = self.baseline(args, repo, directory)
         candidate_root = directory / "candidate"
         for name in candidate.files:
             target = candidate_root / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(repo / name, target)
+            shutil.copy2(Path(candidate.root) / name, target)
             if hashlib.sha256(target.read_bytes()).hexdigest() != candidate.files[name]:
                 raise ValueError(f"Source changed during capture: {name}")
         candidate = candidate.model_copy(update={"root": str(candidate_root)})
@@ -131,6 +157,7 @@ class BenchmarkCommand:
             candidate=candidate,
             deadline_seconds=args.deadline,
             deadline_enforced=not args.no_deadline,
+            allow_worker_change=args.allow_worker_change,
             minimum_pairs=args.repeat,
             selected_projects=tuple(f"{lang}/{p.id}" for lang, p in selected),
             host=platform.platform(),
@@ -139,6 +166,7 @@ class BenchmarkCommand:
         )
         history.write(directory / "run.json", manifest)
         summary = RunSummary(comparisons=[])
+        comparison = RunComparison(allow_worker_change=args.allow_worker_change)
         try:
             for arm in (baseline, candidate):
                 env = self.environment(repo, directory, arm)
@@ -249,8 +277,8 @@ class BenchmarkCommand:
                         )
                         if process.outcome is Outcome.INTERRUPTED:
                             raise KeyboardInterrupt
-                    target = max(target, RunComparison().target_pairs(rows, args.repeat))
-                summary.comparisons.append(RunComparison().summarize(f"{language}/{project.id}", rows))
+                    target = max(target, comparison.target_pairs(rows, args.repeat))
+                summary.comparisons.append(comparison.summarize(f"{language}/{project.id}", rows))
                 history.write(directory / "summary.json", summary)
                 self.display(RunSummary(comparisons=summary.comparisons[-1:]))
         except BaseException:
@@ -302,6 +330,20 @@ class BenchmarkCommand:
             "PYTHONPYCACHEPREFIX": str(directory / "bytecode"),
         }
 
+    def display_ordinary(self, timings: ProjectTimings) -> None:
+        for row in timings.projects:
+            change = "no compatible previous run"
+            if row.previous:
+                previous = row.previous[0]
+                change = (
+                    f"change {previous.delta_seconds:+.3f}s ({previous.delta_percent:+.1f}%) "
+                    f"against {Path(previous.run).name}"
+                )
+            print(
+                f"{row.project}: median {row.median_seconds:.3f}s, "
+                f"range {min(row.timings_seconds):.3f}-{max(row.timings_seconds):.3f}s, "
+                f"{len(row.timings_seconds)} samples, {change}"
+            )
     def display(self, summary: RunSummary) -> None:
         for row in summary.comparisons:
             baseline = f"{row.baseline_median[0]:.3f}s" if row.baseline_median else "timeout/failure"

@@ -22,7 +22,7 @@ elif mode == "missing":
     records.pop()
 elif mode == "unexpected":
     record = json.loads(records[-1])
-    record[0] = "example_unexpected.ts"
+    record["source_id"] = "example_unexpected.ts"
     records[-1] = json.dumps(record)
 elif mode == "invalid":
     records.append("{")
@@ -30,7 +30,7 @@ elif mode == "defaults":
     record = json.loads(records[0])
     methods = [
         method
-        for declaration in record[1]["declarations"]
+        for declaration in record["facts"]["declarations"]
         for method in (*declaration["methods"], *declaration["abstract_methods"])
     ]
     methods[0].pop("docstring")

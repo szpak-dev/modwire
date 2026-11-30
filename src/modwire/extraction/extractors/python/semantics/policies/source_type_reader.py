@@ -13,7 +13,6 @@ from ......shared.code.models.source_types.callable_form import SourceCallableTy
 from ......shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
 from ......shared.code.models.source_types.composite_form import SourceCompositeTypeForm
 from ......shared.code.models.source_types.kind import SourceTypeKind
-from ......shared.code.models.source_types.limitation import SourceTypeLimitation
 from ......shared.code.models.source_types.limitation_kind import SourceTypeLimitationKind
 from ......shared.code.models.source_types.named_form import SourceNamedTypeForm
 from ......shared.code.models.source_types.node import SourceTypeNode
@@ -31,6 +30,7 @@ from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ..library_symbol import PythonLibrarySymbol
 from ..type_context import PythonTypeContext
+from ..type_limitation import PythonTypeLimitation
 from ..type_observation import PythonTypeObservation
 from .parameter_metadata_reader import PythonParameterMetadataReader
 
@@ -336,10 +336,9 @@ class PythonSourceTypeReader:
     ) -> PythonTypeObservation:
         return PythonTypeObservation(
             root=SourceTypeNode(form=form, children=tuple(child.root for child in children)),
-            limitations=tuple(
-                limitation.model_copy(update={"node_path": (index, *limitation.node_path)})
-                for index, child in enumerate(children)
-                for limitation in child.limitations
+            limitations=(),
+            limitation_children=tuple(
+                (index, child) for index, child in enumerate(children) if child.limitations or child.limitation_children
             ),
             is_optional=is_optional
             or form.kind is SourceTypeKind.NULLABLE
@@ -371,7 +370,7 @@ class PythonSourceTypeReader:
         located: bool,
         syntax_source: str,
         reason: SourceTypeLimitationKind,
-    ) -> SourceTypeLimitation:
+    ) -> PythonTypeLimitation:
         location: InventorySourceLocation | SourceWholePayloadSlotLocation
         if located:
             if annotation.end_lineno is None:
@@ -388,7 +387,7 @@ class PythonSourceTypeReader:
                 ExtractorInvariantViolation.MISSING_AUTHORED_SOURCE_SYNTAX, context.source.path
             )
         syntax = SourceObservedTypeSyntax(kind=SourceTypeSyntaxKind.OBSERVED, expression=text)
-        return SourceTypeLimitation(node_path=(), reason=reason, location=location, syntax=syntax)
+        return PythonTypeLimitation(reason=reason, location=location, syntax=syntax)
 
     def library_symbol(self, expression: ast.expr, context: PythonTypeContext) -> PythonLibrarySymbol:
         form = self.reference_form(expression)

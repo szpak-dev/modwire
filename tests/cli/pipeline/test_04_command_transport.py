@@ -170,8 +170,8 @@ class TestExtractorCommandTransport(CliTestCase):
         )
 
         assert completed.returncode == 1
-        record = TypeAdapter(tuple[FileId, dict[str, JsonValue]]).validate_json(completed.stdout)
-        assert record[0] == FileId("example_identity")
+        record = TypeAdapter(dict[str, JsonValue]).validate_json(completed.stdout)
+        assert record["source_id"] == "example_identity"
         assert "modwire-error:" in completed.stderr
         with pytest.raises(SourceParseError) as raised:
             self.application.generate_map("python", str(self.workspace), self.scan_policy())
@@ -249,14 +249,17 @@ class TestExtractorCommandTransport(CliTestCase):
         )
 
         assert completed.returncode == 0, completed.stderr
-        adapter = TypeAdapter(tuple[FileId, dict[str, JsonValue]])
+        adapter = TypeAdapter(dict[str, JsonValue])
         records = tuple(adapter.validate_json(line) for line in completed.stdout.splitlines())
-        assert tuple(source_id for source_id, _ in records) == (
+        assert tuple(record["source_id"] for record in records) == (
             FileId("example_first_identity"),
             FileId("example_second_identity"),
         )
-        sources = tuple(self.source_file(source_id, document) for source_id, document in records)
-        assert tuple(source.declarations[0].name for source in sources) == ("ExampleValue", "ExampleOther")
+        facts = tuple(adapter.validate_python(record["facts"]) for record in records)
+        declarations = tuple(
+            TypeAdapter(list[dict[str, JsonValue]]).validate_python(row["declarations"]) for row in facts
+        )
+        assert tuple(items[0]["name"] for items in declarations) == ("ExampleValue", "ExampleOther")
 
     def test_single_source_command_returns_one_source_document(self) -> None:
         self.copy_sources()

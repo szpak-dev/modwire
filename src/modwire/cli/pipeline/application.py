@@ -1,4 +1,4 @@
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -7,6 +7,8 @@ from wireup import injectable
 from ...architecture.config.models.architecture_config import ArchitectureConfig
 from ...architecture.report.models.report_node import ReportNode
 from ...extraction.extractors.models.extraction_request import ExtractionRequest
+from ...extraction.extractors.models.parsed_source_file import ParsedSourceFile
+from ...shared.code.models.sources.identity import FileId
 from ...shared.code.models.sources.scan_policy import ScanPolicy
 from ...shared.code.models.sources.source_extraction import SourceExtraction
 from ...shared.code.models.sources.source_manifest_identity import SourceManifestIdentity
@@ -18,6 +20,7 @@ from .models.source_observation import SourceObservation
 from .services.command_line import CommandLine
 from .services.configuration_loader import ConfigurationLoader
 from .services.extractor_command import ExtractorCommand
+from .transport.indexed_source_writer import IndexedSourceWriter
 
 
 @injectable()
@@ -58,6 +61,12 @@ class PipelineApplication:
 
     def write_sources(self, document: str) -> int:
         return self.extractor_command.write(document)
+
+    def write_parsed_sources(self, sources: Iterable[tuple[FileId, ParsedSourceFile]]) -> int:
+        writer = IndexedSourceWriter()
+        for source_id, facts in sources:
+            self.write_sources(writer.write(source_id, facts).decode("utf-8"))
+        return 0
 
     def run(self, reports: tuple[ReportNode, ...], *, summary: bool) -> int:
         context = ReportPipelineContext(reports=reports, summary=summary)

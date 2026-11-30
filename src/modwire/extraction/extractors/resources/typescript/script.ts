@@ -59,6 +59,161 @@ class SourceParseFailure extends Error {
 class SourceInvariantFailure extends Error {}
 class InputContractFailure extends Error {}
 
+interface NativeEntry { local: number; index: number }
+class NativeTable<T extends object> {
+    readonly values: T[] = [];
+    readonly keys = new Map<string, NativeEntry>();
+    offset = 0;
+    constructor(readonly references: WeakMap<object, NativeEntry>) {}
+    add(value: T, key: readonly unknown[]): number {
+        const retained = this.references.get(value);
+        if (retained !== undefined) return retained.local;
+        const encoded = JSON.stringify(key);
+        let entry = this.keys.get(encoded);
+        if (entry === undefined) {
+            entry = { local: this.values.length, index: 0 };
+            this.keys.set(encoded, entry);
+            this.values.push(value);
+        }
+        this.references.set(value, entry);
+        return entry.local;
+    }
+    place(offset: number): void {
+        this.offset = offset;
+        for (const entry of this.keys.values()) entry.index = offset + entry.local;
+    }
+}
+class NativeSourceRecord {
+    readonly references = new WeakMap<object, NativeEntry>();
+    readonly identities = new NativeTable<Identity>(this.references);
+    readonly targets = new NativeTable<Target>(this.references);
+    readonly coverages = new NativeTable<Coverage>(this.references);
+    readonly member_inventories = new NativeTable<MemberInventory>(this.references);
+    readonly namespaces = new NativeTable<Placement['namespace']>(this.references);
+    readonly placements = new NativeTable<Placement>(this.references);
+    readonly assignments = new NativeTable<AssignedValue>(this.references);
+    readonly visibility_conventions = new NativeTable<SymbolMetadata['visibility_convention']>(this.references);
+    readonly callable_memberships = new NativeTable<Overload>(this.references);
+    readonly parameter_defaults = new NativeTable<ParameterDefault>(this.references);
+    readonly parameter_metadata = new NativeTable<ParameterMetadata>(this.references);
+    readonly type_nodes = new NativeTable<TypeTree>(this.references);
+    readonly types = new NativeTable<SourceType>(this.references);
+    readonly declaration_payloads = new NativeTable<DeclarationPayload>(this.references);
+    readonly parameters = new NativeTable<Parameter>(this.references);
+    readonly tables = {
+        identities: this.identities, targets: this.targets, coverages: this.coverages,
+        member_inventories: this.member_inventories, namespaces: this.namespaces, placements: this.placements,
+        assignments: this.assignments, visibility_conventions: this.visibility_conventions,
+        callable_memberships: this.callable_memberships, parameter_defaults: this.parameter_defaults,
+        parameter_metadata: this.parameter_metadata, type_nodes: this.type_nodes, types: this.types,
+        declaration_payloads: this.declaration_payloads, parameters: this.parameters,
+    };
+    identity(value: Identity): number {
+        return this.identities.add(value, [value.family, value.qualified_name, value.ordinal]);
+    }
+    target(value: Target): number {
+        return this.targets.add(value, value.kind === 'resolved' ? [value.kind, this.identity(value.declaration_id)] : [value.kind, value.reason]);
+    }
+    coverage(value: Coverage): number { return this.coverages.add(value, [value.status, value.limitations]); }
+    placement(value: Placement): number {
+        const namespace = value.namespace;
+        const namespaceKey = this.namespaces.add(namespace, namespace.kind === 'none' ? [namespace.kind] : [namespace.kind, namespace.namespace_reference, this.target(namespace.target)]);
+        const scope = value.lexical_scope;
+        const container = scope.kind === 'block' ? scope.container : scope;
+        const containerKey = container.kind === 'file' ? [container.kind] : [container.kind, this.identity(container.declaration_id)];
+        return this.placements.add(value, [namespaceKey, scope.kind, containerKey, ...(scope.kind === 'block' ? [scope.start_utf8_offset, scope.end_utf8_offset] : [])]);
+    }
+    metadataKey(value: ParameterMetadata): readonly unknown[] {
+        const defaultKey = this.parameter_defaults.add(value.default, value.default.kind === 'absent' ? ['absent'] : ['authored', value.default.expression]);
+        return [value.kind, value.binding, defaultKey, value.is_optional, value.is_by_reference];
+    }
+    typeNode(value: TypeTree): number {
+        const retained = this.references.get(value);
+        if (retained !== undefined) return retained.local;
+        const form = value.form;
+        const formKey = form.kind === 'named' ? [form.kind, form.name] : form.kind === 'callable'
+            ? [form.kind, form.parameter_mode, form.parameter_metadata.map(item => this.parameter_metadata.add(item, this.metadataKey(item)))] : [form.kind];
+        return this.type_nodes.add(value, [formKey, value.children.map(child => this.typeNode(child))]);
+    }
+    type(value: SourceType): number { return this.types.add(value, [this.typeNode(value.root), value.limitations]); }
+    parameter(value: Parameter): void { this.parameters.add(value, [...this.metadataKey(value), this.type(value.type)]); }
+    typeParameters(values: TypeParameter[]): void {
+        for (const value of values) { for (const bound of value.bounds) this.type(bound); this.type(value.default); }
+    }
+    symbol(value: SymbolMetadata & { declaration_id: Identity; placement: Placement }): void {
+        this.identity(value.declaration_id);
+        this.placement(value.placement);
+        this.visibility_conventions.add(value.visibility_convention, [value.visibility_convention.kind]);
+    }
+    callable(value: Callable): void {
+        this.symbol(value);
+        for (const parameter of value.parameters) this.parameter(parameter);
+        this.type(value.return_type);
+        this.typeParameters(value.type_parameters);
+        const overload = value.overload;
+        this.callable_memberships.add(overload, overload.membership_kind === 'standalone' ? ['standalone'] : ['group', this.placement(overload.placement), overload.name, overload.callable_kind]);
+    }
+    collect(facts: ExtractedFile): void {
+        for (const value of facts.declarations) {
+            this.symbol(value);
+            this.typeParameters(value.type_parameters);
+            const payload = value.payload;
+            this.declaration_payloads.add(payload, payload.kind === 'alias' ? [payload.kind, this.type(payload.target)] : [payload.kind]);
+            const inventory = value.inventory;
+            this.member_inventories.add(inventory, [this.coverage(inventory.methods), this.coverage(inventory.abstract_methods), this.coverage(inventory.properties), this.coverage(inventory.signatures)]);
+            for (const method of [...value.methods, ...value.abstract_methods]) { this.identity(method.owner_declaration_id); this.callable(method); }
+            for (const property of value.properties) {
+                this.symbol(property);
+                this.identity(property.owner_declaration_id);
+                this.type(property.type);
+                for (const origin of property.origins) this.placement(origin.placement);
+                for (const assigned of property.assigned_values) this.assignments.add(assigned, [assigned.kind, assigned.expression, assigned.reference]);
+            }
+            for (const signature of value.signatures) {
+                this.identity(signature.declaration_id); this.identity(signature.owner_declaration_id); this.placement(signature.placement);
+                for (const parameter of signature.parameters) this.parameter(parameter);
+                this.type(signature.return_type); this.typeParameters(signature.type_parameters);
+            }
+        }
+        for (const callable of [...facts.functions, ...facts.callable_values, ...facts.anonymous_callables]) this.callable(callable);
+        for (const callable of facts.unresolved_methods) { this.callable(callable); this.target(callable.owner); }
+        for (const value of facts.values) this.symbol(value);
+        for (const namespace of facts.namespaces) { this.identity(namespace.declaration_id); this.placement(namespace.placement); }
+        for (const item of facts.exports) if (item.binding.kind === 'resolved') for (const identity of item.binding.declaration_ids) this.identity(identity);
+        for (const relation of facts.declaration_relations) { this.identity(relation.source_declaration_id); this.target(relation.target); this.type(relation.target_type); }
+        for (const relation of facts.member_relations) { this.identity(relation.source_declaration_id); this.target(relation.target); }
+        for (const call of facts.calls) { this.identity(call.source_callable_id); if (call.target_callable_id !== null) this.identity(call.target_callable_id); }
+        for (const coverage of Object.values(facts.inventory)) this.coverage(coverage);
+    }
+    encode(sourceId: string, digest: string, facts: ExtractedFile): string {
+        this.collect(facts);
+        const record: Record<string, unknown> = { source_id: sourceId, texts: [sourceId, digest] };
+        const limits = new Map<object, { offset: number; recursive: boolean }>();
+        let offset = 2;
+        for (const [name, table] of Object.entries(this.tables)) {
+            table.place(offset);
+            record[name] = table.values;
+            limits.set(table.values, { offset, recursive: name === 'type_nodes' });
+            offset += table.values.length;
+        }
+        record.facts = facts;
+        const references = this.references;
+        let limit = offset;
+        return JSON.stringify(record, function (this: object, key: string, value: unknown): unknown {
+            if (this === record) limit = key === 'facts' ? offset : 0;
+            const table = limits.get(this);
+            if (table !== undefined) limit = table.offset + (table.recursive ? Number(key) : 0);
+            if (this !== record && key === 'source_id' && value === sourceId && limit >= 2) return 0;
+            if (key === 'content_digest' && value === digest && limit >= 2) return 1;
+            if (value !== null && typeof value === 'object') {
+                const entry = references.get(value);
+                if (entry !== undefined && entry.index < limit) return entry.index;
+            }
+            return value;
+        });
+    }
+}
+
 class TypeScriptExtractor {
     readonly source: ts.SourceFile;
     readonly digest: string;
@@ -618,6 +773,12 @@ class TypeScriptExtractor {
     }
     calls(): Call[] {
         const result: Call[] = []; const ordinals = new Map<ts.Node, number>();
+        const constructors = new Map<Identity, MethodCallable[]>();
+        for (const method of this.methods.values()) if (method.kind === 'constructor') {
+            const entries = constructors.get(method.owner_declaration_id);
+            if (entries === undefined) constructors.set(method.owner_declaration_id, [method]);
+            else entries.push(method);
+        }
         const visit = (node: ts.Node): void => {
             if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
                 let owner = this.container(node);
@@ -628,7 +789,7 @@ class TypeScriptExtractor {
                     const target = this.resolve(expression, node);
                     const callable = target.kind === 'resolved' ? this.callables.get(target.declaration_id) : undefined;
                     let candidates = callable === undefined ? [] : [callable];
-                    if (ts.isNewExpression(node) && target.kind === 'resolved') candidates = [...this.methods.values()].filter(callable => callable.kind === 'constructor' && callable.owner_declaration_id === target.declaration_id);
+                    if (ts.isNewExpression(node) && target.kind === 'resolved') candidates = constructors.get(target.declaration_id) ?? [];
                     const ordinal = (ordinals.get(owner) ?? 0) + 1; ordinals.set(owner, ordinal);
                     result.push({ source_callable_id: source.declaration_id, ordinal, target_callable_id: candidates.length === 1 ? candidates[0].declaration_id : null,
                         source_id: this.sourceId, line: this.line(node.getStart(this.source)), expression, resolution: candidates.length === 1 ? 'resolved' : ts.isIdentifier(node.expression) || ts.isPropertyAccessExpression(node.expression) ? 'unresolved' : 'dynamic', target_name: expression.split('.').pop() ?? expression });
@@ -669,9 +830,10 @@ class Script {
         if (file === undefined) throw new InputContractFailure('Expected a source path or --batch.');
         const inputs = batch ? this.readInput() : new Map([[path.relative(root, path.resolve(file)).replace(/\.[^/.]+$/, ''), file]]);
         for (const [id, file] of inputs) {
-            const result = new TypeScriptExtractor(id, path.resolve(file), root, fs.readFileSync(file, 'utf8')).extract();
+            const extractor = new TypeScriptExtractor(id, path.resolve(file), root, fs.readFileSync(file, 'utf8'));
+            const result = extractor.extract();
             if (batch) {
-                if (!process.stdout.write(JSON.stringify([id, result]) + '\n')) await once(process.stdout, 'drain');
+                if (!process.stdout.write(new NativeSourceRecord().encode(id, extractor.digest, result) + '\n')) await once(process.stdout, 'drain');
             } else console.log(JSON.stringify(result));
         }
     }

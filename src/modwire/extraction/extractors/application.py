@@ -56,7 +56,7 @@ class ExtractorsApplication:
         ).validate_facts()
 
     def generate_queryable_map(self, request: ExtractionRequest, extraction: SourceExtraction) -> QueryableCodeMap:
-        return QueryableCodeMap(code_map=self.generate_map(request, extraction))
+        return QueryableCodeMap.model_construct(code_map=self.generate_map(request, extraction))
 
     def parse_source(self, language: str, content: str, path: str, root: str, source_id: FileId) -> ParsedSourceFile:
         if language not in self.parsers:

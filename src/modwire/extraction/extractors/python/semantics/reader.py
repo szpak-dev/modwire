@@ -130,17 +130,12 @@ class OrderedPythonSemanticReader(PythonSemanticReader):
                 context, kind.declaration_family, callable_.qualified_name, callable_.ordinal
             )
         for value in observation.values:
-            identities[value.target] = self.identities.create(
-                context, DeclarationFamily.VALUE, value.qualified_name, value.ordinal
-            )
-        for value in observation.values:
             annotation_context = PythonTypeContext(context, catalog, value.binding_scope, frozenset())
             if self.aliases.is_alias(value, annotation_context):
                 identities[value.target] = self.identities.create(
                     context, DeclarationFamily.TYPE, value.qualified_name, value.ordinal
                 )
             elif value.target.id == "__all__" or value.target in callable_values or value.target in property_targets:
-                del identities[value.target]
                 del scopes[value.target]
                 key = (value.binding_scope, value.target.id)
                 catalog.bindings[key] = tuple(node for node in catalog.bindings[key] if node is not value.target)
@@ -148,4 +143,8 @@ class OrderedPythonSemanticReader(PythonSemanticReader):
                     if value.binding_scope not in unresolved:
                         unresolved[value.binding_scope] = {}
                     unresolved[value.binding_scope][value.target.id] = SourceUnresolvedReason.DYNAMIC
+            else:
+                identities[value.target] = self.identities.create(
+                    context, DeclarationFamily.VALUE, value.qualified_name, value.ordinal
+                )
         return catalog

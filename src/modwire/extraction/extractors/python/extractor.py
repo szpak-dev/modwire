@@ -15,6 +15,7 @@ from ..models.batch_config import BatchConfig
 from ..models.batch_planner_kind import BatchPlannerKind
 from ..models.entrypoints.module_entrypoint import ModuleExtractorEntrypoint
 from ..models.extractor_runtime import ExtractorRuntime
+from ..models.native_output_format import NativeOutputFormat
 from .semantics.policies.import_identity_policy import PythonImportIdentityPolicy
 
 
@@ -28,6 +29,7 @@ class PythonExtractor(SourceExtractor):
         self.identities = identities
         self.runtime = ExtractorRuntime(
             order=0,
+            output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.python.ast",
                 version="6",

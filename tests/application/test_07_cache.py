@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from modwire.application import CacheOptions, CacheStage
+from modwire.application import CacheOptions, CacheStage, CodeMap
 
 from .base_test import ApplicationTestCase
 
@@ -71,6 +71,29 @@ class TestPersistentCache(ApplicationTestCase):
         assert warm.outcome(CacheStage.EXTRACTION).misses == 0
         assert warm.outcome(CacheStage.CODE_MAP).hits == 1
         assert warm.outcome(CacheStage.CODE_MAP).misses == 0
+
+    def test_warm_queryable_map_validates_the_external_map_once(self) -> None:
+        root = self.project({"src/example.py": "def example():\n    return 1\n"})
+        options = self.cache_options("example-single-map-validation")
+        cold = self.application.generate_queryable_map_cached_with_diagnostics(
+            "python", root, self.scan_policy(), options
+        )
+        calls: list[CodeMap] = []
+        validate = CodeMap.validate_facts
+
+        def counted(code_map: CodeMap) -> CodeMap:
+            calls.append(code_map)
+            return validate(code_map)
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(CodeMap, "validate_facts", counted)
+            warm = self.application.generate_queryable_map_cached_with_diagnostics(
+                "python", root, self.scan_policy(), options
+            )
+
+        assert warm.outcome(CacheStage.CODE_MAP).hits == 1
+        assert warm.value.cm == cold.value.cm
+        assert len(calls) == 1
 
     def test_public_map_diagnostics_report_partial_source_reuse(self) -> None:
         root = self.project(

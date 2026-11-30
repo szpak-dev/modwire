@@ -522,7 +522,7 @@ class ModwireApplication:
     def generate_queryable_map(self, language: str, root: str, policy: ScanPolicy) -> QueryableCodeMap:
         """Extract source files and return a queryable code map."""
 
-        return QueryableCodeMap(code_map=self.generate_map(language, root, policy))
+        return QueryableCodeMap.model_construct(code_map=self.generate_map(language, root, policy))
 
     def generate_map_cached(self, language: str, root: str, policy: ScanPolicy, options: CacheOptions) -> CodeMap:
         """Return a code map with content-addressed source and complete-source-set reuse."""
@@ -537,7 +537,7 @@ class ModwireApplication:
         observation = self.observe_sources(language, root, policy)
         cached = self.generate_map_cached_from_observation_with_diagnostics(observation, options)
         outcomes = tuple(outcome.model_copy(update={"source_observation_reused": False}) for outcome in cached.outcomes)
-        return CachedResult(value=cached.value, outcomes=outcomes)
+        return CachedResult[CodeMap].model_construct(value=cached.value, outcomes=outcomes).validate_outcomes()
 
     def generate_map_cached_from_observation_with_diagnostics(
         self, observation: SourceObservation, options: CacheOptions
@@ -570,7 +570,7 @@ class ModwireApplication:
             cache_outcome.model_copy(update={"source_observation_reused": True})
             for cache_outcome in (*extraction_outcomes, outcome)
         )
-        return CachedResult(value=code_map, outcomes=outcomes)
+        return CachedResult[CodeMap].model_construct(value=code_map, outcomes=outcomes).validate_outcomes()
 
     def generate_queryable_map_cached(
         self, language: str, root: str, policy: ScanPolicy, options: CacheOptions
@@ -585,7 +585,11 @@ class ModwireApplication:
         """Return a queryable code map and public outcomes for every applicable cache stage."""
 
         cached = self.generate_map_cached_with_diagnostics(language, root, policy, options)
-        return CachedResult(value=QueryableCodeMap(code_map=cached.value), outcomes=cached.outcomes)
+        return (
+            CachedResult[QueryableCodeMap]
+            .model_construct(value=QueryableCodeMap.model_construct(code_map=cached.value), outcomes=cached.outcomes)
+            .validate_outcomes()
+        )
 
     def generate_queryable_map_cached_from_observation_with_diagnostics(
         self, observation: SourceObservation, options: CacheOptions
@@ -593,7 +597,11 @@ class ModwireApplication:
         """Return a queryable cached map derived from the exact supplied source observation."""
 
         cached = self.generate_map_cached_from_observation_with_diagnostics(observation, options)
-        return CachedResult(value=QueryableCodeMap(code_map=cached.value), outcomes=cached.outcomes)
+        return (
+            CachedResult[QueryableCodeMap]
+            .model_construct(value=QueryableCodeMap.model_construct(code_map=cached.value), outcomes=cached.outcomes)
+            .validate_outcomes()
+        )
 
     def observe_sources(self, language: str, root: str, policy: ScanPolicy) -> SourceObservation:
         """Observe one complete immutable canonical source inventory without parsing source."""

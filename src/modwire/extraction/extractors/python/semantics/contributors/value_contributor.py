@@ -117,6 +117,7 @@ class ValueSemanticContributor(PythonSemanticContributor):
     ) -> SourceValue:
         annotation_context = PythonTypeContext(context, catalog, candidate.binding_scope, frozenset())
         start, end = candidate.source_span
+        final = self.has_final_annotation_dispatch(candidate.statement, annotation_context)
         return SourceValue(
             declaration_id=catalog.scope_identities[candidate.target],
             name=candidate.target.id,
@@ -125,22 +126,17 @@ class ValueSemanticContributor(PythonSemanticContributor):
             visibility_convention=SourceConventionalVisibility(
                 kind=SourceVisibilityConventionKind.NAMING, value=self.visibility.classify(candidate.target.id)
             ),
-            modifiers=(SourceModifierKind.FINAL,)
-            if self.has_final_annotation_dispatch(candidate.statement, annotation_context)
-            else (),
+            modifiers=(SourceModifierKind.FINAL,) if final else (),
             line_count=end - start + 1,
             declaration_kind=(
                 SourceValueDeclarationKind.CONSTANT
-                if self.is_constant(candidate, annotation_context)
+                if candidate.target.id.isupper() or final
                 else SourceValueDeclarationKind.ASSIGNMENT
             ),
             value_kind=self.value_kind_dispatch(candidate.statement),
             scope=self.value_scope_dispatch(candidate.binding_scope),
             placement=catalog.placement(candidate.binding_scope),
         )
-
-    def is_constant(self, candidate: PythonValueCandidate, context: PythonTypeContext) -> bool:
-        return candidate.target.id.isupper() or self.has_final_annotation_dispatch(candidate.statement, context)
 
     @singledispatchmethod
     def has_final_annotation(self, statement: ast.stmt, context: PythonTypeContext) -> bool:

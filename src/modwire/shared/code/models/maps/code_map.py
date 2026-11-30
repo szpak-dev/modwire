@@ -71,40 +71,41 @@ class CodeMap(ValueModel):
         unknown_type = False
         known_type = False
         seen: set[int] = set()
-        pending: list[SourceTypeNode] = []
         for source in self.extraction.files.values():
-            for callable_ in source.canonical_callables():
-                for parameter in callable_.parameters:
-                    if parameter.kind is SourceParameterKind.UNSUPPORTED:
-                        unknown_parameter = True
-                    else:
-                        known_parameter = True
-            for declaration in source.declarations:
-                for signature in declaration.signatures:
-                    for parameter in signature.parameters:
+            if parameter_coverage is not CapabilityStatus.PARTIAL:
+                for callable_ in source.canonical_callables():
+                    for parameter in callable_.parameters:
                         if parameter.kind is SourceParameterKind.UNSUPPORTED:
                             unknown_parameter = True
                         else:
                             known_parameter = True
-            pending.extend(slot.root for slot in self.type_slots(source))
-        while pending:
-            node = pending.pop()
-            key = id(node)
-            if key in seen:
-                continue
-            seen.add(key)
-            form = node.form
-            if form.kind is SourceTypeKind.UNSUPPORTED:
-                unknown_type = True
-            else:
-                known_type = True
-            if form.kind is SourceTypeKind.CALLABLE:
-                for metadata in form.parameter_metadata:
-                    if metadata.kind is SourceParameterKind.UNSUPPORTED:
-                        unknown_parameter = True
+                for declaration in source.declarations:
+                    for signature in declaration.signatures:
+                        for parameter in signature.parameters:
+                            if parameter.kind is SourceParameterKind.UNSUPPORTED:
+                                unknown_parameter = True
+                            else:
+                                known_parameter = True
+            pending: list[SourceTypeNode] = [slot.root for slot in self.type_slots(source)]
+            while pending:
+                node = pending.pop()
+                key = id(node)
+                if key in seen:
+                    continue
+                seen.add(key)
+                form = node.form
+                if type_coverage is not CapabilityStatus.PARTIAL:
+                    if form.kind is SourceTypeKind.UNSUPPORTED:
+                        unknown_type = True
                     else:
-                        known_parameter = True
-            pending.extend(node.children)
+                        known_type = True
+                if parameter_coverage is not CapabilityStatus.PARTIAL and form.kind is SourceTypeKind.CALLABLE:
+                    for metadata in form.parameter_metadata:
+                        if metadata.kind is SourceParameterKind.UNSUPPORTED:
+                            unknown_parameter = True
+                        else:
+                            known_parameter = True
+                pending.extend(node.children)
         if type_coverage is CapabilityStatus.SUPPORTED and unknown_type:
             raise CodeValidationError(CodeViolation.UNSUPPORTED_TYPE_WITH_SUPPORTED_CAPABILITY, self.language)
         if type_coverage is CapabilityStatus.UNSUPPORTED and known_type:

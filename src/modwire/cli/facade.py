@@ -2,18 +2,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic import TypeAdapter
 from wireup import injectable
 
 from ..architecture.config.models.architecture_config import ArchitectureConfig
 from ..architecture.facade import ArchitectureFacade
 from ..architecture.report.models.report_node import ReportNode
 from ..extraction.extractors.models.extraction_request import ExtractionRequest
-from ..extraction.extractors.models.parsed_source_file import ParsedSourceFile
 from ..extraction.facade import ExtractionFacade
 from ..shared.code.models.maps.code_map import CodeMap
 from ..shared.code.models.maps.queryable_code_map import QueryableCodeMap
-from ..shared.code.models.sources.identity import FileId
 from ..shared.code.models.sources.scan_policy import ScanPolicy
 from ..shared.code.models.sources.source_extraction import SourceExtraction
 from ..shared.code.models.sources.source_manifest_identity import SourceManifestIdentity
@@ -114,13 +111,15 @@ class CliFacade:
         if request is None:
             return 1
         if request.batch:
-            adapter = TypeAdapter(tuple[FileId, ParsedSourceFile])
-            for source in request.sources:
-                parsed = self.extraction.parse_source(
-                    language, source.content, str(source.path), str(source.root), source.source_id
+            return self.pipeline.write_parsed_sources(
+                (
+                    source.source_id,
+                    self.extraction.parse_source(
+                        language, source.content, str(source.path), str(source.root), source.source_id
+                    ),
                 )
-                self.write_sources(adapter.dump_json((source.source_id, parsed)).decode("utf-8"))
-            return 0
+                for source in request.sources
+            )
         source = request.sources[0]
         return self.write_sources(
             self.extraction.parse_source(
@@ -156,7 +155,7 @@ class CliFacade:
             self.maintain_source_set(plan, cache_options)
             cached_code_map = self.extraction.generate_map(extraction_request, extraction)
             self.store_code_map(plan, cached_code_map, cache_options)
-        code_map = QueryableCodeMap(code_map=cached_code_map)
+        code_map = QueryableCodeMap.model_construct(code_map=cached_code_map)
         reports = self.cached_reports(cached_code_map, config, cache_options).value
         if reports is None:
             reports = self.architecture.analyze(code_map, config)

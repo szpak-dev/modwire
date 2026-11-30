@@ -55,6 +55,8 @@ class PythonSemanticCatalog:
         default_factory=dict[ast.ClassDef, tuple[frozenset[str], bool]]
     )
     placements: dict[ast.AST, SourcePlacement] = field(default_factory=dict[ast.AST, SourcePlacement])
+    generic_names: dict[ast.AST, frozenset[str]] = field(default_factory=dict[ast.AST, frozenset[str]])
+    visible_generic_names: dict[ast.AST, frozenset[str]] = field(default_factory=dict[ast.AST, frozenset[str]])
     receiver_names: dict[ast.AST, str] = field(default_factory=dict[ast.AST, str])
     parameter_bindings: dict[ast.AST, tuple[str, ...]] = field(default_factory=dict[ast.AST, tuple[str, ...]])
     lookup_parents: dict[ast.AST, ast.AST] = field(default_factory=dict[ast.AST, ast.AST])
@@ -95,6 +97,8 @@ class PythonSemanticCatalog:
             library_references=self.library_references,
             enum_exclusions=self.enum_exclusions,
             placements=self.placements,
+            generic_names=self.generic_names,
+            visible_generic_names=self.visible_generic_names,
             receiver_names=self.receiver_names,
             parameter_bindings=self.parameter_bindings,
             lookup_parents=self.lookup_parents,

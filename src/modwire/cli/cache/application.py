@@ -161,7 +161,7 @@ class CacheApplication:
                 misses=1,
                 invalidated=int(cached_invalidated or cached_value is not None),
             )
-        return CachedResult[CodeMap | None](value=value, outcomes=(outcome,))
+        return CachedResult[CodeMap | None].model_construct(value=value, outcomes=(outcome,)).validate_outcomes()
 
     def store_code_map(self, plan: CachePlan, code_map: CodeMap, options: CacheOptions) -> None:
         self._write(

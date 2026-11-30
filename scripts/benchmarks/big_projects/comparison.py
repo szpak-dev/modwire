@@ -4,6 +4,9 @@ from .models import Comparison, Measurement, Outcome
 
 
 class RunComparison:
+    def __init__(self, *, allow_worker_change: bool = False) -> None:
+        self.allow_worker_change = allow_worker_change
+
     def summarize(self, project: str, rows: list[Measurement]) -> Comparison:
         baseline = [r for r in rows if r.arm == "baseline"]
         candidate = [r for r in rows if r.arm == "candidate"]
@@ -22,16 +25,16 @@ class RunComparison:
                 am.files_found,
                 am.files_excluded,
                 am.directories_pruned,
-                am.workers,
             ) != (
                 bm.selected_sources_sha256,
                 bm.files_built,
                 bm.files_found,
                 bm.files_excluded,
                 bm.directories_pruned,
-                bm.workers,
             ):
-                raise ValueError(f"Scan selection or concurrency changed for {project}")
+                raise ValueError(f"Scan selection changed for {project}")
+            if not self.allow_worker_change and am.workers != bm.workers:
+                raise ValueError(f"Scan concurrency changed for {project}")
         deltas = [b.process.wall_seconds - a.process.wall_seconds for a, b in paired]
         changes = [abs(a.process.wall_seconds - b.process.wall_seconds) for a, b in zip(baseline, baseline[1:])]
         noise = median(changes) if changes else 0.0

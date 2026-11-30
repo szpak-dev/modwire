@@ -325,20 +325,28 @@ class SourceFile(ValueModel):
         assert_never(kind)
 
     def validate_payload_bindings(self) -> Self:
-        methods = {
-            item.declaration_id: item
-            for declaration in self.declarations
-            for item in (*declaration.methods, *declaration.abstract_methods)
-        }
-        properties = {item.declaration_id: item for declaration in self.declarations for item in declaration.properties}
+        methods = (
+            {
+                item.declaration_id: item
+                for declaration in self.declarations
+                for item in chain(declaration.methods, declaration.abstract_methods)
+            }
+            if self.member_relations or self.callable_aliases
+            else {}
+        )
+        properties = (
+            {item.declaration_id: item for declaration in self.declarations for item in declaration.properties}
+            if any(relation.target.kind is SourceBindingKind.RESOLVED for relation in self.member_relations)
+            else {}
+        )
         for declaration in self.declarations:
             for signature in declaration.signatures:
                 if signature.line_end > self.line_count:
                     raise CodeValidationError(CodeViolation.INVALID_SIGNATURE, declaration.name)
-        for property_ in properties.values():
-            for origin in property_.origins:
-                if origin.line_end > self.line_count:
-                    raise CodeValidationError(CodeViolation.INVALID_PROPERTY_ORIGIN, property_.name)
+            for property_ in declaration.properties:
+                for origin in property_.origins:
+                    if origin.line_end > self.line_count:
+                        raise CodeValidationError(CodeViolation.INVALID_PROPERTY_ORIGIN, property_.name)
         for relation in self.member_relations:
             if relation.source_declaration_id not in methods:
                 raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
