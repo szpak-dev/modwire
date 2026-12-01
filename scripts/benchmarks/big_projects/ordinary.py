@@ -48,6 +48,7 @@ class OrdinaryHistory:
     def __init__(self, repository: Path, config_document: str, repetitions: int, projects: tuple[str, ...]) -> None:
         self.history = RunHistory(repository / ".dev/benchmarks/big-projects/ordinary")
         self.directory = self.history.create()
+        (self.directory / "projects.json").write_text(config_document, encoding="utf-8")
         self.manifest = OrdinaryManifest(
             started_at=datetime.now(UTC).isoformat(),
             status="running",
@@ -61,7 +62,7 @@ class OrdinaryHistory:
             dependencies={name: importlib.metadata.version(name) for name in ("pydantic", "pydantic-core", "wireup")},
         )
         self.history.write(self.directory / "run.json", self.manifest)
-        print(f"Run history: {self.directory}", flush=True)
+        print(f"BPTT run history: {self.directory}", flush=True)
 
     def save(self, sample: OrdinarySample) -> None:
         folder = self.directory / sample.project

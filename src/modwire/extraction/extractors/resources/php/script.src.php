@@ -250,7 +250,13 @@ function declaration_annotations(Stmt\ClassLike $node): array {
 }
 
 function parameter_definitions(array $params, PhpStructuralIndex $index): array {
-    return array_map(function (Param $param) use ($index): NativeValueReference {
+    $minimumArguments = 0;
+    foreach ($params as $position => $param) {
+        if ($param->default === null && !$param->variadic) {
+            $minimumArguments = $position + 1;
+        }
+    }
+    return array_map(function (Param $param, int $position) use ($index, $minimumArguments): NativeValueReference {
         if (!$param->var instanceof Expr\Variable || !is_string($param->var->name)) {
             throw new PhpExtractorInvariantFailure('PHP parameter has no authored variable binding.');
         }
@@ -260,10 +266,10 @@ function parameter_definitions(array $params, PhpStructuralIndex $index): array 
             'kind' => $param->variadic ? 'variadic_positional' : 'positional_or_named',
             'default' => $param->default === null ? $index->record->state('parameter_defaults', 'kind', 'absent')
                 : $index->record->value('parameter_defaults', ['kind' => 'authored', 'expression' => source_text($param->default, $index->content)]),
-            'is_optional' => $param->default !== null || $param->variadic,
+            'is_optional' => $param->variadic || ($param->default !== null && $position >= $minimumArguments),
             'is_by_reference' => $param->byRef,
         ]);
-    }, $params);
+    }, $params, array_keys($params));
 }
 
 function symbol_metadata(string $name, string $visibility, Node $node, NativeSourceRecord $record): array {

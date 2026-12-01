@@ -42,6 +42,7 @@ class Arguments(argparse.Namespace):
     deadline: float
     no_deadline: bool
     allow_worker_change: bool
+    last: int
 
 
 class BenchmarkCommand:
@@ -71,6 +72,9 @@ class BenchmarkCommand:
         )
         parser.add_argument("--repeat", type=int, default=3)
         parser.add_argument("--only", action="append", default=[])
+        parser.add_argument(
+            "--last", type=int, default=5, help="Show the latest N history runs; 0 shows all retained runs."
+        )
         parser.add_argument("--deadline", type=float, default=15.0)
         parser.add_argument("--no-deadline", action="store_true", help="Let scans finish without a time limit.")
         parser.add_argument(
@@ -81,34 +85,56 @@ class BenchmarkCommand:
         args = parser.parse_args(namespace=Arguments())
         if args.repeat < 3 or not 0 < args.deadline <= 15:
             parser.error("Use at least three pairs and a deadline greater than zero and at most 15 seconds.")
+        if args.last < 0:
+            parser.error("--last must be zero or greater")
         return args
 
     def execute(self) -> int:
         args = self.parse()
         history = RunHistory(args.history.resolve())
         if args.command == "history":
-            for path in sorted(history.root.glob("*/run.json")):
-                run = RunManifest.model_validate_json(path.read_bytes())
-                print(f"{path.parent.name} {run.status} {run.label} {run.candidate.digest[:12]}")
-                summary = path.parent / "summary.json"
-                if summary.is_file():
-                    self.display(RunSummary.model_validate_json(summary.read_bytes()))
-            for path in sorted((history.root / "ordinary").glob("*/run.json")):
+            self.display_history(args, history)
+            return 0
+        return self.run(args, history)
+
+    def display_history(self, args: Arguments, history: RunHistory) -> None:
+        paths = sorted(
+            (*history.root.glob("*/run.json"), *(history.root / "ordinary").glob("*/run.json")),
+            key=lambda path: path.parent.name,
+        )
+        if args.last:
+            paths = paths[-args.last :]
+        selected = tuple(args.only)
+        for path in paths:
+            if path.parent.parent == history.root / "ordinary":
                 ordinary = OrdinaryManifest.model_validate_json(path.read_bytes())
                 print(
-                    f"{path.parent.name} {ordinary.status} ordinary {ordinary.source.digest[:12]} "
+                    f"{path.parent.name} {ordinary.status} BPTT {ordinary.source.digest[:12]} "
                     f"{len(ordinary.projects)} projects, {ordinary.repetitions} repetitions"
                 )
                 timings = path.parent / "timings.json"
                 if timings.is_file():
-                    self.display_ordinary(ProjectTimings.model_validate_json(timings.read_bytes()))
+                    self.display_ordinary(ProjectTimings.model_validate_json(timings.read_bytes()), selected)
                 for project in ordinary.projects:
+                    if selected and project not in selected:
+                        continue
                     failure_path = path.parent / project / "failure.json"
                     if failure_path.is_file():
                         failure = OrdinaryFailure.model_validate_json(failure_path.read_bytes())
                         print(f"{failure.project}: failed after {failure.elapsed_seconds:.3f}s: {failure.detail}")
-            return 0
-        return self.run(args, history)
+            else:
+                run = RunManifest.model_validate_json(path.read_bytes())
+                print(f"{path.parent.name} {run.status} paired {run.label} {run.candidate.digest[:12]}")
+                summary = path.parent / "summary.json"
+                if summary.is_file():
+                    comparisons = RunSummary.model_validate_json(summary.read_bytes())
+                    self.display(
+                        RunSummary(
+                            comparisons=[
+                                row for row in comparisons.comparisons if not selected or row.project in selected
+                            ]
+                        )
+                    )
 
     def run(self, args: Arguments, history: RunHistory) -> int:
         repo = args.repository.resolve()
@@ -330,8 +356,18 @@ class BenchmarkCommand:
             "PYTHONPYCACHEPREFIX": str(directory / "bytecode"),
         }
 
-    def display_ordinary(self, timings: ProjectTimings) -> None:
-        for row in timings.projects:
+    def display_ordinary(self, timings: ProjectTimings, selected: tuple[str, ...] = ()) -> None:
+        rows = [row for row in timings.projects if not selected or row.project in selected]
+        scans = sum(len(row.timings_seconds) for row in rows)
+        within_deadline = sum(not row.failed and max(row.timings_seconds) < 15 for row in rows)
+        higher = sum(bool(row.previous) and row.previous[0].delta_seconds > 0 for row in rows)
+        unpaired = sum(not row.previous for row in rows)
+        print(
+            f"BPTT: {len(rows)} timed projects, {scans} scans; "
+            f"{within_deadline}/{len(rows)} below 15s in every scan; "
+            f"{higher} higher medians; {unpaired} without a compatible previous run"
+        )
+        for row in rows:
             change = "no compatible previous run"
             if row.previous:
                 previous = row.previous[0]
@@ -344,6 +380,7 @@ class BenchmarkCommand:
                 f"range {min(row.timings_seconds):.3f}-{max(row.timings_seconds):.3f}s, "
                 f"{len(row.timings_seconds)} samples, {change}"
             )
+
     def display(self, summary: RunSummary) -> None:
         for row in summary.comparisons:
             baseline = f"{row.baseline_median[0]:.3f}s" if row.baseline_median else "timeout/failure"

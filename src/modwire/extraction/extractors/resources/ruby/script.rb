@@ -303,7 +303,7 @@ class RubySourceExtractor
       return visibility
     when :instance_variable_write_node
       if declaration && instance_member_kind != :unresolved
-        collect_property(statement.name.name, statement, declaration, lexical_scope, owner, instance_member_kind.to_s, "instance_write")
+        collect_property(statement.name.name, statement, declaration, lexical_scope, owner, instance_member_kind.to_s, "instance_write", "public", "language_default")
       else
         @limitations["values"] << limitation(statement, "unresolved_ownership", "Instance variable receiver has no exact source declaration.")
       end
@@ -333,7 +333,7 @@ class RubySourceExtractor
         end
         arguments(statement).each do |argument|
           if argument.is_a?(Prism::SymbolNode) || argument.is_a?(Prism::StringNode)
-            collect_property(argument.unescaped, argument, declaration, lexical_scope, owner, singleton_target ? "static" : "instance", "attribute_declaration")
+            collect_property(argument.unescaped, argument, declaration, lexical_scope, owner, singleton_target ? "static" : "instance", "attribute_declaration", visibility, @visibility_origins.fetch(lexical_scope, "language_default"))
           else
             entry = declaration.fetch("inventory").fetch("properties")
             declaration.fetch("inventory")["properties"] = coverage(entry.fetch("limitations") + [limitation(statement, "dynamic_structure", "Attribute name requires runtime evaluation.")])
@@ -443,7 +443,7 @@ class RubySourceExtractor
      "visibility_convention" => @no_visibility_convention, "modifiers" => []}
   end
 
-  def collect_property(name, node, declaration, lexical_scope, owner, member_kind, origin_kind)
+  def collect_property(name, node, declaration, lexical_scope, owner, member_kind, origin_kind, visibility, visibility_origin)
     properties = declaration.fetch("properties")
     key = [name, member_kind]
     location = node.location
@@ -460,12 +460,16 @@ class RubySourceExtractor
     if existing
       existing.fetch("origins") << origin
       existing.fetch("assigned_values") << assigned
+      if origin_kind == "attribute_declaration"
+        existing["visibility"] = visibility
+        existing["visibility_origin"] = visibility_origin
+      end
       return
     end
     owner_id = declaration.fetch("declaration_id")
     properties[key] = {"declaration_id" => identity("property", "#{owner_id.fetch("qualified_name")}.#{name}", ordinal(location)),
       "owner_declaration_id" => owner_id, "name" => name, "is_optional" => false, "type" => absent_type,
-      "visibility" => "public", "visibility_origin" => "language_default",
+      "visibility" => visibility, "visibility_origin" => visibility_origin,
       "visibility_convention" => @no_visibility_convention, "modifiers" => [],
       "member_kind" => member_kind, "placement" => occurrence_placement,
       "origins" => [origin], "assigned_values" => [assigned]}

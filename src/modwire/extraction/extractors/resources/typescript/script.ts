@@ -413,7 +413,7 @@ class TypeScriptExtractor {
         if (ts.isTupleTypeNode(node)) return { form: { kind: 'tuple' }, children: node.elements.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
         if (ts.isFunctionTypeNode(node)) {
             if (node.typeParameters !== undefined && node.typeParameters.length !== 0) return this.unsupportedType(node, position, limitations);
-            return { form: { kind: 'callable', parameter_mode: 'ordered', parameter_metadata: node.parameters.map(parameter => this.parameterMetadata(parameter)) },
+            return { form: { kind: 'callable', parameter_mode: 'ordered', parameter_metadata: this.parameterMetadata(node.parameters) },
                 children: [...node.parameters.map((parameter, index) => this.typeTree(parameter.type, [...position, index], limitations)),
                     this.typeTree(node.type, [...position, node.parameters.length], limitations)] };
         }
@@ -429,17 +429,25 @@ class TypeScriptExtractor {
         if (ts.isIdentifier(binding)) return [binding.text];
         return binding.elements.flatMap(element => ts.isOmittedExpression(element) ? [] : this.boundNames(element.name));
     }
-    parameterMetadata(parameter: ts.ParameterDeclaration): ParameterMetadata {
-        return {
+    parameterMetadata(parameters: readonly ts.ParameterDeclaration[]): ParameterMetadata[] {
+        let minimumArguments = 0;
+        parameters.forEach((parameter, position) => {
+            if (parameter.initializer === undefined && parameter.questionToken === undefined && parameter.dotDotDotToken === undefined) {
+                minimumArguments = position + 1;
+            }
+        });
+        return parameters.map((parameter, position) => ({
             kind: parameter.dotDotDotToken === undefined ? 'positional_only' : 'variadic_positional',
             binding: ts.isIdentifier(parameter.name) ? { kind: 'named', name: parameter.name.text } : { kind: 'pattern', syntax: parameter.name.getText(this.source), bound_names: this.boundNames(parameter.name) },
             default: parameter.initializer === undefined ? { kind: 'absent' } : { kind: 'authored', expression: parameter.initializer.getText(this.source) },
-            is_optional: parameter.questionToken !== undefined || parameter.initializer !== undefined || parameter.dotDotDotToken !== undefined,
+            is_optional: parameter.questionToken !== undefined || parameter.dotDotDotToken !== undefined
+                || (parameter.initializer !== undefined && position >= minimumArguments),
             is_by_reference: false,
-        };
+        }));
     }
     parameters(parameters: readonly ts.ParameterDeclaration[]): Parameter[] {
-        return parameters.map(parameter => ({ ...this.parameterMetadata(parameter), type: this.type(parameter.type) }));
+        const metadata = this.parameterMetadata(parameters);
+        return parameters.map((parameter, position) => ({ ...metadata[position], type: this.type(parameter.type) }));
     }
     typeParameters(parameters: ts.NodeArray<ts.TypeParameterDeclaration> | undefined): TypeParameter[] {
         if (parameters === undefined) return [];
