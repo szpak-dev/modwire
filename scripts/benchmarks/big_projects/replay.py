@@ -8,9 +8,10 @@ from pydantic import BaseModel, TypeAdapter
 
 from modwire.cli.pipeline.transport.output_reader import ExtractorBatchOutputReader
 from modwire.extraction.extractors.models.parsed_source_file import ParsedSourceFile
-from modwire.shared.code.models.sources.identity import FileId
+from modwire.shared.code.models.sources.file_id import FileId
 from modwire.shared.values.models.value_reuse import ValueReuse
-from scripts.benchmarks.big_projects.history import RunHistory
+
+from .history import RunHistory
 
 
 class ReplayArguments(argparse.Namespace):
