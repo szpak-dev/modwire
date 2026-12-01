@@ -1,7 +1,8 @@
 from pydantic import Field, PrivateAttr
 
 from ....values.models.value_model import ValueModel
-from ..sources.identity import FileId, ImportSpecifier
+from ..sources.file_id import FileId
+from ..sources.import_specifier import ImportSpecifier
 from .edge import Edge
 from .node import Node
 from .node_kind import NodeKind

@@ -11,7 +11,7 @@ from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..source_types.observation import SourceTypeObservation
 from ..source_types.type_parameter import SourceTypeParameter
-from ..sources.identity import FileId
+from ..sources.file_id import FileId
 from .source_callable_kind import SourceCallableKind
 from .source_callable_role import SourceCallableRole
 from .source_overload_group_identity import SourceOverloadGroupIdentity

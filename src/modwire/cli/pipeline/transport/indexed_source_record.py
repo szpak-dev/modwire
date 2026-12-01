@@ -31,7 +31,7 @@ from ....shared.code.models.inventories.inventory_coverage import InventoryCover
 from ....shared.code.models.inventories.member_inventory_coverage import MemberInventoryCoverage
 from ....shared.code.models.source_types.node import SourceTypeNode
 from ....shared.code.models.source_types.observation import SourceTypeObservation
-from ....shared.code.models.sources.identity import FileId
+from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.values.source_assigned_value import SourceAssignedValue
 from ....shared.values.models.value_model import ValueModel
 from ....shared.values.models.value_table import ValueTable

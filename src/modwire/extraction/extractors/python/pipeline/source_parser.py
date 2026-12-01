@@ -8,7 +8,7 @@ from .....shared.code.models.inventories.file_inventory_coverage import FileInve
 from .....shared.code.models.inventories.inventory_coverage import InventoryCoverage
 from .....shared.code.models.inventories.inventory_limitation import InventoryLimitation
 from .....shared.code.models.inventories.inventory_status import InventoryStatus
-from .....shared.code.models.sources.identity import FileId
+from .....shared.code.models.sources.file_id import FileId
 from ...domain import SourceParser
 from ...models.extractor_invariant_error import ExtractorInvariantError
 from ...models.extractor_invariant_violation import ExtractorInvariantViolation

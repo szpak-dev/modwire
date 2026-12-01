@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass
 from functools import cached_property
 
-from .....shared.code.models.sources.identity import FileId
+from .....shared.code.models.sources.file_id import FileId
 from ...models.extractor_invariant_error import ExtractorInvariantError
 from ...models.extractor_invariant_violation import ExtractorInvariantViolation
 

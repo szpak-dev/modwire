@@ -35,7 +35,7 @@ from ....shared.code.models.inventories.inventory_coverage import InventoryCover
 from ....shared.code.models.inventories.member_inventory_coverage import MemberInventoryCoverage
 from ....shared.code.models.source_types.node import SourceTypeNode
 from ....shared.code.models.source_types.observation import SourceTypeObservation
-from ....shared.code.models.sources.identity import FileId
+from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.values.source_assigned_value import SourceAssignedValue
 from ..models.extractor_contract_error import ExtractorContractError
 from ..models.extractor_contract_violation import ExtractorContractViolation

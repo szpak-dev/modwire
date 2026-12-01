@@ -6,7 +6,7 @@ from pydantic.dataclasses import dataclass
 from ....values.models.string_reference import StringReference
 from ....values.models.value_model import ValueModel
 from ..immutable_code_record import ImmutableCodeRecord
-from ..sources.identity import FileId
+from ..sources.file_id import FileId
 from .declaration_family import DeclarationFamily
 
 

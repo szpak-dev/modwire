@@ -11,8 +11,9 @@ from ...extraction.extractors.models.duplicate_identity_error import DuplicateId
 from ...extraction.extractors.models.extraction_request import ExtractionRequest
 from ...shared.code.models.failures.code_error import CodeError
 from ...shared.code.models.maps.code_map import CodeMap
-from ...shared.code.models.sources.identity import FileId, ImportIdentity
+from ...shared.code.models.sources.file_id import FileId
 from ...shared.code.models.sources.identity_kind import IdentityKind
+from ...shared.code.models.sources.import_identity import ImportIdentity
 from ...shared.code.models.sources.scan_policy import ScanPolicy
 from ...shared.code.models.sources.source_extraction import SourceExtraction
 from ...shared.code.models.sources.source_file import SourceFile

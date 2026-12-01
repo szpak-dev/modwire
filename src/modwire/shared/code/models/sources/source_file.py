@@ -34,7 +34,8 @@ from ..failures.code_violation import CodeViolation
 from ..inventories.file_inventory_coverage import FileInventoryCoverage
 from ..values.source_class_property import SourceClassProperty
 from ..values.source_value import SourceValue
-from .identity import FileId, ImportIdentity
+from .file_id import FileId
+from .import_identity import ImportIdentity
 from .source_export import SourceExport
 from .source_import import SourceImport
 

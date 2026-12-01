@@ -1,7 +1,8 @@
 from abc import ABC, abstractmethod
 
 from ...shared.code.models.dependencies.dependency_graph import DependencyGraph
-from ...shared.code.models.sources.identity import FileId, ImportIdentity
+from ...shared.code.models.sources.file_id import FileId
+from ...shared.code.models.sources.import_identity import ImportIdentity
 from ...shared.code.models.sources.source_file import SourceFile
 
 

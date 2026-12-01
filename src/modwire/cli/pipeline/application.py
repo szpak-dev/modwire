@@ -8,7 +8,7 @@ from ...architecture.config.models.architecture_config import ArchitectureConfig
 from ...architecture.report.models.report_node import ReportNode
 from ...extraction.extractors.models.extraction_request import ExtractionRequest
 from ...extraction.extractors.models.parsed_source_file import ParsedSourceFile
-from ...shared.code.models.sources.identity import FileId
+from ...shared.code.models.sources.file_id import FileId
 from ...shared.code.models.sources.scan_policy import ScanPolicy
 from ...shared.code.models.sources.source_extraction import SourceExtraction
 from ...shared.code.models.sources.source_manifest_identity import SourceManifestIdentity

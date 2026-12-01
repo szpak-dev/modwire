@@ -27,8 +27,9 @@ from ....shared.code.contracts.path_matcher import PathMatcher
 from ....shared.code.models.failures.code_validation_error import CodeValidationError
 from ....shared.code.models.immutable_code_record import ImmutableCodeRecord
 from ....shared.code.models.immutable_code_value import ImmutableCodeValue
-from ....shared.code.models.sources.identity import FileId, ImportIdentity
+from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.identity_kind import IdentityKind
+from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.scan_policy import ScanPolicy
 from ....shared.code.models.sources.source_extraction import SourceExtraction
 from ....shared.code.models.sources.source_file import SourceFile

@@ -196,8 +196,10 @@ from .shared.code.models.source_types.whole_payload_slot_location import SourceW
 from .shared.code.models.source_types.wildcard_bound_kind import SourceWildcardBoundKind
 from .shared.code.models.source_types.wildcard_form import SourceWildcardTypeForm
 from .shared.code.models.sources.digest_algorithm import DigestAlgorithm
-from .shared.code.models.sources.identity import FileId, ImportIdentity, ImportSpecifier
+from .shared.code.models.sources.file_id import FileId
 from .shared.code.models.sources.import_crossing_type import ImportCrossingType
+from .shared.code.models.sources.import_identity import ImportIdentity
+from .shared.code.models.sources.import_specifier import ImportSpecifier
 from .shared.code.models.sources.runtime_observation import RuntimeObservation
 from .shared.code.models.sources.scan_policy import ScanPolicy
 from .shared.code.models.sources.source_artifact import SourceArtifact

@@ -16,10 +16,9 @@ from ..dependencies.edge import Edge
 from ..queries.dependency_edge_result import DependencyEdgeResult
 from ..queries.dependency_node_result import DependencyNodeResult
 from ..queries.query_builder import QueryBuilder
-from ..queries.query_types import SourceItem, T
 from ..queries.source_file_result import SourceFileResult
 from ..queries.source_item_result import SourceItemResult
-from ..sources.identity import FileId
+from ..sources.file_id import FileId
 from ..sources.source_export import SourceExport
 from ..sources.source_file import SourceFile
 from ..sources.source_import import SourceImport
@@ -34,7 +33,7 @@ class QueryableCodeMap(ValueModel):
     def cm(self) -> CodeMap:
         return self.code_map
 
-    def query(self, items: Iterable[T]) -> QueryBuilder[T]:
+    def query[T](self, items: Iterable[T]) -> QueryBuilder[T]:
         return QueryBuilder[T].model_construct(items=tuple(items), predicates=())
 
     def source_ids(self) -> tuple[FileId, ...]:
@@ -146,7 +145,7 @@ class QueryableCodeMap(ValueModel):
             )
         )
 
-    def source_items(
+    def source_items[SourceItem](
         self, selector: Callable[[SourceFile], Iterable[SourceItem]]
     ) -> QueryBuilder[SourceItemResult[SourceItem]]:
         return QueryBuilder[SourceItemResult[SourceItem]].model_construct(

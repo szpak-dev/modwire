@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from copy import copy
-from functools import partial, singledispatchmethod
+from functools import cache, partial, singledispatchmethod
 
 from pydantic import TypeAdapter, ValidationError
 from pydantic_core import PydanticCustomError, SchemaValidator
@@ -7,7 +8,7 @@ from pydantic_core import PydanticCustomError, SchemaValidator
 from ....extraction.extractors.models.parsed_source_file import ParsedSourceFile
 from ....shared.code.models.immutable_code_record import ImmutableCodeRecord
 from ....shared.code.models.immutable_code_value import ImmutableCodeValue
-from ....shared.code.models.sources.identity import FileId
+from ....shared.code.models.sources.file_id import FileId
 from ....shared.values.models.value_field_reuse import ValueFieldReuse
 from ....shared.values.models.value_model import ValueModel
 from ....shared.values.models.value_reuse import ValueReuse
@@ -21,6 +22,8 @@ class IndexedSourceDecoder:
         reuse: ValueReuse[ImmutableCodeValue | ImmutableCodeRecord],
     ) -> None:
         self.reuse = reuse
+        self.string_constructors: dict[type[str], Callable[[str], str]] = {}
+        self.clear_strings: list[Callable[[], None]] = []
         schema = copy(template.core_schema)
         self.schemas: dict[int, object] = {id(template.core_schema): schema}
         self.rewrite(schema)
@@ -38,8 +41,8 @@ class IndexedSourceDecoder:
             schema[key] = self.clone(value)
         if "type" in schema and schema["type"] == "function-after":
             self.specialize_reuse(schema["function"], schema)
-        if "metadata" in schema and self.reference_metadata(schema["metadata"]):
-            schema["function"] = {"type": "no-info", "function": self.reuse.references.__getitem__}
+        if "metadata" in schema:
+            self.specialize_metadata(schema["metadata"], schema)
 
     @rewrite.register(list)
     def rewrite_sequence(self, schemas: list[object]) -> None:
@@ -71,12 +74,27 @@ class IndexedSourceDecoder:
         return result
 
     @singledispatchmethod
-    def reference_metadata(self, metadata: object) -> bool:
-        return False
+    def specialize_metadata(self, metadata: object, schema: dict[str, object]) -> None:
+        return
 
-    @reference_metadata.register(dict)
-    def mapping_reference_metadata(self, metadata: dict[str, object]) -> bool:
-        return "modwire_index_resolver" in metadata
+    @specialize_metadata.register(dict)
+    def specialize_metadata_mapping(self, metadata: dict[str, object], schema: dict[str, object]) -> None:
+        if "modwire_index_resolver" in metadata:
+            schema["function"] = {"type": "no-info", "function": self.reuse.references.__getitem__}
+        if "modwire_string_constructor" in metadata:
+            self.specialize_string(metadata["modwire_string_constructor"], schema)
+
+    @singledispatchmethod
+    def specialize_string(self, constructor: object, schema: dict[str, object]) -> None:
+        return
+
+    @specialize_string.register(type)
+    def specialize_string_constructor(self, constructor: type[str], schema: dict[str, object]) -> None:
+        if constructor not in self.string_constructors:
+            cached = cache(constructor)
+            self.string_constructors[constructor] = cached
+            self.clear_strings.append(cached.cache_clear)
+        schema["function"] = {"type": "no-info", "function": self.string_constructors[constructor]}
 
     @singledispatchmethod
     def specialize_reuse(self, function: object, schema: dict[str, object]) -> None:
@@ -112,3 +130,5 @@ class IndexedSourceDecoder:
             ) from error
         finally:
             self.reuse.references.clear()
+            for clear in self.clear_strings:
+                clear()

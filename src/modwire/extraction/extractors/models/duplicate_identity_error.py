@@ -1,4 +1,4 @@
-from ....shared.code.models.sources.identity import FileId
+from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.identity_kind import IdentityKind
 from ....shared.failures.models.modwire_error_code import ModwireErrorCode
 from .extraction_error import ExtractionError

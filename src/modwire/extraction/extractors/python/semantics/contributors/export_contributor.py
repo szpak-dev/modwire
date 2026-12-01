@@ -14,7 +14,7 @@ from ......shared.code.models.declarations.source_unresolved_target import Sourc
 from ......shared.code.models.inventories.inventory_limitation import InventoryLimitation
 from ......shared.code.models.inventories.inventory_limitation_kind import InventoryLimitationKind
 from ......shared.code.models.inventories.inventory_source_location import InventorySourceLocation
-from ......shared.code.models.sources.identity import ImportSpecifier
+from ......shared.code.models.sources.import_specifier import ImportSpecifier
 from ......shared.code.models.sources.source_export_kind import SourceExportKind
 from ......shared.code.models.sources.source_resolved_export_binding import SourceResolvedExportBinding
 from ...observations.export_candidate import PythonExportCandidate

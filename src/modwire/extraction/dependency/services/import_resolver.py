@@ -4,8 +4,9 @@ from dataclasses import dataclass
 from wireup import injectable
 
 from ....shared.code.models.dependencies.source_dependency_resolution import SourceDependencyResolution
-from ....shared.code.models.sources.identity import FileId, ImportIdentity
+from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.import_crossing_type import ImportCrossingType
+from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
 from ....shared.code.models.sources.source_import import SourceImport
 from ..domain import ImportResolver

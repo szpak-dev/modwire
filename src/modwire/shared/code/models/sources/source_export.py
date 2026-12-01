@@ -2,8 +2,8 @@ from pydantic import Field
 
 from ....values.models.value_model import ValueModel
 from ..declarations.source_unresolved_target import SourceUnresolvedTarget
-from .identity import ImportSpecifier
 from .import_crossing_type import ImportCrossingType
+from .import_specifier import ImportSpecifier
 from .source_export_kind import SourceExportKind
 from .source_resolved_export_binding import SourceResolvedExportBinding
 

@@ -7,7 +7,8 @@ from ....shared.code.models.capabilities.relationship_coverage import Relationsh
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
 from ....shared.code.models.declarations.source_namespace_kind import SourceNamespaceKind
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
-from ....shared.code.models.sources.identity import FileId, ImportIdentity
+from ....shared.code.models.sources.file_id import FileId
+from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
 from ..domain import SourceExtractor
 from ..models.batch_config import BatchConfig

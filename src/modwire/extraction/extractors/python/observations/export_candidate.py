@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from .....shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
-from .....shared.code.models.sources.identity import ImportSpecifier
+from .....shared.code.models.sources.import_specifier import ImportSpecifier
 from .....shared.code.models.sources.source_export_kind import SourceExportKind
 from .....shared.code.models.sources.source_resolved_export_binding import SourceResolvedExportBinding
 

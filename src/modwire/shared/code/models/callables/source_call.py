@@ -7,7 +7,7 @@ from ....values.models.string_reference import StringReference
 from ....values.models.value_model import ValueModel
 from ....values.models.value_reference import ValueReference
 from ..declarations.declaration_identity import DeclarationIdentity
-from ..sources.identity import FileId
+from ..sources.file_id import FileId
 from .source_call_resolution import SourceCallResolution
 
 

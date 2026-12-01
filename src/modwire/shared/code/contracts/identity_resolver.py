@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
-from ..models.sources.identity import FileId, ImportIdentity
+from ..models.sources.file_id import FileId
+from ..models.sources.import_identity import ImportIdentity
 
 
 class IdentityResolver(ABC):
