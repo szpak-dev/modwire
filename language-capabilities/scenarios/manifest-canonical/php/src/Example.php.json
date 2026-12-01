@@ -316,13 +316,14 @@
             "ordinal": 59,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
-          "role": "body",
+          "role": "declaration",
           "overload": {
             "membership_kind": "standalone"
           }
@@ -330,7 +331,8 @@
       ],
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -480,9 +482,10 @@
             "ordinal": 157,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -494,7 +497,8 @@
       ],
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -644,13 +648,14 @@
             "ordinal": 304,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
-          "role": "body",
+          "role": "declaration",
           "overload": {
             "membership_kind": "standalone"
           }
@@ -658,7 +663,8 @@
       ],
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -774,22 +780,19 @@
               "type": {
                 "root": {
                   "form": {
-                    "kind": "unsupported"
+                    "kind": "nullable"
                   },
-                  "children": []
-                },
-                "limitations": [
-                  {
-                    "node_path": [],
-                    "location": {
-                      "kind": "whole_slot"
-                    },
-                    "reason": "unavailable_syntax",
-                    "syntax": {
-                      "kind": "unavailable"
+                  "children": [
+                    {
+                      "form": {
+                        "kind": "named",
+                        "name": "string"
+                      },
+                      "children": []
                     }
-                  }
-                ]
+                  ]
+                },
+                "limitations": []
               },
               "kind": "positional_or_named",
               "binding": {
@@ -820,9 +823,10 @@
             "ordinal": 416,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -915,9 +919,10 @@
             "ordinal": 416,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -1010,9 +1015,10 @@
             "ordinal": 416,
             "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -1080,14 +1086,15 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "literal",
+              "expression": "'static'",
               "reference": ""
             }
           ],
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -1119,8 +1126,8 @@
                   "kind": "member"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 29,
+              "line_end": 29
             }
           ]
         },
@@ -1144,22 +1151,19 @@
           "type": {
             "root": {
               "form": {
-                "kind": "unsupported"
+                "kind": "nullable"
               },
-              "children": []
-            },
-            "limitations": [
-              {
-                "node_path": [],
-                "location": {
-                  "kind": "whole_slot"
-                },
-                "reason": "unavailable_syntax",
-                "syntax": {
-                  "kind": "unavailable"
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
                 }
-              }
-            ]
+              ]
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -1191,19 +1195,20 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "literal",
+              "expression": "null",
               "reference": ""
             }
           ],
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "promoted_parameter",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -1230,17 +1235,20 @@
                   "kind": "member"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 31,
+              "line_end": 31
             }
           ]
         }
       ],
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
-      "modifiers": [],
+      "modifiers": [
+        "final"
+      ],
       "type_parameters": [],
       "payload": {
         "kind": "ordinary"
@@ -1331,7 +1339,7 @@
           },
           "default": {
             "kind": "authored",
-            "expression": "'example_suffix'"
+            "expression": "'suffix'"
           },
           "is_optional": true,
           "is_by_reference": false
@@ -1350,7 +1358,8 @@
       "kind": "function",
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],

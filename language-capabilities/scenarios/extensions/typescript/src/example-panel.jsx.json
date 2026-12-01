@@ -68,8 +68,11 @@
           },
           "kind": "positional_only",
           "binding": {
-            "kind": "named",
-            "name": "{ exampleLabel }"
+            "kind": "pattern",
+            "syntax": "{ exampleLabel }",
+            "bound_names": [
+              "exampleLabel"
+            ]
           },
           "default": {
             "kind": "absent"

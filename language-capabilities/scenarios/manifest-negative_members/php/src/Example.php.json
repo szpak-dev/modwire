@@ -116,14 +116,15 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "literal",
+              "expression": "'declared'",
               "reference": ""
             }
           ],
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -144,15 +145,16 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 4,
+              "line_end": 4
             }
           ]
         }
       ],
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -187,7 +189,8 @@
       },
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": []
     }

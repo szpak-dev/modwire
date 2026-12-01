@@ -67,7 +67,8 @@
       "kind": "function",
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "parameters": [],

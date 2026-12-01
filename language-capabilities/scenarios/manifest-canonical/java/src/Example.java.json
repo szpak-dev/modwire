@@ -188,7 +188,7 @@
           },
           "modifiers": [],
           "type_parameters": [],
-          "role": "body",
+          "role": "declaration",
           "overload": {
             "membership_kind": "standalone"
           }
@@ -345,7 +345,7 @@
           },
           "modifiers": [],
           "type_parameters": [],
-          "role": "body",
+          "role": "declaration",
           "overload": {
             "membership_kind": "standalone"
           }
@@ -595,7 +595,7 @@
             "ordinal": 55834574849,
             "content_digest": "d8763f423e57e86c3b016dcd37c04e121124ef41bdb5f99c586603bc0c609a39"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
             "kind": "absent"
           },
@@ -690,7 +690,7 @@
             "ordinal": 55834574849,
             "content_digest": "d8763f423e57e86c3b016dcd37c04e121124ef41bdb5f99c586603bc0c609a39"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
             "kind": "absent"
           },
@@ -760,8 +760,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "\"example\"",
               "reference": ""
             }
           ],
@@ -769,7 +769,9 @@
           "visibility_convention": {
             "kind": "absent"
           },
-          "modifiers": [],
+          "modifiers": [
+            "final"
+          ],
           "origins": [
             {
               "kind": "field",
@@ -861,16 +863,18 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
+              "kind": "unassigned",
               "expression": "",
               "reference": ""
             }
           ],
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
             "kind": "absent"
           },
-          "modifiers": [],
+          "modifiers": [
+            "final"
+          ],
           "origins": [
             {
               "kind": "field",
@@ -910,7 +914,9 @@
       "visibility_convention": {
         "kind": "absent"
       },
-      "modifiers": [],
+      "modifiers": [
+        "final"
+      ],
       "type_parameters": [],
       "payload": {
         "kind": "ordinary"
@@ -1024,7 +1030,7 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
+              "kind": "unassigned",
               "expression": "",
               "reference": ""
             }
@@ -1036,7 +1042,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "record_component",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -1187,7 +1193,7 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
+              "kind": "unassigned",
               "expression": "",
               "reference": ""
             }
@@ -1199,7 +1205,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "enum_member",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -1360,7 +1366,7 @@
           "modifiers": [],
           "parameters": [],
           "type_parameters": [],
-          "role": "body",
+          "role": "declaration",
           "overload": {
             "membership_kind": "standalone"
           }
@@ -1424,7 +1430,7 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
+              "kind": "unassigned",
               "expression": "",
               "reference": ""
             }
@@ -1436,7 +1442,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "accessor",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {

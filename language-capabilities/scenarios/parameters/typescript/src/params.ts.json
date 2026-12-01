@@ -81,22 +81,19 @@
           "type": {
             "root": {
               "form": {
-                "kind": "unsupported"
+                "kind": "array"
               },
-              "children": []
-            },
-            "limitations": [
-              {
-                "node_path": [],
-                "location": {
-                  "kind": "whole_slot"
-                },
-                "reason": "unavailable_syntax",
-                "syntax": {
-                  "kind": "unavailable"
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
                 }
-              }
-            ]
+              ]
+            },
+            "limitations": []
           },
           "kind": "variadic_positional",
           "binding": {

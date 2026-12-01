@@ -45,7 +45,7 @@
       "methods": [
         {
           "name": "initialize",
-          "visibility": "public",
+          "visibility": "private",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -162,7 +162,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "attribute_declaration",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -178,8 +178,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 2,
+              "line_end": 2
             }
           ]
         },
@@ -228,8 +228,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unassigned",
-              "expression": "",
+              "kind": "literal",
+              "expression": "\"runtime\"",
               "reference": ""
             }
           ],
@@ -240,7 +240,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "instance_write",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -256,8 +256,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 5,
+              "line_end": 5
             }
           ]
         }

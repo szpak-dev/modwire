@@ -783,6 +783,30 @@
           "kind": "none"
         }
       }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "callable_alias",
+        "qualified_name": "ExampleOwner.example_alias",
+        "ordinal": 569,
+        "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "ruby/src/example.rb",
+            "family": "class",
+            "qualified_name": "ExampleOwner",
+            "ordinal": 107,
+            "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
     ]
   ],
   "exports": [],
@@ -942,18 +966,8 @@
       "limitations": []
     },
     "unresolved_methods": {
-      "status": "incomplete",
-      "limitations": [
-        {
-          "kind": "unsupported_syntax",
-          "location": {
-            "kind": "source",
-            "start_line": 30,
-            "end_line": 30
-          },
-          "description": "Method alias binding is not represented."
-        }
-      ]
+      "status": "complete",
+      "limitations": []
     },
     "callable_aliases": {
       "status": "complete",
@@ -1083,18 +1097,8 @@
       },
       {
         "methods": {
-          "status": "incomplete",
-          "limitations": [
-            {
-              "kind": "unsupported_syntax",
-              "location": {
-                "kind": "source",
-                "start_line": 30,
-                "end_line": 30
-              },
-              "description": "Method alias binding is not represented."
-            }
-          ]
+          "status": "complete",
+          "limitations": []
         },
         "abstract_methods": {
           "status": "not_applicable",

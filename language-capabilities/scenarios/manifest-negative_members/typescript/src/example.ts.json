@@ -115,8 +115,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "'declared'",
               "reference": ""
             }
           ],
@@ -143,8 +143,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 2,
+              "line_end": 2
             }
           ]
         }

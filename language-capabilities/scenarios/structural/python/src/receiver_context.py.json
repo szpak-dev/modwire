@@ -610,8 +610,27 @@
       "limitations": []
     },
     "member_relations": {
-      "status": "complete",
-      "limitations": []
+      "status": "incomplete",
+      "limitations": [
+        {
+          "kind": "unresolved_ownership",
+          "location": {
+            "kind": "source",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "description": "Property receiver self.example_unknown has no exact source owner."
+        },
+        {
+          "kind": "unresolved_ownership",
+          "location": {
+            "kind": "source",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "description": "Property receiver self.example_unknown has no exact source owner."
+        }
+      ]
     }
   },
   "member_inventories": [

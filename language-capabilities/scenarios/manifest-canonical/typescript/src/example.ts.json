@@ -298,7 +298,7 @@
           },
           "modifiers": [],
           "type_parameters": [],
-          "role": "body",
+          "role": "declaration",
           "overload": {
             "membership_kind": "standalone"
           }
@@ -351,7 +351,7 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
+              "kind": "unassigned",
               "expression": "",
               "reference": ""
             }
@@ -379,8 +379,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 6,
+              "line_end": 6
             }
           ]
         }
@@ -656,7 +656,7 @@
           },
           "modifiers": [],
           "type_parameters": [],
-          "role": "body",
+          "role": "declaration",
           "overload": {
             "membership_kind": "standalone"
           }
@@ -927,8 +927,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "'static'",
               "reference": ""
             }
           ],
@@ -955,8 +955,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 17,
+              "line_end": 17
             }
           ]
         },
@@ -1006,7 +1006,7 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
+              "kind": "unassigned",
               "expression": "",
               "reference": ""
             }
@@ -1034,8 +1034,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 18,
+              "line_end": 18
             }
           ]
         }

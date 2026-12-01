@@ -357,7 +357,7 @@
       "methods": [
         {
           "name": "initialize",
-          "visibility": "public",
+          "visibility": "private",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -508,7 +508,7 @@
               },
               "default": {
                 "kind": "authored",
-                "expression": "\"example\""
+                "expression": "\"optional\""
               },
               "is_optional": true,
               "is_by_reference": false
@@ -572,7 +572,7 @@
               },
               "default": {
                 "kind": "authored",
-                "expression": "\"example\""
+                "expression": "\"default\""
               },
               "is_optional": true,
               "is_by_reference": false
@@ -608,7 +608,7 @@
                 },
                 "limitations": []
               },
-              "kind": "named_only",
+              "kind": "block",
               "binding": {
                 "kind": "named",
                 "name": "example_block"
@@ -616,7 +616,7 @@
               "default": {
                 "kind": "absent"
               },
-              "is_optional": false,
+              "is_optional": true,
               "is_by_reference": false
             }
           ],
@@ -777,7 +777,7 @@
             "ordinal": 176,
             "content_digest": "338a953549be7351e97622f78cbe2025d0d110bfdca44e8d5947b37b970e9e2d"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
             "kind": "absent"
           },
@@ -837,7 +837,7 @@
             "ordinal": 176,
             "content_digest": "338a953549be7351e97622f78cbe2025d0d110bfdca44e8d5947b37b970e9e2d"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
             "kind": "absent"
           },
@@ -896,8 +896,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unassigned",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "example_name",
               "reference": ""
             }
           ],
@@ -908,7 +908,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "instance_write",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -924,8 +924,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 24,
+              "line_end": 24
             }
           ]
         }

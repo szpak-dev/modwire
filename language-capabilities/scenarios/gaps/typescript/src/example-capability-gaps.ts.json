@@ -355,8 +355,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "'example_value'",
               "reference": ""
             }
           ],
@@ -364,7 +364,9 @@
           "visibility_convention": {
             "kind": "absent"
           },
-          "modifiers": [],
+          "modifiers": [
+            "readonly"
+          ],
           "origins": [
             {
               "kind": "field",
@@ -383,8 +385,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 23,
+              "line_end": 23
             }
           ]
         }
@@ -685,7 +687,48 @@
         "kind": "absent"
       },
       "modifiers": [],
-      "type_parameters": [],
+      "type_parameters": [
+        {
+          "name": "T",
+          "kind": "type",
+          "bound_kind": "upper",
+          "bounds": [
+            {
+              "root": {
+                "form": {
+                  "kind": "unsupported"
+                },
+                "children": []
+              },
+              "limitations": [
+                {
+                  "node_path": [],
+                  "reason": "unsupported_syntax",
+                  "location": {
+                    "kind": "source",
+                    "start_line": 1,
+                    "end_line": 1
+                  },
+                  "syntax": {
+                    "kind": "observed",
+                    "expression": "new (...exampleArguments: never[]) => object"
+                  }
+                }
+              ]
+            }
+          ],
+          "default": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "variance": "undeclared"
+        }
+      ],
       "role": "body",
       "overload": {
         "membership_kind": "standalone"

@@ -89,22 +89,26 @@
           "type": {
             "root": {
               "form": {
-                "kind": "unsupported"
+                "kind": "union"
               },
-              "children": []
-            },
-            "limitations": [
-              {
-                "node_path": [],
-                "location": {
-                  "kind": "whole_slot"
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "str"
+                  },
+                  "children": []
                 },
-                "reason": "unavailable_syntax",
-                "syntax": {
-                  "kind": "unavailable"
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "None"
+                  },
+                  "children": []
                 }
-              }
-            ]
+              ]
+            },
+            "limitations": []
           },
           "kind": "positional_or_named",
           "binding": {
@@ -175,7 +179,8 @@
       "kind": "function",
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],

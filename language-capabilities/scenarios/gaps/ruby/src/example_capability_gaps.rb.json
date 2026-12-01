@@ -383,7 +383,7 @@
       "methods": [
         {
           "name": "initialize",
-          "visibility": "public",
+          "visibility": "private",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -552,7 +552,7 @@
                 },
                 "limitations": []
               },
-              "kind": "named_only",
+              "kind": "block",
               "binding": {
                 "kind": "named",
                 "name": "example_block"
@@ -560,7 +560,7 @@
               "default": {
                 "kind": "absent"
               },
-              "is_optional": false,
+              "is_optional": true,
               "is_by_reference": false
             }
           ],
@@ -804,10 +804,9 @@
                 },
                 "limitations": []
               },
-              "kind": "variadic_positional",
+              "kind": "forwarding",
               "binding": {
-                "kind": "named",
-                "name": "..."
+                "kind": "anonymous"
               },
               "default": {
                 "kind": "absent"
@@ -989,7 +988,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "attribute_declaration",
               "placement": {
                 "lexical_scope": {
                   "kind": "declaration",
@@ -1005,8 +1004,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 27,
+              "line_end": 27
             }
           ]
         },
@@ -1055,8 +1054,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unassigned",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "example_value",
               "reference": ""
             }
           ],
@@ -1067,7 +1066,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "instance_write",
               "placement": {
                 "lexical_scope": {
                   "kind": "declaration",
@@ -1083,8 +1082,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 31,
+              "line_end": 31
             }
           ]
         }

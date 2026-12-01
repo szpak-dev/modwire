@@ -122,7 +122,7 @@
             },
             "limitations": []
           },
-          "kind": "named_only",
+          "kind": "block",
           "binding": {
             "kind": "named",
             "name": "example_block"
@@ -130,7 +130,7 @@
           "default": {
             "kind": "absent"
           },
-          "is_optional": false,
+          "is_optional": true,
           "is_by_reference": false
         }
       ],

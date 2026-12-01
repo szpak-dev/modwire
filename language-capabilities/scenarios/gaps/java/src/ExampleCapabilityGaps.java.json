@@ -165,7 +165,7 @@
           "modifiers": [],
           "parameters": [],
           "type_parameters": [],
-          "role": "body",
+          "role": "declaration",
           "overload": {
             "membership_kind": "standalone"
           }
@@ -229,7 +229,7 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
+              "kind": "unassigned",
               "expression": "",
               "reference": ""
             }
@@ -241,7 +241,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "accessor",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -468,8 +468,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "\"example_value\"",
               "reference": ""
             }
           ],
@@ -477,7 +477,9 @@
           "visibility_convention": {
             "kind": "absent"
           },
-          "modifiers": [],
+          "modifiers": [
+            "final"
+          ],
           "origins": [
             {
               "kind": "field",
@@ -577,7 +579,9 @@
       "visibility_convention": {
         "kind": "absent"
       },
-      "modifiers": [],
+      "modifiers": [
+        "final"
+      ],
       "type_parameters": [],
       "payload": {
         "kind": "ordinary"

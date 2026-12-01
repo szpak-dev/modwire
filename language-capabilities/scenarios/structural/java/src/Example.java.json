@@ -425,29 +425,24 @@
                 "children": [
                   {
                     "form": {
-                      "kind": "unsupported"
+                      "kind": "wildcard",
+                      "bound_kind": "upper"
                     },
-                    "children": []
+                    "children": [
+                      {
+                        "form": {
+                          "kind": "named",
+                          "name": "Number"
+                        },
+                        "children": []
+                      }
+                    ]
                   }
                 ]
               }
             ]
           },
-          "limitations": [
-            {
-              "node_path": [
-                1,
-                0
-              ],
-              "location": {
-                "kind": "whole_slot"
-              },
-              "reason": "unavailable_syntax",
-              "syntax": {
-                "kind": "unavailable"
-              }
-            }
-          ]
+          "limitations": []
         },
         "kind": "positional_only",
         "binding": {
@@ -464,22 +459,19 @@
         "type": {
           "root": {
             "form": {
-              "kind": "unsupported"
+              "kind": "array"
             },
-            "children": []
-          },
-          "limitations": [
-            {
-              "node_path": [],
-              "location": {
-                "kind": "whole_slot"
-              },
-              "reason": "unavailable_syntax",
-              "syntax": {
-                "kind": "unavailable"
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "String"
+                },
+                "children": []
               }
-            }
-          ]
+            ]
+          },
+          "limitations": []
         },
         "kind": "positional_only",
         "binding": {
@@ -517,29 +509,24 @@
             "children": [
               {
                 "form": {
-                  "kind": "unsupported"
+                  "kind": "wildcard",
+                  "bound_kind": "upper"
                 },
-                "children": []
+                "children": [
+                  {
+                    "form": {
+                      "kind": "named",
+                      "name": "Number"
+                    },
+                    "children": []
+                  }
+                ]
               }
             ]
           }
         ]
       },
-      "limitations": [
-        {
-          "node_path": [
-            1,
-            0
-          ],
-          "location": {
-            "kind": "whole_slot"
-          },
-          "reason": "unavailable_syntax",
-          "syntax": {
-            "kind": "unavailable"
-          }
-        }
-      ]
+      "limitations": []
     }
   },
   "gaps": {

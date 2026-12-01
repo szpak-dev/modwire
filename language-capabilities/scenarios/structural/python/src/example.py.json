@@ -384,29 +384,30 @@
                 "children": [
                   {
                     "form": {
-                      "kind": "unsupported"
+                      "kind": "union"
                     },
-                    "children": []
+                    "children": [
+                      {
+                        "form": {
+                          "kind": "named",
+                          "name": "int"
+                        },
+                        "children": []
+                      },
+                      {
+                        "form": {
+                          "kind": "named",
+                          "name": "None"
+                        },
+                        "children": []
+                      }
+                    ]
                   }
                 ]
               }
             ]
           },
-          "limitations": [
-            {
-              "node_path": [
-                1,
-                0
-              ],
-              "location": {
-                "kind": "whole_slot"
-              },
-              "reason": "unavailable_syntax",
-              "syntax": {
-                "kind": "unavailable"
-              }
-            }
-          ]
+          "limitations": []
         },
         "kind": "positional_or_named",
         "binding": {
@@ -445,8 +446,7 @@
         "type": {
           "root": {
             "form": {
-              "kind": "named",
-              "name": "tuple"
+              "kind": "tuple"
             },
             "children": [
               {
@@ -482,13 +482,27 @@
         "type": {
           "root": {
             "form": {
-              "kind": "named",
-              "name": "Callable"
+              "kind": "callable",
+              "parameter_mode": "ordered",
+              "parameter_metadata": [
+                {
+                  "kind": "positional_only",
+                  "binding": {
+                    "kind": "anonymous"
+                  },
+                  "default": {
+                    "kind": "absent"
+                  },
+                  "is_optional": false,
+                  "is_by_reference": false
+                }
+              ]
             },
             "children": [
               {
                 "form": {
-                  "kind": "unsupported"
+                  "kind": "named",
+                  "name": "str"
                 },
                 "children": []
               },
@@ -501,20 +515,7 @@
               }
             ]
           },
-          "limitations": [
-            {
-              "node_path": [
-                0
-              ],
-              "location": {
-                "kind": "whole_slot"
-              },
-              "reason": "unavailable_syntax",
-              "syntax": {
-                "kind": "unavailable"
-              }
-            }
-          ]
+          "limitations": []
         },
         "kind": "positional_or_named",
         "binding": {

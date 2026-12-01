@@ -371,7 +371,7 @@
       "methods": [
         {
           "name": "initialize",
-          "visibility": "public",
+          "visibility": "private",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -622,7 +622,7 @@
                 },
                 "limitations": []
               },
-              "kind": "named_only",
+              "kind": "block",
               "binding": {
                 "kind": "named",
                 "name": "example_block"
@@ -630,7 +630,7 @@
               "default": {
                 "kind": "absent"
               },
-              "is_optional": false,
+              "is_optional": true,
               "is_by_reference": false
             }
           ],
@@ -851,7 +851,7 @@
             "ordinal": 198,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
             "kind": "absent"
           },
@@ -911,7 +911,7 @@
             "ordinal": 198,
             "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
           },
-          "visibility_origin": "language_default",
+          "visibility_origin": "explicit",
           "visibility_convention": {
             "kind": "absent"
           },
@@ -970,8 +970,8 @@
           },
           "assigned_values": [
             {
-              "kind": "unassigned",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "example_name",
               "reference": ""
             }
           ],
@@ -982,7 +982,7 @@
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "instance_write",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -998,8 +998,8 @@
                   "kind": "none"
                 }
               },
-              "line_start": 1,
-              "line_end": 1
+              "line_start": 25,
+              "line_end": 25
             }
           ]
         }

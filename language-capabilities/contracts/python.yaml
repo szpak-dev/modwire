@@ -45,7 +45,7 @@ capabilities:
   calls:
     status: supported
   parameters:
-    status: supported
+    status: partial
   type_references:
     status: partial
   annotations:
@@ -290,8 +290,8 @@ scenarios:
       position: 0
   - kind: capability
     capability: type_references
-    evidence: boundary
-    state: unsupported
+    evidence: supported
+    state: present
     observation: {kind: type_slot, owner: example_types, role: parameter, position: 1}
   - kind: capability
     capability: type_references
@@ -309,12 +309,21 @@ scenarios:
     observation:
       kind: parameter_list
       owner: example_parameters
+- name: zero-parameter-boundary
+  fixture: extensions
+  source: src/example_shapes.py
+  claims:
+  - kind: capability
+    capability: parameters
+    evidence: boundary
+    state: absent
+    observation: {kind: parameter, owner: example_factory, position: 0}
 manifests:
   root: tests/fixtures/implementation_manifest/python
   scenarios:
   - name: canonical
     source: canonical/src/example.py
-    facts_digest: dd487dd4d0be1d5bb2abaefa73b7f2049f47047d2b2f37e0de9646f81d88afab
+    facts_digest: 3bfcf8d5788c7fbdf7e7244e0fe36087d619bf063a21799577dcbed6e29c82c5
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -335,7 +344,7 @@ manifests:
       observation: {kind: dependency, source: src/example.py, target: abc, resolution: external}
   - name: calls
     source: calls/src/example.py
-    facts_digest: d9723be546df4daf6d46a2b5297cac0badb74bff34617da7fb34f97e869b2355
+    facts_digest: 617420ca54e6551ac6f33b16c9913e7b89bf1f302568c36916aca96470a45e86
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -343,7 +352,7 @@ manifests:
       observation: {kind: call, owner: example_source, target: example_target, resolution: resolved}
   - name: no_calls
     source: no_calls/src/example.py
-    facts_digest: baaccc9596aa92ced1961c7a78c061626746e014ca00964f6f0ef01574544ce4
+    facts_digest: ac7f51f8923a26c05e29bfe3849dab3c4abef90373a5aa209da579e5bc3cb9c6
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -351,7 +360,7 @@ manifests:
       observation: {kind: call, owner: example_source, target: example_target, resolution: resolved}
   - name: negative_members
     source: negative_members/src/example.py
-    facts_digest: d349aa936a7774b92d8771f402abfdcc86ea68d93d7f662f8fd4468275566636
+    facts_digest: 8683bd6c18181590513e22605dabbdb064981b3b25213bb393c8fe1cdc7daac3
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -359,7 +368,7 @@ manifests:
       observation: {kind: symbol, qualified_name: src/example.ExampleContract, symbol_kind: abstract_class}
   - name: dependencies
     source: dependencies/src/example.py
-    facts_digest: af6fa28ce97e73180952f673094afdc41cd8aa23f8cc713c3aacdea47a4a6bc2
+    facts_digest: bd8e16cb575f9c17f2095752960021335e0772a1cb201f00829d5c4c29b04187
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -367,13 +376,13 @@ manifests:
       observation: {kind: dependency, source: src/example.py, target: json, resolution: external}
   - name: source_edit_before
     source: source_edit_before/src/nested/example.py
-    facts_digest: 604776fefbacc63e85c91133c8786f3e021ad7fdd1d70ea305c67d6c0e21f71a
+    facts_digest: d1630a2a92ff2a5223a7d5f9e7f0ae1fce39b203bfbe9e407f799ab85fc7ade3
     claims:
     - state: present
       observation: {kind: source, relative_path: src/nested/example.py}
   - name: source_edit_after
     source: source_edit_after/src/example.py
-    facts_digest: b54746739abbbbfe67e2ca4bb5f99fe75acf71c3aeb70e9dfedf2872efdb2dca
+    facts_digest: bfe4351b4928f544010c62cbf6d1d17835b1757d4f7de41ed9285159fc36c331
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}

@@ -414,7 +414,8 @@
           },
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -478,7 +479,8 @@
           ],
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -556,7 +558,8 @@
           ],
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -640,7 +643,8 @@
           ],
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -663,6 +667,26 @@
               },
               "line_start": 16,
               "line_end": 16
+            },
+            {
+              "kind": "instance_write",
+              "placement": {
+                "lexical_scope": {
+                  "kind": "declaration",
+                  "declaration_id": {
+                    "source_id": "python/src/example_shapes.py",
+                    "family": "method",
+                    "qualified_name": "ExampleAssignedValues.__init__",
+                    "ordinal": 85899345925,
+                    "content_digest": "64c028e674e9002ad70fb1a6e35bcf9e33174ede355433c55db3bf2aa1a46b02"
+                  }
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 21,
+              "line_end": 21
             }
           ]
         },
@@ -718,7 +742,8 @@
           ],
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -796,7 +821,8 @@
           ],
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -879,12 +905,13 @@
           ],
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
             {
-              "kind": "field",
+              "kind": "instance_write",
               "placement": {
                 "lexical_scope": {
                   "declaration_id": {
@@ -902,13 +929,34 @@
               },
               "line_start": 23,
               "line_end": 23
+            },
+            {
+              "kind": "instance_write",
+              "placement": {
+                "lexical_scope": {
+                  "kind": "declaration",
+                  "declaration_id": {
+                    "source_id": "python/src/example_shapes.py",
+                    "family": "method",
+                    "qualified_name": "ExampleAssignedValues.__init__",
+                    "ordinal": 85899345925,
+                    "content_digest": "64c028e674e9002ad70fb1a6e35bcf9e33174ede355433c55db3bf2aa1a46b02"
+                  }
+                },
+                "namespace": {
+                  "kind": "none"
+                }
+              },
+              "line_start": 24,
+              "line_end": 24
             }
           ]
         }
       ],
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -1007,7 +1055,8 @@
           },
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "parameters": [],
@@ -1097,7 +1146,8 @@
           },
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -1161,7 +1211,8 @@
           ],
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -1190,7 +1241,8 @@
       ],
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -1316,7 +1368,8 @@
           },
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -1400,7 +1453,8 @@
           },
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -1484,7 +1538,8 @@
           },
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "type_parameters": [],
@@ -1515,22 +1570,26 @@
           "type": {
             "root": {
               "form": {
-                "kind": "unsupported"
+                "kind": "union"
               },
-              "children": []
-            },
-            "limitations": [
-              {
-                "node_path": [],
-                "location": {
-                  "kind": "whole_slot"
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "str"
+                  },
+                  "children": []
                 },
-                "reason": "unavailable_syntax",
-                "syntax": {
-                  "kind": "unavailable"
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "None"
+                  },
+                  "children": []
                 }
-              }
-            ]
+              ]
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -1558,7 +1617,8 @@
           ],
           "visibility_origin": "language_default",
           "visibility_convention": {
-            "kind": "absent"
+            "kind": "naming",
+            "value": "public"
           },
           "modifiers": [],
           "origins": [
@@ -1587,7 +1647,8 @@
       ],
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -1634,7 +1695,8 @@
       "kind": "function",
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "parameters": [],
@@ -1728,7 +1790,8 @@
       "kind": "function",
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -1798,7 +1861,8 @@
       "kind": "function",
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -1875,7 +1939,8 @@
       "kind": "function",
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": [],
       "type_parameters": [],
@@ -1910,7 +1975,8 @@
       },
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": []
     },
@@ -1938,7 +2004,8 @@
       },
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": []
     },
@@ -1966,7 +2033,8 @@
       },
       "visibility_origin": "language_default",
       "visibility_convention": {
-        "kind": "absent"
+        "kind": "naming",
+        "value": "public"
       },
       "modifiers": []
     }

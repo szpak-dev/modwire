@@ -141,7 +141,9 @@
       "visibility_convention": {
         "kind": "absent"
       },
-      "modifiers": [],
+      "modifiers": [
+        "final"
+      ],
       "type_parameters": [],
       "payload": {
         "kind": "ordinary"

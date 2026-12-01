@@ -89,22 +89,26 @@
           "type": {
             "root": {
               "form": {
-                "kind": "unsupported"
+                "kind": "union"
               },
-              "children": []
-            },
-            "limitations": [
-              {
-                "node_path": [],
-                "location": {
-                  "kind": "whole_slot"
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
                 },
-                "reason": "unavailable_syntax",
-                "syntax": {
-                  "kind": "unavailable"
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "undefined"
+                  },
+                  "children": []
                 }
-              }
-            ]
+              ]
+            },
+            "limitations": []
           },
           "kind": "positional_only",
           "binding": {

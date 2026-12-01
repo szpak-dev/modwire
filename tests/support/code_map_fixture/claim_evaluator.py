@@ -308,7 +308,10 @@ class FixtureClaimEvaluator:
             )
             present = (
                 bool(expected_slots)
-                and all(slot.root.form.kind is SourceTypeKind.NAMED for slot in expected_slots)
+                and all(
+                    slot.root.form.kind not in (SourceTypeKind.ABSENT, SourceTypeKind.UNSUPPORTED)
+                    for slot in expected_slots
+                )
                 and self.type_slots(source, observation.owner.value, observation.role, observation.position.root)
                 == expected_slots
             )
@@ -322,7 +325,17 @@ class FixtureClaimEvaluator:
                 return self.result(
                     any(slot.root.form.kind is SourceTypeKind.ABSENT for slot in slots), ClaimState.PRESENT
                 )
-            present = any(slot.root.form.kind is SourceTypeKind.NAMED for slot in slots)
+            expected_slots = self.type_slots(
+                expected_source, observation.owner.value, observation.role, observation.position.root
+            )
+            present = (
+                bool(expected_slots)
+                and all(
+                    slot.root.form.kind not in (SourceTypeKind.ABSENT, SourceTypeKind.UNSUPPORTED)
+                    for slot in expected_slots
+                )
+                and slots == expected_slots
+            )
         elif observation.kind is ObservationKind.ANNOTATION:
             present = any(
                 owner == observation.owner.value and annotation == observation.expression.value
@@ -447,6 +460,14 @@ class FixtureClaimEvaluator:
                 for declaration in source.declarations
                 for attribute_position, attribute in enumerate(declaration.properties)
                 if declaration.declaration_id.qualified_name == owner and attribute_position == position
+            )
+        if role is TypeSlotRole.RELATION:
+            return tuple(
+                relation.target_type
+                for index, relation in enumerate(
+                    item for item in source.declaration_relations if item.source_declaration_id.qualified_name == owner
+                )
+                if index == position
             )
         assert_never(role)
 

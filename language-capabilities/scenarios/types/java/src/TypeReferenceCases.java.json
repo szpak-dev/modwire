@@ -194,22 +194,19 @@
               "type": {
                 "root": {
                   "form": {
-                    "kind": "unsupported"
+                    "kind": "array"
                   },
-                  "children": []
-                },
-                "limitations": [
-                  {
-                    "node_path": [],
-                    "location": {
-                      "kind": "whole_slot"
-                    },
-                    "reason": "unavailable_syntax",
-                    "syntax": {
-                      "kind": "unavailable"
+                  "children": [
+                    {
+                      "form": {
+                        "kind": "named",
+                        "name": "String"
+                      },
+                      "children": []
                     }
-                  }
-                ]
+                  ]
+                },
+                "limitations": []
               },
               "kind": "positional_only",
               "binding": {

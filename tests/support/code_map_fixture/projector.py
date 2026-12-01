@@ -22,6 +22,7 @@ from modwire.application import (
     SourcePlacement,
     SourceTypeObservation,
     SourceVisibilityConventionKind,
+    SourceVisibilityOrigin,
 )
 
 from ..code_map import CodeMapFactory
@@ -102,6 +103,8 @@ class FixtureCodeMapProjector:
                                     "decorators": (),
                                     "docstring": "",
                                     "declaration_annotations": (),
+                                    "modifiers": (),
+                                    "visibility_origin": SourceVisibilityOrigin.LANGUAGE_DEFAULT,
                                     "visibility_convention": SourceNoVisibilityConvention(
                                         kind=SourceVisibilityConventionKind.ABSENT
                                     ),
@@ -121,6 +124,8 @@ class FixtureCodeMapProjector:
                             "placement": file_placement,
                             "inventory": member_inventory,
                             "declaration_annotations": (),
+                            "modifiers": (),
+                            "visibility_origin": SourceVisibilityOrigin.LANGUAGE_DEFAULT,
                             "visibility_convention": SourceNoVisibilityConvention(
                                 kind=SourceVisibilityConventionKind.ABSENT
                             ),

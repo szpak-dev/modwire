@@ -67,19 +67,25 @@
               {
                 "node_path": [],
                 "location": {
-                  "kind": "whole_slot"
+                  "kind": "source",
+                  "start_line": 1,
+                  "end_line": 1
                 },
-                "reason": "unavailable_syntax",
+                "reason": "unsupported_syntax",
                 "syntax": {
-                  "kind": "unavailable"
+                  "kind": "observed",
+                  "expression": "{ exampleLabel: string }"
                 }
               }
             ]
           },
           "kind": "positional_only",
           "binding": {
-            "kind": "named",
-            "name": "{ exampleLabel }"
+            "kind": "pattern",
+            "syntax": "{ exampleLabel }",
+            "bound_names": [
+              "exampleLabel"
+            ]
           },
           "default": {
             "kind": "absent"

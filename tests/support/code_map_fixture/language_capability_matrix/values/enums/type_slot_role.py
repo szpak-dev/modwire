@@ -5,3 +5,4 @@ class TypeSlotRole(StrEnum):
     RETURN = "return"
     PARAMETER = "parameter"
     ATTRIBUTE = "attribute"
+    RELATION = "relation"
