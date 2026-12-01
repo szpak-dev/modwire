@@ -6,7 +6,6 @@
     {
       "name": "ExampleCalls",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 10,
       "declaration_annotations": [],
       "declaration_id": {
@@ -47,7 +46,6 @@
         {
           "name": "example_target",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -79,15 +77,35 @@
           "line_end": 4,
           "parameters": [
             {
-              "name": "example_value",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_value"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional"
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example.rb",
@@ -95,12 +113,21 @@
             "qualified_name": "ExampleCalls",
             "ordinal": 1,
             "content_digest": "9935a9d6fd023021ecc256cc4ef3b7cc1746a01d2a7f281849c3029b8abc7e9e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "example_source",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -132,15 +159,35 @@
           "line_end": 9,
           "parameters": [
             {
-              "name": "example_value",
               "type": {
+                "root": {
+                  "form": {
+                    "kind": "absent"
+                  },
+                  "children": []
+                },
+                "limitations": []
+              },
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "example_value"
+              },
+              "default": {
                 "kind": "absent"
               },
-              "kind": "positional"
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "ruby/src/example.rb",
@@ -148,9 +195,28 @@
             "qualified_name": "ExampleCalls",
             "ordinal": 1,
             "content_digest": "9935a9d6fd023021ecc256cc4ef3b7cc1746a01d2a7f281849c3029b8abc7e9e"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -233,9 +299,19 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 11,
   "code_line_count": 9,
-  "public_symbol_count": 1
+  "public_symbol_count": 1,
+  "callable_aliases": [],
+  "member_relations": []
 }

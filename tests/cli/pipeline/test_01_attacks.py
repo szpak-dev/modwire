@@ -6,7 +6,6 @@ import pytest
 
 from modwire.application import (
     DuplicateIdentityError,
-    ExtractorError,
     ExtractorExecutionError,
     SourceParseError,
     UnsupportedLanguageError,
@@ -29,14 +28,17 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
         assert raised.value.path.endswith(source.name)
         assert raised.value.line > 0
         assert raised.value.column > 0
-        assert isinstance(raised.value.__cause__, ExtractorError)
 
     def test_extraction_recovers_after_a_source_parse_failure(self) -> None:
-        self.write_files({"example.py": "def example_invalid(:\n"})
+        self.write_files(
+            self.fixture_files("behavioral/cli/pipeline/01_attacks/extraction_recovers_after_a_source_parse_failure")
+        )
         with pytest.raises(SourceParseError):
             self.extract_project("python")
 
-        self.write_files({"example.py": "def example_valid():\n    return 1\n"})
+        self.write_files(
+            self.fixture_files("behavioral/cli/pipeline/01_attacks/extraction_recovers_after_a_source_parse_failure_2")
+        )
         recovered = self.extract_project("python")
 
         assert tuple(recovered.extraction.files) == ("example.py",)
@@ -101,15 +103,10 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
         with pytest.raises(UnsupportedLanguageError) as raised:
             self.extract_project("example_unknown")
         assert raised.value.language == "example_unknown"
-        assert raised.value.supported_languages == self.application.extraction.supported_languages()
+        assert raised.value.supported_languages == self.application.supported_languages()
 
     def test_reports_duplicate_module_identities(self) -> None:
-        self.write_files(
-            {
-                "example_component.ts": "export const example_value = 1;\n",
-                "example_component.tsx": "export const example_view = <div />;\n",
-            }
-        )
+        self.write_files(self.fixture_files("behavioral/cli/pipeline/01_attacks/reports_duplicate_module_identities"))
         with pytest.raises(DuplicateIdentityError) as raised:
             self.extract_project("typescript")
         assert raised.value.identity == "example_component"

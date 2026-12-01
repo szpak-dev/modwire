@@ -8,7 +8,7 @@ from .....shared.code.models.inventories.file_inventory_coverage import FileInve
 from .....shared.code.models.inventories.inventory_coverage import InventoryCoverage
 from .....shared.code.models.inventories.inventory_limitation import InventoryLimitation
 from .....shared.code.models.inventories.inventory_status import InventoryStatus
-from .....shared.code.models.sources.identity import FileId
+from .....shared.code.models.sources.file_id import FileId
 from ...domain import SourceParser
 from ...models.extractor_invariant_error import ExtractorInvariantError
 from ...models.extractor_invariant_violation import ExtractorInvariantViolation
@@ -66,6 +66,8 @@ class PythonSyntaxParser(SourceParser):
             exports=self.coverage((*evidence.exports, *evidence.implicit_exports)),
             namespaces=InventoryCoverage(status=InventoryStatus.NOT_APPLICABLE, limitations=()),
             unresolved_methods=InventoryCoverage(status=InventoryStatus.NOT_APPLICABLE, limitations=()),
+            callable_aliases=InventoryCoverage(status=InventoryStatus.NOT_APPLICABLE, limitations=()),
+            member_relations=self.coverage(tuple(evidence.unowned_properties)),
         )
 
     def coverage(self, limitations: tuple[InventoryLimitation, ...]) -> InventoryCoverage:

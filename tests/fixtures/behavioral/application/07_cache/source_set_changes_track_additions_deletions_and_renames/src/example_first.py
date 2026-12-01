@@ -1,0 +1,2 @@
+class ExampleFirst:
+    pass

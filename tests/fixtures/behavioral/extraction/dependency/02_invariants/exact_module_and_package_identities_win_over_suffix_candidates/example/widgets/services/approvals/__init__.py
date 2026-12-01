@@ -1,0 +1,2 @@
+class ApprovalView:
+    pass

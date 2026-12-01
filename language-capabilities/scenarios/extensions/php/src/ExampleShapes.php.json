@@ -177,7 +177,6 @@
     {
       "name": "ExampleShapes.ExampleContract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -236,7 +235,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -279,17 +277,37 @@
           "line_end": 11,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/ExampleShapes.php",
@@ -297,14 +315,34 @@
             "qualified_name": "ExampleShapes.ExampleContract",
             "ordinal": 142,
             "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
+          },
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "declaration",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleShapes.ExampleAbstract",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 9,
       "declaration_annotations": [],
       "declaration_id": {
@@ -363,7 +401,6 @@
         {
           "name": "exampleConcrete",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -405,8 +442,14 @@
           "line_start": 18,
           "line_end": 21,
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/ExampleShapes.php",
@@ -414,6 +457,18 @@
             "qualified_name": "ExampleShapes.ExampleAbstract",
             "ordinal": 240,
             "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
+          },
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -421,7 +476,6 @@
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -464,17 +518,37 @@
           "line_end": 16,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/ExampleShapes.php",
@@ -482,14 +556,34 @@
             "qualified_name": "ExampleShapes.ExampleAbstract",
             "ordinal": 240,
             "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
+          },
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "declaration",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleShapes.ExampleImplementation",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 15,
       "declaration_annotations": [
         "\\Attribute"
@@ -550,7 +644,6 @@
         {
           "name": "__construct",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -593,16 +686,44 @@
           "line_end": 27,
           "parameters": [
             {
-              "name": "exampleOptional",
               "type": {
-                "kind": "unsupported"
+                "root": {
+                  "form": {
+                    "kind": "nullable"
+                  },
+                  "children": [
+                    {
+                      "form": {
+                        "kind": "named",
+                        "name": "string"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                "limitations": []
               },
-              "kind": "positional",
-              "has_default": true
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleOptional"
+              },
+              "default": {
+                "kind": "authored",
+                "expression": "null"
+              },
+              "is_optional": true,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/ExampleShapes.php",
@@ -610,12 +731,22 @@
             "qualified_name": "ExampleShapes.ExampleImplementation",
             "ordinal": 443,
             "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
+          },
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "exampleRequired",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -658,17 +789,37 @@
           "line_end": 32,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/ExampleShapes.php",
@@ -676,12 +827,22 @@
             "qualified_name": "ExampleShapes.ExampleImplementation",
             "ordinal": 443,
             "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
+          },
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "exampleTimestamp",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -724,17 +885,37 @@
           "line_end": 37,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "string",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_or_named",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/ExampleShapes.php",
@@ -742,6 +923,17 @@
             "qualified_name": "ExampleShapes.ExampleImplementation",
             "ordinal": 443,
             "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
+          },
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -764,7 +956,21 @@
           "name": "exampleOptional",
           "is_optional": true,
           "type": {
-            "kind": "unsupported"
+            "root": {
+              "form": {
+                "kind": "nullable"
+              },
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "string"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -796,20 +1002,70 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "literal",
+              "expression": "null",
               "reference": ""
+            }
+          ],
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "promoted_parameter",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "php/src/ExampleShapes.php",
+                    "family": "method",
+                    "qualified_name": "ExampleShapes.ExampleImplementation.__construct",
+                    "ordinal": 548,
+                    "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "namespace_reference": "ExampleShapes",
+                  "target": {
+                    "declaration_id": {
+                      "source_id": "php/src/ExampleShapes.php",
+                      "family": "namespace",
+                      "qualified_name": "ExampleShapes",
+                      "ordinal": 7,
+                      "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
+                    },
+                    "kind": "resolved"
+                  },
+                  "kind": "member"
+                }
+              },
+              "line_start": 27,
+              "line_end": 27
             }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [
+        "final"
+      ],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [
     {
       "name": "exampleFunction",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 4,
       "declaration_annotations": [],
       "declaration_id": {
@@ -851,28 +1107,73 @@
       "line_end": 43,
       "parameters": [
         {
-          "name": "exampleValue",
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional"
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "exampleValue"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         },
         {
-          "name": "exampleSuffix",
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional",
-          "has_default": true
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "exampleSuffix"
+          },
+          "default": {
+            "kind": "authored",
+            "expression": "'example_suffix'"
+          },
+          "is_optional": true,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "name": "string",
-        "kind": "reference"
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "string"
+          },
+          "children": []
+        },
+        "limitations": []
       },
-      "kind": "function"
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "values": [
@@ -886,7 +1187,6 @@
       },
       "name": "EXAMPLE_CONSTANT",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 1,
       "declaration_kind": "constant",
       "value_kind": "value_literal",
@@ -916,7 +1216,13 @@
           },
           "kind": "member"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": []
     },
     {
       "declaration_id": {
@@ -928,7 +1234,6 @@
       },
       "name": "exampleVariable",
       "visibility": "private",
-      "visibility_intent": "private",
       "line_count": 1,
       "declaration_kind": "assignment",
       "value_kind": "value_literal",
@@ -958,7 +1263,13 @@
           },
           "kind": "member"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": []
     }
   ],
   "calls": [
@@ -1053,6 +1364,16 @@
           "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleAbstract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1074,6 +1395,16 @@
           "content_digest": "7f01e7b738a35123f113c56051013dfa2f9f002220a7c4660d1be300e729990a"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleContract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -1110,9 +1441,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 44,
   "code_line_count": 33,
-  "public_symbol_count": 5
+  "public_symbol_count": 5,
+  "callable_aliases": [],
+  "member_relations": []
 }

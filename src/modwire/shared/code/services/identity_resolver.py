@@ -5,7 +5,8 @@ from wireup import injectable
 from ..contracts.identity_resolver import IdentityResolver
 from ..models.failures.code_validation_error import CodeValidationError
 from ..models.failures.code_violation import CodeViolation
-from ..models.sources.identity import FileId, ImportIdentity
+from ..models.sources.file_id import FileId
+from ..models.sources.import_identity import ImportIdentity
 
 
 @injectable(as_type=IdentityResolver)

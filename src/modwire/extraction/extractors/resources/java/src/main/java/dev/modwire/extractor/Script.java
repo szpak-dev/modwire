@@ -10,6 +10,7 @@ import com.github.javaparser.JavaParserAdapter;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.Node;
+import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.body.AnnotationDeclaration;
 import com.github.javaparser.ast.body.AnnotationMemberDeclaration;
 import com.github.javaparser.ast.body.BodyDeclaration;
@@ -26,10 +27,17 @@ import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.FieldAccessExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
+import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithModifiers;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
+import com.github.javaparser.ast.type.Type;
+import com.github.javaparser.ast.type.TypeParameter;
+import com.github.javaparser.ast.nodeTypes.NodeWithTypeParameters;
+import com.github.javaparser.ast.Modifier;
+import com.github.javaparser.ast.expr.Expression;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -38,7 +46,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.stream.JsonWriter;
+import java.io.BufferedOutputStream;
 import java.io.BufferedWriter;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 
 import java.io.IOException;
@@ -93,10 +103,10 @@ public final class Script {
         if (!input.isJsonObject()) {
             throw new IllegalArgumentException("Expected a JSON object mapping source ids to Java file paths.");
         }
-        BufferedWriter output = new BufferedWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8), 65536);
+        BufferedOutputStream output = new BufferedOutputStream(System.out, 65536);
         int workers = 2;
         ExecutorService executor = Executors.newFixedThreadPool(workers);
-        ArrayDeque<Future<String>> pending = new ArrayDeque<>();
+        ArrayDeque<Future<NativeRecordBuffer>> pending = new ArrayDeque<>();
         ThreadLocal<JavaSourceExtractor> extractors = ThreadLocal.withInitial(JavaSourceExtractor::new);
         Iterator<Map.Entry<String, JsonElement>> sources = input.getAsJsonObject().entrySet().iterator();
         try {
@@ -104,8 +114,8 @@ public final class Script {
                 pending.addLast(submit(executor, extractors, sources.next()));
             }
             while (!pending.isEmpty()) {
-                String result = complete(pending.removeFirst());
-                output.write(result);
+                NativeRecordBuffer result = complete(pending.removeFirst());
+                result.writeTo(output);
                 output.write('\n');
                 output.flush();
                 if (sources.hasNext()) {
@@ -113,12 +123,12 @@ public final class Script {
                 }
             }
         } finally {
-            for (Future<String> result : pending) result.cancel(true);
+            for (Future<NativeRecordBuffer> result : pending) result.cancel(true);
             executor.shutdownNow();
         }
     }
 
-    private Future<String> submit(
+    private Future<NativeRecordBuffer> submit(
         ExecutorService executor, ThreadLocal<JavaSourceExtractor> extractors, Map.Entry<String, JsonElement> entry
     ) {
         if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isString()) {
@@ -127,13 +137,16 @@ public final class Script {
         return executor.submit(() -> {
             JavaSourceExtractor extractor = extractors.get();
             JsonObject facts = extractor.extract(Path.of(entry.getValue().getAsString()), entry.getKey());
-            java.io.StringWriter output = new java.io.StringWriter();
-            extractor.writeRecord(new JsonWriter(output), facts);
-            return output.toString();
+            NativeRecordBuffer buffer = new NativeRecordBuffer();
+            try (JsonWriter output = new JsonWriter(new BufferedWriter(
+                    new OutputStreamWriter(buffer, StandardCharsets.UTF_8), 8192))) {
+                extractor.writeRecord(output, facts);
+            }
+            return buffer;
         });
     }
 
-    private String complete(Future<String> pending) throws IOException {
+    private NativeRecordBuffer complete(Future<NativeRecordBuffer> pending) throws IOException {
         try {
             return pending.get();
         } catch (InterruptedException error) {
@@ -149,9 +162,55 @@ public final class Script {
     }
 }
 
+final class NativeRecordBuffer extends OutputStream {
+    private final List<byte[]> chunks = new ArrayList<>();
+    private byte[] current = new byte[8192];
+    private int position = 0;
+
+    NativeRecordBuffer() {
+        chunks.add(current);
+    }
+
+    private void advance() {
+        if (position == current.length) {
+            current = new byte[8192];
+            chunks.add(current);
+            position = 0;
+        }
+    }
+
+    @Override
+    public void write(int value) {
+        advance();
+        current[position++] = (byte) value;
+    }
+
+    @Override
+    public void write(byte[] bytes, int offset, int length) {
+        while (length > 0) {
+            advance();
+            int size = Math.min(length, current.length - position);
+            System.arraycopy(bytes, offset, current, position, size);
+            position += size;
+            offset += size;
+            length -= size;
+        }
+    }
+
+    void writeTo(OutputStream output) throws IOException {
+        for (int index = 0; index < chunks.size(); index++) {
+            byte[] chunk = chunks.get(index);
+            output.write(chunk, 0, index == chunks.size() - 1 ? position : chunk.length);
+        }
+    }
+}
+
+record NativeStateKey(String discriminator, String value) {}
+
 final class NativeValueTable {
     final String name;
     final List<JsonElement> values = new ArrayList<>();
+    private final Map<NativeStateKey, JsonObject> states = new HashMap<>();
 
     NativeValueTable(String name) {
         this.name = name;
@@ -161,27 +220,78 @@ final class NativeValueTable {
         values.add(value);
         return value;
     }
+
+    JsonObject state(String discriminator, String value) {
+        return states.computeIfAbsent(new NativeStateKey(discriminator, value), key -> {
+            JsonObject state = new JsonObject();
+            state.addProperty(key.discriminator(), key.value());
+            return add(state);
+        });
+    }
 }
 
 final class NativeSourceRecord {
     final NativeValueTable texts = new NativeValueTable("texts");
     final NativeValueTable identities = new NativeValueTable("identities");
     final NativeValueTable targets = new NativeValueTable("targets");
+    final NativeValueTable parameterMetadata = new NativeValueTable("parameter_metadata");
+    final NativeValueTable typeNodes = new NativeValueTable("type_nodes");
     final NativeValueTable types = new NativeValueTable("types");
     final NativeValueTable coverages = new NativeValueTable("coverages");
     final NativeValueTable memberInventories = new NativeValueTable("member_inventories");
     final NativeValueTable namespaces = new NativeValueTable("namespaces");
     final NativeValueTable placements = new NativeValueTable("placements");
     final NativeValueTable assignments = new NativeValueTable("assignments");
+    final NativeValueTable visibilityConventions = new NativeValueTable("visibility_conventions");
+    final NativeValueTable callableMemberships = new NativeValueTable("callable_memberships");
+    final NativeValueTable parameterDefaults = new NativeValueTable("parameter_defaults");
+    final NativeValueTable declarationPayloads = new NativeValueTable("declaration_payloads");
     final NativeValueTable parameters = new NativeValueTable("parameters");
     private final Map<JsonElement, Integer> references = new IdentityHashMap<>();
+    private final Map<String, JsonObject> namedNodes = new HashMap<>();
+    private final Map<String, JsonObject> stateNodes = new HashMap<>();
+    private final Map<JsonObject, JsonObject> plainTypes = new IdentityHashMap<>();
+
+    JsonObject namedNode(String name) {
+        return namedNodes.computeIfAbsent(name, key -> {
+            JsonObject form = new JsonObject();
+            form.addProperty("kind", "named");
+            form.addProperty("name", key);
+            return leafNode(form);
+        });
+    }
+
+    JsonObject stateNode(String kind) {
+        return stateNodes.computeIfAbsent(kind, key -> {
+            JsonObject form = new JsonObject();
+            form.addProperty("kind", key);
+            return leafNode(form);
+        });
+    }
+
+    private JsonObject leafNode(JsonObject form) {
+        JsonObject node = new JsonObject();
+        node.add("form", form);
+        node.add("children", new JsonArray());
+        return typeNodes.add(node);
+    }
+
+    JsonObject plainType(JsonObject root) {
+        return plainTypes.computeIfAbsent(root, key -> {
+            JsonObject type = new JsonObject();
+            type.add("root", key);
+            type.add("limitations", new JsonArray());
+            return types.add(type);
+        });
+    }
 
     void write(JsonWriter output, String sourceId, JsonObject facts) throws IOException {
         output.setSerializeNulls(true);
         output.beginObject().name("source_id").value(sourceId);
         int offset = 0;
-        for (NativeValueTable table : List.of(texts, identities, targets, types, coverages,
-                memberInventories, namespaces, placements, assignments, parameters)) {
+        for (NativeValueTable table : List.of(texts, identities, targets, coverages, memberInventories, namespaces, placements,
+                assignments, visibilityConventions, callableMemberships, parameterDefaults,
+                parameterMetadata, typeNodes, types, declarationPayloads, parameters)) {
             Map<JsonElement, Integer> unique = new LinkedHashMap<>();
             int tableOffset = offset;
             for (JsonElement value : table.values) {
@@ -189,7 +299,9 @@ final class NativeSourceRecord {
                 references.put(value, index);
             }
             output.name(table.name).beginArray();
-            for (JsonElement value : unique.keySet()) writeValue(output, value, offset);
+            for (Map.Entry<JsonElement, Integer> entry : unique.entrySet()) {
+                writeValue(output, entry.getKey(), table == typeNodes ? entry.getValue() : offset);
+            }
             output.endArray();
             offset += unique.size();
         }
@@ -229,6 +341,9 @@ final class JavaSourceExtractor {
         new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_25).setDetectOriginalLineSeparator(false)
     ));
     private final List<CallableFact> callableFacts = new ArrayList<>();
+    private final Map<JsonObject, List<CallableFact>> callablesByIdentity = new IdentityHashMap<>();
+    private final Map<JsonObject, List<CallableFact>> constructorsByOwner = new IdentityHashMap<>();
+    private final Map<Expression, String> renderedReceivers = new IdentityHashMap<>();
     private NativeSourceRecord record = new NativeSourceRecord();
     private JsonElement sourceIdValue = JsonNull.INSTANCE;
     private JsonElement contentDigestValue = JsonNull.INSTANCE;
@@ -257,6 +372,9 @@ final class JavaSourceExtractor {
         namespaceMembership.addProperty("kind", "none");
         record.namespaces.add(namespaceMembership);
         callableFacts.clear();
+        callablesByIdentity.clear();
+        constructorsByOwner.clear();
+        renderedReceivers.clear();
 
         String content = Files.readString(path, StandardCharsets.UTF_8);
         sourceContent = content;
@@ -302,7 +420,7 @@ final class JavaSourceExtractor {
                 collectType(declaration, ownerName(node, unit), declarations, callables, relations);
             } else if (node instanceof ObjectCreationExpr creation && creation.getAnonymousClassBody().isPresent()) {
                 collectAnonymousType(creation, creation.getAnonymousClassBody().get(), ownerName(node, unit), declarations, callables);
-                relations.add(relation(identities.get(node), "extends", creation.getType().toString()));
+                relations.add(relation(identities.get(node), "extends", creation.getType()));
             } else if (node instanceof EnumConstantDeclaration constant && !constant.getClassBody().isEmpty()) {
                 collectAnonymousType(constant, constant.getClassBody(), ownerName(node, unit), declarations, callables);
             } else if (node instanceof LambdaExpr lambda) {
@@ -312,7 +430,7 @@ final class JavaSourceExtractor {
                 String name = bound ? ((VariableDeclarator) parent).getNameAsString() : "<anonymous>@" + ordinal(lambda);
                 String qualified = owner.isEmpty() ? name : owner + "." + name;
                 JsonObject fact = callable(lambda, lambda.getParameters(), name, new JsonObject(), owner, qualified,
-                    bound ? "callable_value" : "anonymous", "", "private", ordinal(lambda));
+                    bound ? "callable_value" : "anonymous", null, "private", ordinal(lambda));
                 if (bound) {
                     fact.addProperty("declaration_kind", "assignment"); fact.addProperty("value_kind", "value_callable");
                     fact.addProperty("scope", parent.getParentNode().filter(FieldDeclaration.class::isInstance).isPresent() ? "member" : "local");
@@ -326,6 +444,7 @@ final class JavaSourceExtractor {
                 limitInventory("callable_values", node, "Method references require a resolved external binding and do not declare a callable body.");
             }
         });
+        groupOverloads();
         for (Map.Entry<Node, JsonObject> entry : identities.entrySet()) {
             declarationBindings.computeIfAbsent(bindingScope(entry.getKey()), scope -> new HashMap<>())
                 .computeIfAbsent(lastPart(entry.getValue().get("qualified_name").getAsString()), name -> new ArrayList<>())
@@ -343,6 +462,8 @@ final class JavaSourceExtractor {
         JsonObject result = new JsonObject();
         result.add("inventory", inventory);
         result.add("unresolved_methods", new JsonArray());
+        result.add("callable_aliases", new JsonArray());
+        result.add("member_relations", new JsonArray());
         result.add("imports", imports(unit));
         result.add("exports", new JsonArray());
         result.add("namespaces", namespaces);
@@ -454,8 +575,9 @@ final class JavaSourceExtractor {
         fact.add("inventory", memberInventory());
         fact.addProperty("kind", kind.kind());
         fact.addProperty("name", qualifiedName);
-        fact.addProperty("visibility", visibility);
-        fact.addProperty("visibility_intent", visibility);
+        symbolMetadata(fact, declaration, visibility);
+        fact.add("type_parameters", typeParameters(declaration));
+        fact.add("payload", record.declarationPayloads.add(tagged("ordinary")));
         fact.add("declaration_annotations", annotations(declaration.getAnnotations()));
         fact.addProperty("line_count", lineCount(declaration));
         fact.add("methods", methods);
@@ -479,7 +601,7 @@ final class JavaSourceExtractor {
                     variable,
                     ownerIdentity,
                     variable.getNameAsString(),
-                    variable.getType().toString(),
+                    sourceType(variable.getType()),
                     visibility(field, fallback),
                     field.isStatic() || implicitStaticFields ? "static" : "instance"
                 ));
@@ -491,7 +613,7 @@ final class JavaSourceExtractor {
                     component,
                     ownerIdentity,
                     component.getNameAsString(),
-                    component.getType().toString(),
+                    sourceType(component.getType()),
                     "public",
                     "instance"
                 ));
@@ -503,7 +625,7 @@ final class JavaSourceExtractor {
                     entry,
                     ownerIdentity,
                     entry.getNameAsString(),
-                    declaration.getNameAsString(),
+                    namedType(declaration.getNameAsString()),
                     "public",
                     "static"
                 ));
@@ -517,7 +639,7 @@ final class JavaSourceExtractor {
                         annotationMember,
                         ownerIdentity,
                         annotationMember.getNameAsString(),
-                        annotationMember.getType().toString(),
+                        sourceType(annotationMember.getType()),
                         "public",
                         "instance"
                     ));
@@ -530,13 +652,15 @@ final class JavaSourceExtractor {
         Node declaration,
         JsonObject ownerIdentity,
         String name,
-        String annotation,
+        JsonObject annotation,
         String visibility,
         String memberKind
     ) {
         JsonObject value = new JsonObject();
-        value.addProperty("kind", "unsupported");
-        value.addProperty("expression", "");
+        Optional<Expression> initializer = declaration instanceof VariableDeclarator variable ? variable.getInitializer()
+            : declaration instanceof AnnotationMemberDeclaration member ? member.getDefaultValue() : Optional.empty();
+        value.addProperty("kind", initializer.isPresent() ? "unresolved" : "unassigned");
+        value.addProperty("expression", initializer.map(this::sourceText).orElse(""));
         value.addProperty("reference", "");
         JsonArray assignedValues = new JsonArray();
         assignedValues.add(record.assignments.add(value));
@@ -554,8 +678,15 @@ final class JavaSourceExtractor {
         property.add("placement", placement(declaration));
         property.addProperty("name", name);
         property.addProperty("is_optional", false);
-        property.add("type", sourceType(annotation));
-        property.addProperty("visibility", visibility);
+        property.add("type", annotation);
+        symbolMetadata(property, declaration, visibility);
+        JsonObject origin = tagged(declaration instanceof Parameter ? "record_component"
+            : declaration instanceof EnumConstantDeclaration ? "enum_member"
+            : declaration instanceof AnnotationMemberDeclaration ? "accessor" : "field");
+        origin.add("placement", placement(declaration));
+        origin.addProperty("line_start", beginLine(declaration));
+        origin.addProperty("line_end", endLine(declaration));
+        JsonArray origins = new JsonArray(); origins.add(origin); property.add("origins", origins);
         property.addProperty("member_kind", memberKind);
         property.add("assigned_values", assignedValues);
         return property;
@@ -575,14 +706,14 @@ final class JavaSourceExtractor {
         String constructorFallback = declaration instanceof EnumDeclaration ? "private" : methodFallback;
         for (BodyDeclaration<?> member : members) {
             if (member instanceof ConstructorDeclaration constructor) {
-                methods.add(addCallable(constructor, "constructor", ownerIdentity, owner, "constructor", "",
+                methods.add(addCallable(constructor, "constructor", ownerIdentity, owner, "constructor", null,
                     visibility(constructor, constructorFallback), callables));
             } else if (member instanceof CompactConstructorDeclaration constructor && declaration instanceof RecordDeclaration record) {
                 methods.add(addCompactConstructor(constructor, record.getParameters(), ownerIdentity, owner,
                     visibility(constructor, visibility(record, implicitTypeVisibility(record))), callables));
             } else if (member instanceof MethodDeclaration method) {
                 JsonObject callable = addCallable(method, method.getNameAsString(), ownerIdentity, owner,
-                    method.isStatic() ? "static_method" : "instance_method", method.getType().toString(), visibility(method, methodFallback), callables);
+                    method.isStatic() ? "static_method" : "instance_method", method.getType(), visibility(method, methodFallback), callables);
                 if (method.isAbstract() || method.getBody().isEmpty()) abstractMethods.add(callable);
                 else methods.add(callable);
             } else if (member instanceof AnnotationMemberDeclaration annotation) {
@@ -600,11 +731,12 @@ final class JavaSourceExtractor {
         collectCallableDeclarations(node, members, identity, qualified, methods, abstractMethods, callables);
         for (BodyDeclaration<?> member : members) if (member instanceof FieldDeclaration field) {
             for (VariableDeclarator variable : field.getVariables()) properties.add(property(variable, identity, variable.getNameAsString(),
-                variable.getType().toString(), visibility(field, "internal"), field.isStatic() ? "static" : "instance"));
+                sourceType(variable.getType()), visibility(field, "internal"), field.isStatic() ? "static" : "instance"));
         }
         JsonObject fact = new JsonObject();
         fact.add("declaration_id", identity); fact.add("placement", placement(node)); fact.add("inventory", memberInventory());
-        fact.addProperty("kind", "class"); fact.addProperty("name", name); fact.addProperty("visibility", "private"); fact.addProperty("visibility_intent", "private");
+        fact.addProperty("kind", "class"); fact.addProperty("name", name); symbolMetadata(fact, node, "private");
+        fact.add("type_parameters", new JsonArray()); fact.add("payload", record.declarationPayloads.add(tagged("ordinary")));
         fact.add("declaration_annotations", new JsonArray()); fact.addProperty("line_count", lineCount(node));
         fact.add("methods", methods); fact.add("abstract_methods", abstractMethods); fact.add("properties", properties); fact.add("signatures", new JsonArray());
         declarations.add(fact);
@@ -614,7 +746,7 @@ final class JavaSourceExtractor {
         String name = variable.getNameAsString(); String qualified = owner.isEmpty() ? name : owner + "." + name;
         JsonObject fact = new JsonObject();
         fact.add("declaration_id", declarationIdentity("value", qualified, ordinal(variable))); fact.add("placement", placement(variable));
-        fact.addProperty("name", name); fact.addProperty("visibility", "private"); fact.addProperty("visibility_intent", "private");
+        fact.addProperty("name", name); symbolMetadata(fact, variable, "private");
         fact.addProperty("line_count", lineCount(variable)); fact.addProperty("declaration_kind", "assignment");
         fact.addProperty("value_kind", "value_unknown"); fact.addProperty("scope", "local");
         return fact;
@@ -626,7 +758,7 @@ final class JavaSourceExtractor {
         JsonObject ownerIdentity,
         String owner,
         String kind,
-        String returnAnnotation,
+        Type returnAnnotation,
         String visibility,
         JsonArray callables
     ) {
@@ -666,7 +798,7 @@ final class JavaSourceExtractor {
             owner,
             qualifiedName,
             "instance_method",
-            declaration.getType().toString(),
+            declaration.getType(),
             "public",
             ordinal
         );
@@ -693,7 +825,7 @@ final class JavaSourceExtractor {
             owner,
             qualifiedName,
             "constructor",
-            "",
+            null,
             visibility,
             ordinal
         );
@@ -710,7 +842,7 @@ final class JavaSourceExtractor {
         String owner,
         String qualifiedName,
         String kind,
-        String returnAnnotation,
+        Type returnAnnotation,
         String visibility,
         long ordinal
     ) {
@@ -724,8 +856,11 @@ final class JavaSourceExtractor {
         callable.addProperty("name", name);
         callable.addProperty("qualified_name", qualifiedName);
         callable.addProperty("kind", kind);
-        callable.addProperty("visibility", visibility);
-        callable.addProperty("visibility_intent", visibility);
+        symbolMetadata(callable, declaration, visibility);
+        callable.add("type_parameters", typeParameters(declaration));
+        callable.addProperty("role", declaration instanceof AnnotationMemberDeclaration
+            || declaration instanceof MethodDeclaration method && method.getBody().isEmpty() ? "declaration" : "body");
+        callable.add("overload", record.callableMemberships.state("membership_kind", "standalone"));
         callable.add("declaration_annotations", annotationsForNode(declaration));
         callable.addProperty("line_start", beginLine(declaration));
         callable.addProperty("line_end", endLine(declaration));
@@ -742,107 +877,190 @@ final class JavaSourceExtractor {
         JsonArray result = new JsonArray();
         for (Parameter parameter : parameters) {
             JsonObject fact = new JsonObject();
-            fact.addProperty("name", parameter.getNameAsString());
-            fact.add("type", sourceType(parameter.getType().toString()));
-            fact.addProperty("kind", parameter.isVarArgs() ? "variadic_positional" : "positional");
-            fact.addProperty("has_default", false);
+            JsonObject binding = tagged("named"); binding.addProperty("name", parameter.getNameAsString());
+            fact.add("binding", binding);
+            fact.add("type", sourceType(parameter.getType()));
+            fact.addProperty("kind", parameter.isVarArgs() ? "variadic_positional" : "positional_only");
+            fact.add("default", record.parameterDefaults.state("kind", "absent"));
+            fact.addProperty("is_optional", parameter.isVarArgs());
+            fact.addProperty("is_by_reference", false);
             result.add(record.parameters.add(fact));
         }
         return result;
     }
 
-    private JsonObject sourceType(String authoredType) {
-        String value = authoredType.strip();
-        JsonObject type = new JsonObject();
-        if (value.isEmpty()) {
-            type.addProperty("kind", "absent");
-            return record.types.add(type);
-        }
-        if (value.contains("?") || value.contains("[") || value.contains("&") || value.contains("|")) {
-            type.addProperty("kind", "unsupported");
-            return record.types.add(type);
-        }
-        int genericStart = value.indexOf('<');
-        if (genericStart < 0) {
-            type.addProperty("kind", "reference");
-            type.addProperty("name", value);
-            type.add("arguments", new JsonArray());
-            return record.types.add(type);
-        }
-        if (!value.endsWith(">")) {
-            type.addProperty("kind", "unsupported");
-            return record.types.add(type);
-        }
-        String name = value.substring(0, genericStart).strip();
-        List<String> arguments = genericArguments(value.substring(genericStart + 1, value.length() - 1));
-        if (name.isEmpty() || arguments.isEmpty()) {
-            type.addProperty("kind", "unsupported");
-            return record.types.add(type);
-        }
-        JsonArray typeArguments = new JsonArray();
-        for (String argument : arguments) {
-            typeArguments.add(sourceType(argument));
-        }
-        type.addProperty("kind", "reference");
-        type.addProperty("name", name);
-        type.add("arguments", typeArguments);
-        return record.types.add(type);
+    private JsonObject tagged(String kind) {
+        JsonObject value = new JsonObject(); value.addProperty("kind", kind); return value;
     }
 
-    private List<String> genericArguments(String content) {
-        List<String> arguments = new ArrayList<>();
-        int depth = 0;
-        int start = 0;
-        for (int index = 0; index < content.length(); index++) {
-            char token = content.charAt(index);
-            if (token == '<') {
-                depth++;
-            } else if (token == '>') {
-                depth--;
-            } else if (token == ',' && depth == 0) {
-                arguments.add(content.substring(start, index).strip());
-                start = index + 1;
-            }
+    private JsonObject typeNode(JsonObject form, JsonArray children) {
+        JsonObject node = new JsonObject(); node.add("form", form); node.add("children", children);
+        return record.typeNodes.add(node);
+    }
+
+    private JsonObject namedType(String name) {
+        return record.plainType(record.namedNode(name));
+    }
+
+    private JsonObject sourceType(Type nativeType) {
+        JsonArray limitations = new JsonArray();
+        JsonObject root = typeNode(nativeType, List.of(), limitations);
+        if (limitations.isEmpty()) return record.plainType(root);
+        JsonObject observation = new JsonObject(); observation.add("root", root); observation.add("limitations", limitations);
+        return record.types.add(observation);
+    }
+
+    private JsonObject typeNode(Type nativeType, List<Integer> path, JsonArray limitations) {
+        JsonObject form;
+        List<? extends Type> nativeChildren = List.of();
+        if (nativeType == null || nativeType.isUnknownType()) {
+            return record.stateNode("absent");
+        } else if (nativeType.isClassOrInterfaceType() && !hasGenericQualifier(nativeType.asClassOrInterfaceType())) {
+            ClassOrInterfaceType named = nativeType.asClassOrInterfaceType();
+            nativeChildren = named.getTypeArguments().map(arguments -> List.copyOf(arguments)).orElse(List.of());
+            if (nativeChildren.isEmpty()) return record.namedNode(named.getNameWithScope());
+            form = tagged("named"); form.addProperty("name", named.getNameWithScope());
+        } else if (nativeType.isPrimitiveType() || nativeType.isVoidType()) {
+            return record.namedNode(nativeType.asString());
+        } else if (nativeType.isArrayType()) {
+            form = tagged("array"); nativeChildren = List.of(nativeType.asArrayType().getComponentType());
+        } else if (nativeType.isUnionType()) {
+            form = tagged("union"); nativeChildren = nativeType.asUnionType().getElements();
+        } else if (nativeType.isIntersectionType()) {
+            form = tagged("intersection"); nativeChildren = nativeType.asIntersectionType().getElements();
+        } else if (nativeType.isWildcardType()) {
+            var wildcard = nativeType.asWildcardType();
+            form = tagged("wildcard");
+            if (wildcard.getExtendedType().isPresent()) {
+                form.addProperty("bound_kind", "upper"); nativeChildren = List.of(wildcard.getExtendedType().get());
+            } else if (wildcard.getSuperType().isPresent()) {
+                form.addProperty("bound_kind", "lower"); nativeChildren = List.of(wildcard.getSuperType().get());
+            } else form.addProperty("bound_kind", "unbounded");
+        } else {
+            JsonObject limitation = new JsonObject(); JsonArray nodePath = new JsonArray();
+            for (int position : path) nodePath.add(position);
+            limitation.add("node_path", nodePath); limitation.addProperty("reason", "unsupported_syntax");
+            JsonObject location = tagged("source"); location.addProperty("start_line", beginLine(nativeType));
+            location.addProperty("end_line", endLine(nativeType)); limitation.add("location", location);
+            JsonObject syntax = tagged("observed"); syntax.addProperty("expression", sourceText(nativeType));
+            limitation.add("syntax", syntax); limitations.add(limitation);
+            return record.stateNode("unsupported");
         }
-        if (depth != 0) {
-            return List.of();
+        JsonArray children = new JsonArray();
+        for (int position = 0; position < nativeChildren.size(); position++) {
+            List<Integer> childPath = new ArrayList<>(path); childPath.add(position);
+            children.add(typeNode(nativeChildren.get(position), childPath, limitations));
         }
-        arguments.add(content.substring(start).strip());
-        return arguments.stream().filter(argument -> !argument.isEmpty()).toList();
+        return typeNode(form, children);
+    }
+
+    private boolean hasGenericQualifier(ClassOrInterfaceType type) {
+        Optional<ClassOrInterfaceType> scope = type.getScope();
+        while (scope.isPresent()) {
+            if (scope.get().getTypeArguments().filter(arguments -> !arguments.isEmpty()).isPresent()) return true;
+            scope = scope.get().getScope();
+        }
+        return false;
+    }
+
+    private JsonArray typeParameters(Node declaration) {
+        JsonArray result = new JsonArray();
+        if (!(declaration instanceof NodeWithTypeParameters<?> generic)) return result;
+        for (TypeParameter parameter : generic.getTypeParameters()) {
+            JsonObject fact = tagged("type"); fact.addProperty("name", parameter.getNameAsString());
+            fact.addProperty("bound_kind", parameter.getTypeBound().isEmpty() ? "none" : "upper");
+            JsonArray bounds = new JsonArray();
+            for (Type bound : parameter.getTypeBound()) bounds.add(sourceType(bound));
+            fact.add("bounds", bounds); fact.add("default", sourceType(null));
+            fact.addProperty("variance", "undeclared"); result.add(fact);
+        }
+        return result;
+    }
+
+    private void symbolMetadata(JsonObject fact, Node declaration, String visibility) {
+        Node owner = declaration;
+        if (declaration instanceof VariableDeclarator) {
+            owner = declaration.getParentNode().orElseThrow(() -> new ExtractorInvariantFailure("Variable has no native owner.", null));
+        }
+        boolean explicit = false; JsonArray modifiers = new JsonArray();
+        if (owner instanceof NodeWithModifiers<?> modified) {
+            explicit = modified.hasModifier(Modifier.Keyword.PUBLIC) || modified.hasModifier(Modifier.Keyword.PROTECTED)
+                || modified.hasModifier(Modifier.Keyword.PRIVATE);
+            if (modified.hasModifier(Modifier.Keyword.FINAL)) modifiers.add("final");
+        }
+        fact.addProperty("visibility", visibility);
+        fact.addProperty("visibility_origin", explicit ? "explicit" : "language_default");
+        fact.add("visibility_convention", record.visibilityConventions.state("kind", "absent")); fact.add("modifiers", modifiers);
+    }
+
+    private void groupOverloads() {
+        Map<JavaOverloadKey, List<JsonObject>> groups = new LinkedHashMap<>();
+        for (CallableFact fact : callableFacts) {
+            if (!(fact.node() instanceof CallableDeclaration<?>) && !(fact.node() instanceof CompactConstructorDeclaration)) continue;
+            JsonObject callable = fact.json();
+            JavaOverloadKey key = new JavaOverloadKey(callable.getAsJsonObject("placement"), fact.name(), callable.get("kind").getAsString());
+            groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(callable);
+        }
+        for (Map.Entry<JavaOverloadKey, List<JsonObject>> entry : groups.entrySet()) {
+            if (entry.getValue().size() < 2) continue;
+            JsonObject group = new JsonObject(); group.addProperty("membership_kind", "group");
+            group.add("source_id", sourceIdValue); group.add("content_digest", contentDigestValue);
+            group.add("placement", entry.getKey().placement()); group.addProperty("name", entry.getKey().name());
+            group.addProperty("callable_kind", entry.getKey().kind());
+            record.callableMemberships.add(group);
+            for (JsonObject callable : entry.getValue()) callable.add("overload", group);
+        }
+    }
+
+    private String sourceText(Node node) {
+        Range range = sourceRange(node);
+        int start = lineOffsets[range.begin.line - 1] + range.begin.column - 1;
+        int end = lineOffsets[range.end.line - 1] + range.end.column;
+        if (start < 0 || end <= start || end > sourceContent.length()) {
+            throw new ExtractorInvariantFailure("Java syntax has no valid authored source range.", null);
+        }
+        return sourceContent.substring(start, end);
     }
 
     private void collectRelations(TypeDeclaration<?> declaration, JsonObject identity, JsonArray relations) {
         if (declaration.isClassOrInterfaceDeclaration()) {
             ClassOrInterfaceDeclaration typed = declaration.asClassOrInterfaceDeclaration();
             for (ClassOrInterfaceType target : typed.getExtendedTypes()) {
-                relations.add(relation(identity, "extends", target.toString()));
+                relations.add(relation(identity, "extends", target));
             }
             for (ClassOrInterfaceType target : typed.getImplementedTypes()) {
-                relations.add(relation(identity, "implements", target.toString()));
+                relations.add(relation(identity, "implements", target));
             }
         } else if (declaration.isRecordDeclaration()) {
             RecordDeclaration typed = declaration.asRecordDeclaration();
             for (ClassOrInterfaceType target : typed.getImplementedTypes()) {
-                relations.add(relation(identity, "implements", target.toString()));
+                relations.add(relation(identity, "implements", target));
             }
         } else if (declaration.isEnumDeclaration()) {
             EnumDeclaration typed = declaration.asEnumDeclaration();
             for (ClassOrInterfaceType target : typed.getImplementedTypes()) {
-                relations.add(relation(identity, "implements", target.toString()));
+                relations.add(relation(identity, "implements", target));
             }
         }
     }
 
-    private JsonObject relation(JsonObject identity, String kind, String target) {
+    private JsonObject relation(JsonObject identity, String kind, ClassOrInterfaceType target) {
         JsonObject relation = new JsonObject();
         relation.add("source_declaration_id", identity);
         relation.addProperty("kind", kind);
-        relation.addProperty("target_reference", target);
+        relation.addProperty("target_reference", target.toString());
+        relation.add("target_type", sourceType(target));
         return relation;
     }
 
     private JsonArray calls() {
         JsonArray calls = new JsonArray();
+        for (CallableFact fact : callableFacts) {
+            callablesByIdentity.computeIfAbsent(fact.json().getAsJsonObject("declaration_id"), key -> new ArrayList<>()).add(fact);
+            if (fact.constructor()) {
+                constructorsByOwner.computeIfAbsent(fact.json().getAsJsonObject("owner_declaration_id"), key -> new ArrayList<>()).add(fact);
+            }
+        }
         for (CallableFact source : callableFacts) {
             List<Node> expressions = new ArrayList<>();
             source.node().walk(expression -> {
@@ -869,7 +1087,7 @@ final class JavaSourceExtractor {
 
     private JsonObject methodCall(CallableFact source, MethodCallExpr expression, int ordinal) {
         String name = expression.getNameAsString();
-        String rendered = expression.getScope().map(scope -> scope + "." + name).orElse(name);
+        String rendered = expression.getScope().map(scope -> renderReceiver(scope) + "." + name).orElse(name);
         JsonObject target = resolveTarget(rendered, expression, true);
         return call(source, ordinal, expression, rendered, name, targetCallables(target, false));
     }
@@ -880,12 +1098,48 @@ final class JavaSourceExtractor {
         return call(source, ordinal, expression, target, lastPart(target), targetCallables(binding, true));
     }
 
+    private String renderReceiver(Expression expression) {
+        String retained = renderedReceivers.get(expression);
+        if (retained != null) return retained;
+        String rendered;
+        if (plainReceiver(expression) && noParentComments(expression)
+                && expression.getComment().isEmpty() && expression.getAllContainedComments().isEmpty()) {
+            if (expression instanceof NameExpr name) {
+                rendered = name.getNameAsString();
+            } else if (expression instanceof FieldAccessExpr field && field.getTypeArguments().isEmpty()) {
+                rendered = renderReceiver(field.getScope()) + "." + field.getNameAsString();
+            } else {
+                rendered = expression.toString();
+            }
+        } else {
+            rendered = expression.toString();
+        }
+        renderedReceivers.put(expression, rendered);
+        return rendered;
+    }
+
+    private boolean plainReceiver(Expression expression) {
+        Expression current = expression;
+        while (current instanceof FieldAccessExpr field) {
+            if (field.getTypeArguments().isPresent()) return false;
+            current = field.getScope();
+        }
+        return current instanceof NameExpr;
+    }
+
+    private boolean noParentComments(Expression expression) {
+        Optional<Node> parent = expression.getParentNode();
+        if (parent.isEmpty()) return true;
+        for (Node child : parent.get().getChildNodes()) {
+            if (child instanceof Comment) return false;
+        }
+        return true;
+    }
+
     private List<CallableFact> targetCallables(JsonObject target, boolean constructor) {
         if (!target.get("kind").getAsString().equals("resolved")) return List.of();
         JsonObject identity = target.getAsJsonObject("declaration_id");
-        return callableFacts.stream().filter(fact -> constructor
-            ? fact.constructor() && fact.json().getAsJsonObject("owner_declaration_id") == identity
-            : fact.json().getAsJsonObject("declaration_id") == identity).toList();
+        return (constructor ? constructorsByOwner : callablesByIdentity).getOrDefault(identity, List.of());
     }
 
     private JsonObject call(
@@ -1148,8 +1402,8 @@ final class JavaSourceExtractor {
 
     private JsonObject fileInventory() {
         JsonObject result = new JsonObject();
-        for (String name : List.of("declarations", "values", "callable_values", "anonymous_callables", "namespaces")) result.add(name, coverage("complete"));
-        for (String name : List.of("functions", "exports", "unresolved_methods")) result.add(name, coverage("not_applicable"));
+        for (String name : List.of("declarations", "values", "callable_values", "anonymous_callables", "namespaces", "member_relations")) result.add(name, coverage("complete"));
+        for (String name : List.of("functions", "exports", "unresolved_methods", "callable_aliases")) result.add(name, coverage("not_applicable"));
         return result;
     }
 
@@ -1334,3 +1588,5 @@ final class ExtractorInvariantFailure extends RuntimeException {
         super(message, cause);
     }
 }
+
+record JavaOverloadKey(JsonObject placement, String name, String kind) {}

@@ -54,7 +54,7 @@ capabilities:
   attributes:
     status: supported
   assigned_values:
-    status: unsupported
+    status: partial
   inheritance:
     status: supported
   namespaces:
@@ -342,8 +342,8 @@ scenarios:
       position: 0
   - kind: capability
     capability: type_references
-    evidence: boundary
-    state: unsupported
+    evidence: supported
+    state: present
     observation: {kind: type_slot, owner: TypeReferenceCases.exampleTypes, role: parameter, position: 1}
   - kind: capability
     capability: type_references
@@ -361,12 +361,21 @@ scenarios:
     observation:
       kind: parameter_list
       owner: Params.exampleParameters
+- name: authored-assignments
+  fixture: extensions
+  source: src/ExampleShapes.java
+  claims:
+  - kind: capability
+    capability: assigned_values
+    evidence: supported
+    state: present
+    observation: {kind: assigned_values, owner: example.shapes.ExampleImplementation}
 manifests:
   root: tests/fixtures/implementation_manifest/java
   scenarios:
   - name: canonical
     source: canonical/src/Example.java
-    facts_digest: 40010fcea8daa2d97c6b5dc8b70f8ebfd2e5540343688079a847132d9501b70d
+    facts_digest: 0e6867d03773e9d8f948702a87308bca3f9037dde1e4cd51a04002d45dbee11f
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -394,7 +403,7 @@ manifests:
           external}
   - name: calls
     source: calls/src/Example.java
-    facts_digest: b06ed603379abe1687e08a6f78694a66261f6b0200980209c6822ed642d4c055
+    facts_digest: 64c6a74a6c2ad096025470c3406c59b34eb0d3236f9793770d279790960f614f
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -402,7 +411,7 @@ manifests:
       observation: {kind: call, owner: Example.exampleSource, target: exampleTarget, resolution: resolved}
   - name: no_calls
     source: no_calls/src/Example.java
-    facts_digest: e537bab685e30c6fcf39f3c2a67ab186991e5764930b3bcaf010fafa5801a848
+    facts_digest: 7e57e11a3ca6d77436e29064f9d66b11ee61dc3235c98f4e22148d314a3c18ae
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -410,7 +419,7 @@ manifests:
       observation: {kind: call, owner: Example.exampleSource, target: exampleTarget, resolution: resolved}
   - name: negative_members
     source: negative_members/src/Example.java
-    facts_digest: 9d9b66001c6d493b9a876c35b4e37465af102606cda9d066dec86ce6bffdcd29
+    facts_digest: bed95b19e3c25dc31919426797721ea4d12068252159671008f8b158f852ca8d
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -419,7 +428,7 @@ manifests:
           abstract_class}
   - name: dependencies
     source: dependencies/src/Example.java
-    facts_digest: b80055c0c17145a4670820ccaea55dce59b824cbe41d062a9c027ee7a402d155
+    facts_digest: c6e282f0dddef046289c2ffcd0e372bab8d812dcd72f7b7f51249176f7e5c760
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -427,13 +436,13 @@ manifests:
       observation: {kind: dependency, source: src/Example.java, target: java.util.List, resolution: external}
   - name: source_edit_before
     source: source_edit_before/src/nested/Example.java
-    facts_digest: d0c14421c33ca667d2088dbc7627288ac7ebd882d4654188ed272107630bef40
+    facts_digest: 1e123dc30ace0c5072bd9705a907c5913882bd78ed4b9a4ecbb6c7fc6dec3402
     claims:
     - state: present
       observation: {kind: source, relative_path: src/nested/Example.java}
   - name: source_edit_after
     source: source_edit_after/src/Example.java
-    facts_digest: 72640a123c98011fb6fc9e1d4784b7c746212bab8c07eee51379fe04c7feff21
+    facts_digest: 27467d59e7ee8f951d70af4c2e635d114ab526b37687900cfc09ed1bed0b0e99
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}

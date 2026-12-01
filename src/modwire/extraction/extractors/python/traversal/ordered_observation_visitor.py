@@ -143,7 +143,7 @@ class OrderedObservationVisitor:
     def class_property_method(
         self, scope: ast.ClassDef, node: ast.FunctionDef | ast.AsyncFunctionDef, span: tuple[int, int], ordinal: int
     ) -> None:
-        if any(ast.unparse(decorator).rsplit(".", 1)[-1] == "property" for decorator in node.decorator_list):
+        if node.decorator_list:
             self.properties.append(PythonPropertyCandidate(node, scope, node.name, span, ordinal, node))
 
     @visit.register

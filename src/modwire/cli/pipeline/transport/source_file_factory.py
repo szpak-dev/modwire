@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from wireup import injectable
 
 from ....extraction.extractors.models.parsed_source_file import ParsedSourceFile
-from ....shared.code.models.sources.identity import FileId, ImportIdentity
+from ....shared.code.models.sources.file_id import FileId
+from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
 
 
@@ -24,6 +25,8 @@ class SourceFileFactory:
             anonymous_callables=tuple(parsed.anonymous_callables),
             calls=tuple(parsed.calls),
             declaration_relations=tuple(parsed.declaration_relations),
+            callable_aliases=tuple(parsed.callable_aliases),
+            member_relations=tuple(parsed.member_relations),
             inventory=parsed.inventory,
             unresolved_methods=tuple(parsed.unresolved_methods),
             line_count=parsed.line_count,

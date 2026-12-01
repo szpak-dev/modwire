@@ -4,22 +4,24 @@ from pydantic import model_validator
 
 from ....values.models.value_model import ValueModel
 from ..callables.source_call_resolution import SourceCallResolution
+from ..callables.source_parameter_kind import SourceParameterKind
 from ..capabilities.capability_status import CapabilityStatus
 from ..capabilities.fact_capability import FactCapability
+from ..declarations.source_declaration_payload_kind import SourceDeclarationPayloadKind
 from ..dependencies.dependency_graph import DependencyGraph
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
-from ..source_types.absent import SourceTypeAbsent
 from ..source_types.kind import SourceTypeKind
-from ..source_types.reference import SourceTypeReference
-from ..source_types.unsupported import SourceTypeUnsupported
+from ..source_types.node import SourceTypeNode
+from ..source_types.observation import SourceTypeObservation
+from ..source_types.type_parameter import SourceTypeParameter
 from ..sources.source_extraction import SourceExtraction
 from ..sources.source_file import SourceFile
 from .code_map_producer import CodeMapProducer
 
 
 class CodeMap(ValueModel):
-    schema_version: ClassVar[int] = 14
+    schema_version: ClassVar[int] = 15
     language: str
     producer: CodeMapProducer
     extraction: SourceExtraction
@@ -32,7 +34,7 @@ class CodeMap(ValueModel):
     def validate_facts(self) -> Self:
         self.validate_producer_language()
         self.validate_resolved_call_targets()
-        self.validate_type_capability()
+        self.validate_capabilities()
         return self
 
     def validate_producer_language(self) -> None:
@@ -46,87 +48,134 @@ class CodeMap(ValueModel):
             for call in source_file.calls
             if call.resolution is SourceCallResolution.RESOLVED
         }
-        if not targets:
+        if targets:
+            callable_ids = {
+                item.declaration_id
+                for source_file in self.extraction.files.values()
+                for item in source_file.canonical_callables()
+            }
+            if not targets.issubset(callable_ids):
+                raise CodeValidationError(CodeViolation.UNKNOWN_RESOLVED_CALL_TARGET, self.language)
+
+    def validate_capabilities(self) -> None:
+        type_coverage = next(
+            item.status for item in self.producer.capabilities if item.capability is FactCapability.TYPE_REFERENCES
+        )
+        parameter_coverage = next(
+            item.status for item in self.producer.capabilities if item.capability is FactCapability.PARAMETERS
+        )
+        if type_coverage is CapabilityStatus.PARTIAL and parameter_coverage is CapabilityStatus.PARTIAL:
             return
-        callable_ids = {
-            item.declaration_id
-            for source_file in self.extraction.files.values()
-            for item in source_file.canonical_callables()
-        }
-        if not targets.issubset(callable_ids):
-            raise CodeValidationError(CodeViolation.UNKNOWN_RESOLVED_CALL_TARGET, self.language)
+        unknown_parameter = False
+        known_parameter = False
+        unknown_type = False
+        known_type = False
+        seen: set[int] = set()
+        for source in self.extraction.files.values():
+            if parameter_coverage is not CapabilityStatus.PARTIAL:
+                for callable_ in source.canonical_callables():
+                    for parameter in callable_.parameters:
+                        if parameter.kind is SourceParameterKind.UNSUPPORTED:
+                            unknown_parameter = True
+                        else:
+                            known_parameter = True
+                for declaration in source.declarations:
+                    for signature in declaration.signatures:
+                        for parameter in signature.parameters:
+                            if parameter.kind is SourceParameterKind.UNSUPPORTED:
+                                unknown_parameter = True
+                            else:
+                                known_parameter = True
+            pending: list[SourceTypeNode] = [slot.root for slot in self.type_slots(source)]
+            while pending:
+                node = pending.pop()
+                key = id(node)
+                if key in seen:
+                    continue
+                seen.add(key)
+                form = node.form
+                if type_coverage is not CapabilityStatus.PARTIAL:
+                    if form.kind is SourceTypeKind.UNSUPPORTED:
+                        unknown_type = True
+                    else:
+                        known_type = True
+                if parameter_coverage is not CapabilityStatus.PARTIAL and form.kind is SourceTypeKind.CALLABLE:
+                    for metadata in form.parameter_metadata:
+                        if metadata.kind is SourceParameterKind.UNSUPPORTED:
+                            unknown_parameter = True
+                        else:
+                            known_parameter = True
+                pending.extend(node.children)
+        if type_coverage is CapabilityStatus.SUPPORTED and unknown_type:
+            raise CodeValidationError(CodeViolation.UNSUPPORTED_TYPE_WITH_SUPPORTED_CAPABILITY, self.language)
+        if type_coverage is CapabilityStatus.UNSUPPORTED and known_type:
+            raise CodeValidationError(CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, self.language)
+        if parameter_coverage is CapabilityStatus.SUPPORTED and unknown_parameter:
+            raise CodeValidationError(CodeViolation.UNSUPPORTED_PARAMETER_WITH_SUPPORTED_CAPABILITY, self.language)
+        if parameter_coverage is CapabilityStatus.UNSUPPORTED and known_parameter:
+            raise CodeValidationError(CodeViolation.OBSERVED_PARAMETER_WITH_UNSUPPORTED_CAPABILITY, self.language)
 
-    def validate_type_capability(self) -> None:
-        coverage = next(
-            item for item in self.producer.capabilities if item.capability is FactCapability.TYPE_REFERENCES
-        )
-        if coverage.status is CapabilityStatus.PARTIAL:
-            return
-        slots = {
-            id(slot): slot for source_file in self.extraction.files.values() for slot in self.type_slots(source_file)
-        }
-        kinds = (kind for slot in slots.values() for kind in self.type_kinds(slot))
-        if coverage.status is CapabilityStatus.SUPPORTED and any(kind is SourceTypeKind.UNSUPPORTED for kind in kinds):
-            raise CodeValidationError(
-                CodeViolation.UNSUPPORTED_TYPE_WITH_SUPPORTED_CAPABILITY,
-                self.language,
-            )
-        if coverage.status is CapabilityStatus.UNSUPPORTED and any(
-            kind in {SourceTypeKind.REFERENCE, SourceTypeKind.ABSENT} for kind in kinds
-        ):
-            raise CodeValidationError(
-                CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY,
-                self.language,
-            )
+    def type_slots(self, source_file: SourceFile) -> tuple[SourceTypeObservation, ...]:
+        slots: list[SourceTypeObservation] = []
+        parameters: list[SourceTypeParameter] = []
+        for callable_ in source_file.canonical_callables():
+            slots.append(callable_.return_type)
+            slots.extend(item.type for item in callable_.parameters if item.kind is not SourceParameterKind.UNSUPPORTED)
+            parameters.extend(callable_.type_parameters)
+        for declaration in source_file.declarations:
+            slots.extend(property_.type for property_ in declaration.properties)
+            parameters.extend(declaration.type_parameters)
+            if declaration.payload.kind is SourceDeclarationPayloadKind.ALIAS:
+                slots.append(declaration.payload.target)
+            for signature in declaration.signatures:
+                slots.append(signature.return_type)
+                slots.extend(
+                    item.type for item in signature.parameters if item.kind is not SourceParameterKind.UNSUPPORTED
+                )
+                parameters.extend(signature.type_parameters)
+        for parameter in parameters:
+            slots.extend(parameter.bounds)
+            slots.append(parameter.default)
+        slots.extend(relation.target_type for relation in source_file.declaration_relations)
+        return tuple(slots)
 
-    def type_slots(
-        self,
-        source_file: SourceFile,
-    ) -> tuple[SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported, ...]:
-        callables = source_file.canonical_callables()
-        return (
-            *(callable.return_type for callable in callables),
-            *(parameter.type for callable in callables for parameter in callable.parameters),
-            *(property_.type for declaration in source_file.declarations for property_ in declaration.properties),
-        )
+    def type_kinds(self, slot: SourceTypeObservation) -> tuple[SourceTypeKind, ...]:
+        kinds: list[SourceTypeKind] = []
+        pending = [slot.root]
+        while pending:
+            node = pending.pop()
+            kinds.append(node.form.kind)
+            pending.extend(reversed(node.children))
+        return tuple(kinds)
 
-    def type_kinds(
-        self,
-        slot: SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported,
-    ) -> tuple[SourceTypeKind, ...]:
-        if slot.kind is not SourceTypeKind.REFERENCE:
-            return (slot.kind,)
-        return (
-            slot.kind,
-            *(kind for argument in slot.arguments for kind in self.type_kinds(argument)),
-        )
+    def type_reference_names(self, slot: SourceTypeObservation) -> tuple[str, ...]:
+        names: list[str] = []
+        pending = [slot.root]
+        while pending:
+            node = pending.pop()
+            form = node.form
+            if form.kind is SourceTypeKind.NAMED:
+                names.append(form.name)
+            pending.extend(reversed(node.children))
+        return tuple(names)
 
-    def type_reference_names(
-        self,
-        slot: SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported,
-    ) -> tuple[str, ...]:
-        if slot.kind is not SourceTypeKind.REFERENCE:
-            return ()
-        return (
-            slot.name,
-            *(name for argument in slot.arguments for name in self.type_reference_names(argument)),
-        )
+    def nested_type_reference_names(self, slot: SourceTypeObservation) -> tuple[str, ...]:
+        names: list[str] = []
+        pending = list(reversed(slot.root.children))
+        while pending:
+            node = pending.pop()
+            form = node.form
+            if form.kind is SourceTypeKind.NAMED:
+                names.append(form.name)
+            pending.extend(reversed(node.children))
+        return tuple(names)
 
-    def nested_type_reference_names(
-        self,
-        slot: SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported,
-    ) -> tuple[str, ...]:
-        if slot.kind is not SourceTypeKind.REFERENCE:
-            return ()
-        return tuple(name for argument in slot.arguments for name in self.type_reference_names(argument))
-
-    def type_tokens(
-        self,
-        slot: SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported,
-    ) -> tuple[str, ...]:
-        if slot.kind is not SourceTypeKind.REFERENCE:
-            return (slot.kind.value,)
-        return (
-            f"reference:{slot.name}",
-            *(token for argument in slot.arguments for token in self.type_tokens(argument)),
-        )
+    def type_tokens(self, slot: SourceTypeObservation) -> tuple[str, ...]:
+        tokens: list[str] = []
+        pending = [slot.root]
+        while pending:
+            node = pending.pop()
+            form = node.form
+            tokens.append(f"named:{form.name}" if form.kind is SourceTypeKind.NAMED else form.kind.value)
+            pending.extend(reversed(node.children))
+        return tuple(tokens)

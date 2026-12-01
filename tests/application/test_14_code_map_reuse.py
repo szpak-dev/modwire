@@ -20,7 +20,7 @@ from modwire.application import (
     SourceParseError,
     SourcePlacement,
     SourceScopeKind,
-    SourceTypeAbsent,
+    SourceTypeObservation,
 )
 
 from .base_test import ApplicationTestCase
@@ -119,17 +119,25 @@ class TestCodeMapReuse(ApplicationTestCase):
 
     @pytest.mark.parametrize("reference", (-1, 0, True, 0.5))
     def test_public_documents_reject_internal_value_references(self, reference: object) -> None:
+        payload = {
+            "binding": {"kind": "named", "name": "example"},
+            "type": reference,
+            "kind": SourceParameterKind.POSITIONAL_ONLY,
+            "default": {"kind": "absent"},
+            "is_optional": False,
+            "is_by_reference": False,
+        }
+        with pytest.raises(ValidationError) as failure:
+            SourceParameter.model_validate(payload)
+        assert all(error["loc"][0] == "type" for error in failure.value.errors())
+        payload["type"] = {"root": {"form": {"kind": "absent"}, "children": []}, "limitations": []}
+        assert SourceParameter.model_validate(payload).model_dump(mode="json") == payload
+
+    def test_type_slot_requires_explicit_absence_and_recovers_after_missing_state(self) -> None:
         with pytest.raises(ValidationError):
-            SourceParameter.model_validate(
-                {"name": "example", "type": reference, "kind": SourceParameterKind.POSITIONAL}
-            )
-
-    def test_type_slot_still_accepts_an_omitted_absent_discriminator(self) -> None:
-        parameter = SourceParameter.model_validate(
-            {"name": "example", "type": {}, "kind": SourceParameterKind.POSITIONAL}
-        )
-
-        assert parameter.type == SourceTypeAbsent()
+            SourceTypeObservation.model_validate({})
+        value = {"root": {"form": {"kind": "absent"}, "children": []}, "limitations": []}
+        assert SourceTypeObservation.model_validate(value).model_dump(mode="json") == value
 
     @pytest.mark.parametrize("line_ending", (b"\n", b"\r\n", b"\r"))
     def test_ruby_preserves_line_counts_for_each_line_ending(self, line_ending: bytes) -> None:
@@ -179,58 +187,54 @@ class TestCodeMapReuse(ApplicationTestCase):
         owner = next(item for item in source.declarations if item.name == "Example.Owner")
         assert [item.name for item in owner.properties] == ["example_value"]
 
-    def test_editing_supplied_fields_does_not_change_another_declaration(self) -> None:
+    def test_omitted_docstrings_round_trip_without_changing_other_declarations(self) -> None:
         root = self.repository / "tests/fixtures/code_map_reuse/python"
         source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
             FileId("example.py")
         ]
-        first, second = source.functions
-        original = first.model_dump_json()
-        fields = first.model_fields_set
+        document = source.model_dump(mode="json")
+        document["functions"][0].pop("docstring")
 
-        fields.remove("docstring")
+        restored = SourceFile.model_validate(document)
+        first, second = restored.functions
 
+        assert first.docstring == ""
         assert "docstring" not in first.model_dump(exclude_unset=True)
         assert "docstring" in second.model_dump(exclude_unset=True)
-        assert first.model_dump_json() == original
-        assert first.model_fields_set is fields
-        fields.add("docstring")
-        assert "docstring" in first.model_dump(exclude_unset=True)
+        assert restored.model_dump_json() == source.model_dump_json()
+        assert SourceFile.model_validate_json(restored.model_dump_json(exclude_unset=True)) == restored
 
-    @pytest.mark.parametrize("inspect_before_copy", (False, True))
-    def test_copies_keep_independent_supplied_fields(self, inspect_before_copy: bool) -> None:
+    @pytest.mark.parametrize("deep", (False, True))
+    def test_copy_updates_preserve_the_original_omitted_fields(self, deep: bool) -> None:
         root = self.repository / "tests/fixtures/code_map_reuse/python"
         source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
             FileId("example.py")
         ]
-        function = source.functions[0]
-        if inspect_before_copy:
-            assert "docstring" in function.model_fields_set
-        copies = (copy(function), deepcopy(function), function.model_copy(), function.model_copy(deep=True))
+        document = source.model_dump(mode="json")
+        document["functions"][0].pop("docstring")
+        original = SourceFile.model_validate(document).functions[0]
 
-        for copied in copies:
-            copied.model_fields_set.remove("docstring")
+        copied = original.model_copy(update={"docstring": "example documentation"}, deep=deep)
 
-        assert "docstring" in function.model_dump(exclude_unset=True)
-        for copied in copies:
-            assert "docstring" not in copied.model_dump(exclude_unset=True)
-            changed = copied.model_copy(update={"docstring": ""})
-            assert "docstring" in changed.model_dump(exclude_unset=True)
-            assert "docstring" not in copied.model_dump(exclude_unset=True)
+        assert copied.docstring == "example documentation"
+        assert copied.model_dump(exclude_unset=True)["docstring"] == "example documentation"
+        assert original.docstring == ""
+        assert "docstring" not in original.model_dump(exclude_unset=True)
 
-    def test_omitted_and_explicit_defaults_keep_distinct_serialization(self) -> None:
-        omitted = SourceParameter(name="example", type=SourceTypeAbsent(), kind=SourceParameterKind.POSITIONAL)
-        explicit = SourceParameter(
-            name="example", type=SourceTypeAbsent(), kind=SourceParameterKind.POSITIONAL, has_default=False
-        )
-
-        assert omitted == explicit
-        assert omitted.model_dump_json() == explicit.model_dump_json()
-        assert "has_default" not in omitted.model_dump(exclude_unset=True)
-        assert explicit.model_dump(exclude_unset=True)["has_default"] is False
-        changed = omitted.model_copy(update={"has_default": False})
-        assert changed.model_dump(exclude_unset=True)["has_default"] is False
-        assert "has_default" not in omitted.model_dump(exclude_unset=True)
+    @pytest.mark.parametrize("field", ("default", "is_optional", "is_by_reference", "binding"))
+    def test_parameter_metadata_requires_complete_explicit_state(self, field: str) -> None:
+        valid = {
+            "binding": {"kind": "named", "name": "example"},
+            "kind": "positional_only",
+            "default": {"kind": "absent"},
+            "is_optional": False,
+            "is_by_reference": False,
+            "type": {"root": {"form": {"kind": "absent"}, "children": []}, "limitations": []},
+        }
+        invalid = {key: value for key, value in valid.items() if key != field}
+        with pytest.raises(ValidationError):
+            SourceParameter.model_validate(invalid)
+        assert SourceParameter.model_validate(valid).model_dump(mode="json") == valid
 
     def test_external_manifest_rejects_a_changed_digest(self) -> None:
         root = self.repository / "tests/fixtures/code_map_reuse/python"

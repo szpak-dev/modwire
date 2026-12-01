@@ -30,7 +30,6 @@
     {
       "name": "Example",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 5,
       "declaration_annotations": [],
       "declaration_id": {
@@ -71,7 +70,6 @@
         {
           "name": "exampleValues",
           "visibility": "internal",
-          "visibility_intent": "internal",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -102,14 +100,22 @@
           "line_start": 4,
           "line_end": 6,
           "return_type": {
-            "name": "List",
-            "arguments": [
-              {
-                "name": "String",
-                "kind": "reference"
-              }
-            ],
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "List"
+              },
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "String"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/Example.java",
@@ -117,9 +123,31 @@
             "qualified_name": "Example",
             "ordinal": 12884901889,
             "content_digest": "5fe228074158f568aa7e361ba130414452d1b778d4a39209c1772b8ee4981613"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [
+        "final"
+      ],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -174,9 +202,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 8,
   "code_line_count": 6,
-  "public_symbol_count": 0
+  "public_symbol_count": 0,
+  "callable_aliases": [],
+  "member_relations": []
 }

@@ -6,7 +6,8 @@ from ....shared.code.models.capabilities.fact_capability import FactCapability
 from ....shared.code.models.capabilities.relationship_coverage import RelationshipCoverage
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
-from ....shared.code.models.sources.identity import FileId, ImportIdentity
+from ....shared.code.models.sources.file_id import FileId
+from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
 from ..domain import SourceExtractor
 from ..models.batch_config import BatchConfig
@@ -26,7 +27,7 @@ class PhpExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.php.php-parser",
-                version="5",
+                version="6",
                 language="php",
                 runtime="php",
             ),
@@ -57,14 +58,17 @@ class PhpExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.PARAMETERS,
                     status=CapabilityStatus.SUPPORTED,
-                    explanation="Callable parameter order, kind, annotation, and default presence are extracted.",
+                    explanation=(
+                        "Ordered bindings, authored defaults, independent variadic optionality, and by-reference "
+                        "markers are preserved."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Named references are structural; unions, intersections, and other authored type syntax are "
-                        "reported as unsupported."
+                        "Native types preserve names, nullable forms, unions, and intersections; unsupported syntax "
+                        "retains local evidence."
                     ),
                 ),
                 CapabilityCoverage(
@@ -78,7 +82,10 @@ class PhpExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.MODIFIERS,
                     status=CapabilityStatus.PARTIAL,
-                    explanation="Visibility intent, callable kind, and property member kind are normalized.",
+                    explanation=(
+                        "Authored visibility is separate from defaults and naming conventions; final and readonly "
+                        "modifiers are retained."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ATTRIBUTES,
@@ -90,8 +97,11 @@ class PhpExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ASSIGNED_VALUES,
-                    status=CapabilityStatus.UNSUPPORTED,
-                    explanation="PHP property assigned-value evidence is not extracted yet.",
+                    status=CapabilityStatus.PARTIAL,
+                    explanation=(
+                        "Authored property initializer expressions and unassigned declarations are preserved without "
+                        "resolving runtime values."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.INHERITANCE,

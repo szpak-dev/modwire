@@ -6,9 +6,15 @@ from functools import cached_property, singledispatchmethod
 from wireup import injectable
 
 from ......shared.code.models.declarations.declaration_family import DeclarationFamily
+from ......shared.code.models.declarations.source_alias_declaration_payload import SourceAliasDeclarationPayload
+from ......shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
 from ......shared.code.models.declarations.source_declaration import SourceDeclaration
+from ......shared.code.models.declarations.source_declaration_payload_kind import SourceDeclarationPayloadKind
+from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ......shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
 from ......shared.code.models.declarations.source_visibility import SourceVisibility
+from ......shared.code.models.declarations.source_visibility_convention_kind import SourceVisibilityConventionKind
+from ......shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from ......shared.code.models.inventories.inventory_coverage import InventoryCoverage
 from ......shared.code.models.inventories.inventory_status import InventoryStatus
 from ......shared.code.models.inventories.member_inventory_coverage import MemberInventoryCoverage
@@ -20,17 +26,21 @@ from ...observations.source_observation import PythonSourceObservation
 from ...observations.value_candidate import PythonValueCandidate
 from ..catalog import PythonSemanticCatalog
 from ..contribution import PythonSemanticContribution
+from ..library_symbol import PythonLibrarySymbol
+from ..policies.source_type_reader import PythonSourceTypeReader
 from ..policies.visibility_policy import PythonVisibilityPolicy
 from ..reader import PythonSemanticContributor
+from ..type_context import PythonTypeContext
 
 
 @injectable(as_type=PythonSemanticContributor, qualifier="50-value")
 @dataclass(frozen=True)
 class ValueSemanticContributor(PythonSemanticContributor):
     visibility: PythonVisibilityPolicy
+    types: PythonSourceTypeReader
 
     @cached_property
-    def has_final_annotation_dispatch(self) -> Callable[[ast.stmt], bool]:
+    def has_final_annotation_dispatch(self) -> Callable[[ast.stmt, PythonTypeContext], bool]:
         return self.has_final_annotation
 
     @cached_property
@@ -61,12 +71,17 @@ class ValueSemanticContributor(PythonSemanticContributor):
             if candidate.target not in catalog.scope_identities:
                 continue
             if catalog.scope_identities[candidate.target].family is DeclarationFamily.TYPE:
-                aliases.append(self.source_alias(candidate, catalog))
+                aliases.append(self.source_alias(candidate, catalog, context))
             else:
-                values.append(self.source_value(candidate, catalog))
+                values.append(self.source_value(candidate, catalog, context))
         return PythonSemanticContribution(values=tuple(values), declarations=tuple(aliases))
 
-    def source_alias(self, candidate: PythonValueCandidate, catalog: PythonSemanticCatalog) -> SourceDeclaration:
+    def source_alias(
+        self, candidate: PythonValueCandidate, catalog: PythonSemanticCatalog, context: PythonSourceContext
+    ) -> SourceDeclaration:
+        annotation_context = PythonTypeContext(context, catalog, candidate.binding_scope, frozenset()).for_declaration(
+            candidate.statement
+        )
         start, end = candidate.source_span
         absent = InventoryCoverage(status=InventoryStatus.NOT_APPLICABLE, limitations=())
         return SourceDeclaration(
@@ -74,7 +89,18 @@ class ValueSemanticContributor(PythonSemanticContributor):
             kind=SourceSymbolKind.TYPE_ALIAS,
             name=candidate.target.id,
             visibility=SourceVisibility.PUBLIC,
-            visibility_intent=self.visibility.classify(candidate.target.id),
+            visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
+            visibility_convention=SourceConventionalVisibility(
+                kind=SourceVisibilityConventionKind.NAMING, value=self.visibility.classify(candidate.target.id)
+            ),
+            modifiers=(),
+            type_parameters=self.types.type_parameters(
+                annotation_context.declared_parameters(candidate.statement), annotation_context
+            ),
+            payload=SourceAliasDeclarationPayload(
+                kind=SourceDeclarationPayloadKind.ALIAS,
+                target=self.types.read(candidate.statement.value, annotation_context),
+            ),
             declaration_annotations=(),
             line_count=end - start + 1,
             placement=catalog.placement(candidate.binding_scope),
@@ -87,17 +113,24 @@ class ValueSemanticContributor(PythonSemanticContributor):
         self,
         candidate: PythonValueCandidate,
         catalog: PythonSemanticCatalog,
+        context: PythonSourceContext,
     ) -> SourceValue:
+        annotation_context = PythonTypeContext(context, catalog, candidate.binding_scope, frozenset())
         start, end = candidate.source_span
+        final = self.has_final_annotation_dispatch(candidate.statement, annotation_context)
         return SourceValue(
             declaration_id=catalog.scope_identities[candidate.target],
             name=candidate.target.id,
             visibility=SourceVisibility.PUBLIC,
-            visibility_intent=self.visibility.classify(candidate.target.id),
+            visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
+            visibility_convention=SourceConventionalVisibility(
+                kind=SourceVisibilityConventionKind.NAMING, value=self.visibility.classify(candidate.target.id)
+            ),
+            modifiers=(SourceModifierKind.FINAL,) if final else (),
             line_count=end - start + 1,
             declaration_kind=(
                 SourceValueDeclarationKind.CONSTANT
-                if self.is_constant(candidate)
+                if candidate.target.id.isupper() or final
                 else SourceValueDeclarationKind.ASSIGNMENT
             ),
             value_kind=self.value_kind_dispatch(candidate.statement),
@@ -105,16 +138,16 @@ class ValueSemanticContributor(PythonSemanticContributor):
             placement=catalog.placement(candidate.binding_scope),
         )
 
-    def is_constant(self, candidate: PythonValueCandidate) -> bool:
-        return candidate.target.id.isupper() or self.has_final_annotation_dispatch(candidate.statement)
-
     @singledispatchmethod
-    def has_final_annotation(self, statement: ast.stmt) -> bool:
+    def has_final_annotation(self, statement: ast.stmt, context: PythonTypeContext) -> bool:
         return False
 
     @has_final_annotation.register
-    def annotated_has_final_annotation(self, statement: ast.AnnAssign) -> bool:
-        return ast.unparse(statement.annotation).rsplit(".", 1)[-1] == "Final"
+    def annotated_has_final_annotation(self, statement: ast.AnnAssign, context: PythonTypeContext) -> bool:
+        return self.types.annotation_symbol(statement.annotation, context) in (
+            PythonLibrarySymbol.TYPING_FINAL,
+            PythonLibrarySymbol.EXTENSIONS_FINAL,
+        )
 
     @singledispatchmethod
     def value_kind(self, statement: ast.stmt) -> SourceSymbolKind:

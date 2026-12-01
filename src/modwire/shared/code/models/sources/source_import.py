@@ -2,8 +2,9 @@ from pydantic import Field
 
 from ....values.models.value_model import ValueModel
 from ..dependencies.source_dependency_resolution import SourceDependencyResolution
-from .identity import FileId, ImportSpecifier
+from .file_id import FileId
 from .import_crossing_type import ImportCrossingType
+from .import_specifier import ImportSpecifier
 from .source_imported_symbol import SourceImportedSymbol
 
 

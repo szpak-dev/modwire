@@ -227089,6 +227089,207 @@ class SourceInvariantFailure extends Error {
 }
 class InputContractFailure extends Error {
 }
+class NativeTable {
+    references;
+    values = [];
+    keys = new Map();
+    offset = 0;
+    constructor(references) {
+        this.references = references;
+    }
+    add(value, key) {
+        const retained = this.references.get(value);
+        if (retained !== undefined)
+            return retained.local;
+        const encoded = JSON.stringify(key);
+        let entry = this.keys.get(encoded);
+        if (entry === undefined) {
+            entry = { local: this.values.length, index: 0 };
+            this.keys.set(encoded, entry);
+            this.values.push(value);
+        }
+        this.references.set(value, entry);
+        return entry.local;
+    }
+    place(offset) {
+        this.offset = offset;
+        for (const entry of this.keys.values())
+            entry.index = offset + entry.local;
+    }
+}
+class NativeSourceRecord {
+    references = new WeakMap();
+    identities = new NativeTable(this.references);
+    targets = new NativeTable(this.references);
+    coverages = new NativeTable(this.references);
+    member_inventories = new NativeTable(this.references);
+    namespaces = new NativeTable(this.references);
+    placements = new NativeTable(this.references);
+    assignments = new NativeTable(this.references);
+    visibility_conventions = new NativeTable(this.references);
+    callable_memberships = new NativeTable(this.references);
+    parameter_defaults = new NativeTable(this.references);
+    parameter_metadata = new NativeTable(this.references);
+    type_nodes = new NativeTable(this.references);
+    types = new NativeTable(this.references);
+    declaration_payloads = new NativeTable(this.references);
+    parameters = new NativeTable(this.references);
+    tables = {
+        identities: this.identities, targets: this.targets, coverages: this.coverages,
+        member_inventories: this.member_inventories, namespaces: this.namespaces, placements: this.placements,
+        assignments: this.assignments, visibility_conventions: this.visibility_conventions,
+        callable_memberships: this.callable_memberships, parameter_defaults: this.parameter_defaults,
+        parameter_metadata: this.parameter_metadata, type_nodes: this.type_nodes, types: this.types,
+        declaration_payloads: this.declaration_payloads, parameters: this.parameters,
+    };
+    identity(value) {
+        return this.identities.add(value, [value.family, value.qualified_name, value.ordinal]);
+    }
+    target(value) {
+        return this.targets.add(value, value.kind === 'resolved' ? [value.kind, this.identity(value.declaration_id)] : [value.kind, value.reason]);
+    }
+    coverage(value) { return this.coverages.add(value, [value.status, value.limitations]); }
+    placement(value) {
+        const namespace = value.namespace;
+        const namespaceKey = this.namespaces.add(namespace, namespace.kind === 'none' ? [namespace.kind] : [namespace.kind, namespace.namespace_reference, this.target(namespace.target)]);
+        const scope = value.lexical_scope;
+        const container = scope.kind === 'block' ? scope.container : scope;
+        const containerKey = container.kind === 'file' ? [container.kind] : [container.kind, this.identity(container.declaration_id)];
+        return this.placements.add(value, [namespaceKey, scope.kind, containerKey, ...(scope.kind === 'block' ? [scope.start_utf8_offset, scope.end_utf8_offset] : [])]);
+    }
+    metadataKey(value) {
+        const defaultKey = this.parameter_defaults.add(value.default, value.default.kind === 'absent' ? ['absent'] : ['authored', value.default.expression]);
+        return [value.kind, value.binding, defaultKey, value.is_optional, value.is_by_reference];
+    }
+    typeNode(value) {
+        const retained = this.references.get(value);
+        if (retained !== undefined)
+            return retained.local;
+        const form = value.form;
+        const formKey = form.kind === 'named' ? [form.kind, form.name] : form.kind === 'callable'
+            ? [form.kind, form.parameter_mode, form.parameter_metadata.map(item => this.parameter_metadata.add(item, this.metadataKey(item)))] : [form.kind];
+        return this.type_nodes.add(value, [formKey, value.children.map(child => this.typeNode(child))]);
+    }
+    type(value) { return this.types.add(value, [this.typeNode(value.root), value.limitations]); }
+    parameter(value) { this.parameters.add(value, [...this.metadataKey(value), this.type(value.type)]); }
+    typeParameters(values) {
+        for (const value of values) {
+            for (const bound of value.bounds)
+                this.type(bound);
+            this.type(value.default);
+        }
+    }
+    symbol(value) {
+        this.identity(value.declaration_id);
+        this.placement(value.placement);
+        this.visibility_conventions.add(value.visibility_convention, [value.visibility_convention.kind]);
+    }
+    callable(value) {
+        this.symbol(value);
+        for (const parameter of value.parameters)
+            this.parameter(parameter);
+        this.type(value.return_type);
+        this.typeParameters(value.type_parameters);
+        const overload = value.overload;
+        this.callable_memberships.add(overload, overload.membership_kind === 'standalone' ? ['standalone'] : ['group', this.placement(overload.placement), overload.name, overload.callable_kind]);
+    }
+    collect(facts) {
+        for (const value of facts.declarations) {
+            this.symbol(value);
+            this.typeParameters(value.type_parameters);
+            const payload = value.payload;
+            this.declaration_payloads.add(payload, payload.kind === 'alias' ? [payload.kind, this.type(payload.target)] : [payload.kind]);
+            const inventory = value.inventory;
+            this.member_inventories.add(inventory, [this.coverage(inventory.methods), this.coverage(inventory.abstract_methods), this.coverage(inventory.properties), this.coverage(inventory.signatures)]);
+            for (const method of [...value.methods, ...value.abstract_methods]) {
+                this.identity(method.owner_declaration_id);
+                this.callable(method);
+            }
+            for (const property of value.properties) {
+                this.symbol(property);
+                this.identity(property.owner_declaration_id);
+                this.type(property.type);
+                for (const origin of property.origins)
+                    this.placement(origin.placement);
+                for (const assigned of property.assigned_values)
+                    this.assignments.add(assigned, [assigned.kind, assigned.expression, assigned.reference]);
+            }
+            for (const signature of value.signatures) {
+                this.identity(signature.declaration_id);
+                this.identity(signature.owner_declaration_id);
+                this.placement(signature.placement);
+                for (const parameter of signature.parameters)
+                    this.parameter(parameter);
+                this.type(signature.return_type);
+                this.typeParameters(signature.type_parameters);
+            }
+        }
+        for (const callable of [...facts.functions, ...facts.callable_values, ...facts.anonymous_callables])
+            this.callable(callable);
+        for (const callable of facts.unresolved_methods) {
+            this.callable(callable);
+            this.target(callable.owner);
+        }
+        for (const value of facts.values)
+            this.symbol(value);
+        for (const namespace of facts.namespaces) {
+            this.identity(namespace.declaration_id);
+            this.placement(namespace.placement);
+        }
+        for (const item of facts.exports)
+            if (item.binding.kind === 'resolved')
+                for (const identity of item.binding.declaration_ids)
+                    this.identity(identity);
+        for (const relation of facts.declaration_relations) {
+            this.identity(relation.source_declaration_id);
+            this.target(relation.target);
+            this.type(relation.target_type);
+        }
+        for (const relation of facts.member_relations) {
+            this.identity(relation.source_declaration_id);
+            this.target(relation.target);
+        }
+        for (const call of facts.calls) {
+            this.identity(call.source_callable_id);
+            if (call.target_callable_id !== null)
+                this.identity(call.target_callable_id);
+        }
+        for (const coverage of Object.values(facts.inventory))
+            this.coverage(coverage);
+    }
+    encode(sourceId, digest, facts) {
+        this.collect(facts);
+        const record = { source_id: sourceId, texts: [sourceId, digest] };
+        const limits = new Map();
+        let offset = 2;
+        for (const [name, table] of Object.entries(this.tables)) {
+            table.place(offset);
+            record[name] = table.values;
+            limits.set(table.values, { offset, recursive: name === 'type_nodes' });
+            offset += table.values.length;
+        }
+        record.facts = facts;
+        const references = this.references;
+        let limit = offset;
+        return JSON.stringify(record, function (key, value) {
+            if (this === record)
+                limit = key === 'facts' ? offset : 0;
+            const table = limits.get(this);
+            if (table !== undefined)
+                limit = table.offset + (table.recursive ? Number(key) : 0);
+            if (this !== record && key === 'source_id' && value === sourceId && limit >= 2)
+                return 0;
+            if (key === 'content_digest' && value === digest && limit >= 2)
+                return 1;
+            if (value !== null && typeof value === 'object') {
+                const entry = references.get(value);
+                if (entry !== undefined && entry.index < limit)
+                    return entry.index;
+            }
+            return value;
+        });
+    }
+}
 class TypeScriptExtractor {
     sourceId;
     filePath;
@@ -227097,8 +227298,10 @@ class TypeScriptExtractor {
     source;
     digest;
     identities = new Map();
+    names = new Map();
     bindingsByScope = new Map();
     membersByContainer = new Map();
+    overloadsByParent = new Map();
     blockSpans = new Map();
     containers = new Map();
     callableNodes = new Map();
@@ -227106,7 +227309,13 @@ class TypeScriptExtractor {
     aliasTypes = new Map();
     declarations = new Map();
     callables = new Map();
-    inventory = {};
+    inventory;
+    methods = new Map();
+    functions = [];
+    callableValues = [];
+    anonymousCallables = [];
+    unresolvedMethods = [];
+    memberRelations = [];
     imports = [];
     exports = [];
     values = [];
@@ -227131,9 +227340,12 @@ class TypeScriptExtractor {
             throw new SourceParseFailure(filePath, location.line + 1, location.character + 1, ts_morph_1.ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
         }
         this.digest = (0, node_crypto_1.createHash)('sha256').update(content).digest('hex');
-        for (const family of ['declarations', 'functions', 'values', 'callable_values', 'anonymous_callables', 'namespaces', 'exports'])
-            this.inventory[family] = this.coverage();
-        this.inventory.unresolved_methods = this.coverage();
+        this.inventory = {
+            declarations: this.coverage(), functions: this.coverage(), values: this.coverage(),
+            callable_values: this.coverage(), anonymous_callables: this.coverage(), namespaces: this.coverage(),
+            exports: this.coverage(), unresolved_methods: this.coverage(),
+            callable_aliases: this.coverage('not_applicable'), member_relations: this.coverage(),
+        };
     }
     coverage(status = 'complete') { return { status, limitations: [] }; }
     limit(family, node, description) {
@@ -227166,8 +227378,16 @@ class TypeScriptExtractor {
     }
     createIdentity(node, family, name, container) {
         const parent = container === this.source ? undefined : this.identity(container);
-        return { source_id: this.sourceId, content_digest: this.digest, family,
+        const identity = { source_id: this.sourceId, content_digest: this.digest, family,
             qualified_name: parent === undefined ? name : `${parent.qualified_name}.${name}`, ordinal: node.getStart(this.source) + 1 };
+        this.names.set(identity, name);
+        return identity;
+    }
+    nativeName(identity) {
+        const name = this.names.get(identity);
+        if (name === undefined)
+            throw new SourceInvariantFailure('Declaration has no indexed native name.');
+        return name;
     }
     callableNode(node) {
         return ts_morph_1.ts.isFunctionDeclaration(node) || ts_morph_1.ts.isFunctionExpression(node) || ts_morph_1.ts.isArrowFunction(node) || ts_morph_1.ts.isMethodDeclaration(node)
@@ -227269,16 +227489,118 @@ class TypeScriptExtractor {
         return { lexical_scope: scope, namespace };
     }
     type(node) {
+        const limitations = [];
+        return { root: this.typeTree(node, [], limitations), limitations };
+    }
+    unsupportedType(node, position, limitations) {
+        limitations.push({ node_path: position, reason: 'unsupported_syntax',
+            location: { kind: 'source', start_line: this.line(node.getStart(this.source)), end_line: this.line(node.end - 1) },
+            syntax: { kind: 'observed', expression: node.getText(this.source) } });
+        return { form: { kind: 'unsupported' }, children: [] };
+    }
+    typeTree(node, position, limitations) {
         if (node === undefined)
-            return { kind: 'absent' };
-        if (ts_morph_1.ts.isTypeReferenceNode(node))
-            return { kind: 'reference', name: node.typeName.getText(this.source), arguments: node.typeArguments?.map(type => this.type(type)) ?? [] };
-        if ([ts_morph_1.ts.SyntaxKind.StringKeyword, ts_morph_1.ts.SyntaxKind.NumberKeyword, ts_morph_1.ts.SyntaxKind.BooleanKeyword, ts_morph_1.ts.SyntaxKind.VoidKeyword, ts_morph_1.ts.SyntaxKind.AnyKeyword, ts_morph_1.ts.SyntaxKind.UnknownKeyword, ts_morph_1.ts.SyntaxKind.NeverKeyword, ts_morph_1.ts.SyntaxKind.ObjectKeyword, ts_morph_1.ts.SyntaxKind.UndefinedKeyword, ts_morph_1.ts.SyntaxKind.BigIntKeyword, ts_morph_1.ts.SyntaxKind.SymbolKeyword].includes(node.kind))
-            return { kind: 'reference', name: node.getText(this.source), arguments: [] };
-        return { kind: 'unsupported' };
+            return { form: { kind: 'absent' }, children: [] };
+        if (ts_morph_1.ts.isParenthesizedTypeNode(node))
+            return this.typeTree(node.type, position, limitations);
+        if (ts_morph_1.ts.isTypeReferenceNode(node) || ts_morph_1.ts.isExpressionWithTypeArguments(node)) {
+            const arguments_ = node.typeArguments === undefined ? [] : node.typeArguments;
+            const name = ts_morph_1.ts.isTypeReferenceNode(node) ? node.typeName.getText(this.source) : node.expression.getText(this.source);
+            return { form: { kind: 'named', name }, children: arguments_.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
+        }
+        if (ts_morph_1.ts.isUnionTypeNode(node) || ts_morph_1.ts.isIntersectionTypeNode(node))
+            return {
+                form: { kind: ts_morph_1.ts.isUnionTypeNode(node) ? 'union' : 'intersection' },
+                children: node.types.map((child, index) => this.typeTree(child, [...position, index], limitations)),
+            };
+        if (ts_morph_1.ts.isArrayTypeNode(node))
+            return { form: { kind: 'array' }, children: [this.typeTree(node.elementType, [...position, 0], limitations)] };
+        if (ts_morph_1.ts.isTupleTypeNode(node))
+            return { form: { kind: 'tuple' }, children: node.elements.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
+        if (ts_morph_1.ts.isFunctionTypeNode(node)) {
+            if (node.typeParameters !== undefined && node.typeParameters.length !== 0)
+                return this.unsupportedType(node, position, limitations);
+            return { form: { kind: 'callable', parameter_mode: 'ordered', parameter_metadata: this.parameterMetadata(node.parameters) },
+                children: [...node.parameters.map((parameter, index) => this.typeTree(parameter.type, [...position, index], limitations)),
+                    this.typeTree(node.type, [...position, node.parameters.length], limitations)] };
+        }
+        if ([ts_morph_1.ts.SyntaxKind.StringKeyword, ts_morph_1.ts.SyntaxKind.NumberKeyword, ts_morph_1.ts.SyntaxKind.BooleanKeyword, ts_morph_1.ts.SyntaxKind.VoidKeyword,
+            ts_morph_1.ts.SyntaxKind.AnyKeyword, ts_morph_1.ts.SyntaxKind.UnknownKeyword, ts_morph_1.ts.SyntaxKind.NeverKeyword, ts_morph_1.ts.SyntaxKind.ObjectKeyword,
+            ts_morph_1.ts.SyntaxKind.UndefinedKeyword, ts_morph_1.ts.SyntaxKind.BigIntKeyword, ts_morph_1.ts.SyntaxKind.SymbolKeyword, ts_morph_1.ts.SyntaxKind.ThisType].includes(node.kind)
+            || (ts_morph_1.ts.isLiteralTypeNode(node) && node.literal.kind === ts_morph_1.ts.SyntaxKind.NullKeyword)) {
+            return { form: { kind: 'named', name: node.getText(this.source) }, children: [] };
+        }
+        return this.unsupportedType(node, position, limitations);
+    }
+    boundNames(binding) {
+        if (ts_morph_1.ts.isIdentifier(binding))
+            return [binding.text];
+        return binding.elements.flatMap(element => ts_morph_1.ts.isOmittedExpression(element) ? [] : this.boundNames(element.name));
+    }
+    parameterMetadata(parameters) {
+        let minimumArguments = 0;
+        parameters.forEach((parameter, position) => {
+            if (parameter.initializer === undefined && parameter.questionToken === undefined && parameter.dotDotDotToken === undefined) {
+                minimumArguments = position + 1;
+            }
+        });
+        return parameters.map((parameter, position) => ({
+            kind: parameter.dotDotDotToken === undefined ? 'positional_only' : 'variadic_positional',
+            binding: ts_morph_1.ts.isIdentifier(parameter.name) ? { kind: 'named', name: parameter.name.text } : { kind: 'pattern', syntax: parameter.name.getText(this.source), bound_names: this.boundNames(parameter.name) },
+            default: parameter.initializer === undefined ? { kind: 'absent' } : { kind: 'authored', expression: parameter.initializer.getText(this.source) },
+            is_optional: parameter.questionToken !== undefined || parameter.dotDotDotToken !== undefined
+                || (parameter.initializer !== undefined && position >= minimumArguments),
+            is_by_reference: false,
+        }));
     }
     parameters(parameters) {
-        return parameters.map(parameter => ({ name: parameter.name.getText(this.source), type: this.type(parameter.type), kind: parameter.dotDotDotToken === undefined ? 'positional' : 'variadic_positional', has_default: parameter.initializer !== undefined }));
+        const metadata = this.parameterMetadata(parameters);
+        return parameters.map((parameter, position) => ({ ...metadata[position], type: this.type(parameter.type) }));
+    }
+    typeParameters(parameters) {
+        if (parameters === undefined)
+            return [];
+        return parameters.map(parameter => {
+            const inward = this.modifier(parameter, ts_morph_1.ts.SyntaxKind.InKeyword);
+            const outward = this.modifier(parameter, ts_morph_1.ts.SyntaxKind.OutKeyword);
+            return { name: parameter.name.text, kind: 'type',
+                bound_kind: parameter.constraint === undefined ? 'none' : 'upper',
+                bounds: parameter.constraint === undefined ? [] : [this.type(parameter.constraint)],
+                default: this.type(parameter.default),
+                variance: inward && outward ? 'invariant' : inward ? 'contravariant' : outward ? 'covariant' : 'undeclared' };
+        });
+    }
+    symbolMetadata(node) {
+        const privateName = (ts_morph_1.ts.isPropertyDeclaration(node) || ts_morph_1.ts.isMethodDeclaration(node) || ts_morph_1.ts.isGetAccessorDeclaration(node) || ts_morph_1.ts.isSetAccessorDeclaration(node)) && ts_morph_1.ts.isPrivateIdentifier(node.name);
+        const explicit = privateName || [ts_morph_1.ts.SyntaxKind.PublicKeyword, ts_morph_1.ts.SyntaxKind.ProtectedKeyword, ts_morph_1.ts.SyntaxKind.PrivateKeyword].some(kind => this.modifier(node, kind));
+        return { visibility: privateName ? 'private' : this.visibility(node), visibility_origin: explicit ? 'explicit' : 'language_default',
+            visibility_convention: { kind: 'absent' }, modifiers: this.modifier(node, ts_morph_1.ts.SyntaxKind.ReadonlyKeyword) ? ['readonly'] : [] };
+    }
+    overload(node, kind, name, placement) {
+        if (!this.overloadCandidate(node))
+            return { membership_kind: 'standalone' };
+        if (!ts_morph_1.ts.isFunctionDeclaration(node)) {
+            const container = this.container(node);
+            const owner = this.identities.get(container);
+            const directMember = node.parent === container || (ts_morph_1.ts.isTypeAliasDeclaration(container) && node.parent === this.aliasType(container));
+            if (!directMember || owner === undefined || !['class', 'abstract_class', 'interface', 'type'].includes(owner.family))
+                return { membership_kind: 'standalone' };
+        }
+        const names = this.overloadsByParent.get(node.parent);
+        if (names === undefined)
+            throw new SourceInvariantFailure('Callable overload parent was not indexed.');
+        const kinds = names.get(name);
+        if (kinds === undefined)
+            throw new SourceInvariantFailure('Callable overload name was not indexed.');
+        const evidence = kinds.get(kind);
+        if (evidence === undefined)
+            throw new SourceInvariantFailure('Callable overload kind was not indexed.');
+        if (evidence.declarations === 0 || evidence.declarations + evidence.bodies < 2 || evidence.bodies > 1)
+            return { membership_kind: 'standalone' };
+        return { membership_kind: 'group', source_id: this.sourceId, content_digest: this.digest, placement, name, callable_kind: kind };
+    }
+    overloadCandidate(node) {
+        return ts_morph_1.ts.isFunctionDeclaration(node) || ts_morph_1.ts.isMethodDeclaration(node) || ts_morph_1.ts.isMethodSignature(node) || ts_morph_1.ts.isConstructorDeclaration(node);
     }
     bindingScope(node) {
         let current = node.parent;
@@ -227298,12 +227620,37 @@ class TypeScriptExtractor {
     }
     indexBindings() {
         for (const [node, identity] of this.identities) {
-            const name = identity.qualified_name.split('.').pop();
-            if (name === undefined)
-                throw new SourceInvariantFailure('Declaration identity has no name.');
+            const name = this.nativeName(identity);
             this.indexBinding(this.bindingsByScope, this.bindingScope(node), name, node);
             this.indexBinding(this.membersByContainer, this.container(node), name, node);
+            this.indexOverload(node, name);
         }
+    }
+    indexOverload(node, name) {
+        if (!this.overloadCandidate(node))
+            return;
+        const kind = this.callableNodes.get(node);
+        if (kind === undefined)
+            throw new SourceInvariantFailure('Callable overload candidate was not indexed.');
+        let names = this.overloadsByParent.get(node.parent);
+        if (names === undefined) {
+            names = new Map();
+            this.overloadsByParent.set(node.parent, names);
+        }
+        let kinds = names.get(name);
+        if (kinds === undefined) {
+            kinds = new Map();
+            names.set(name, kinds);
+        }
+        let evidence = kinds.get(kind);
+        if (evidence === undefined) {
+            evidence = { declarations: 0, bodies: 0 };
+            kinds.set(kind, evidence);
+        }
+        if (ts_morph_1.ts.isMethodSignature(node) || node.body === undefined)
+            evidence.declarations++;
+        else
+            evidence.bodies++;
     }
     indexBinding(index, scope, name, node) {
         let names = index.get(scope);
@@ -227363,89 +227710,174 @@ class TypeScriptExtractor {
     }
     emitCallable(node, kind) {
         const identity = this.identity(node);
-        const name = ts_morph_1.ts.isConstructorDeclaration(node) ? 'constructor' : identity.qualified_name.split('.').pop();
-        if (name === undefined)
-            throw new SourceInvariantFailure('Callable identity has no name.');
+        const name = this.nativeName(identity);
+        const placement = this.placement(node);
         const fact = { declaration_id: identity, source_id: this.sourceId, name, qualified_name: identity.qualified_name, kind,
-            visibility: this.visibility(node), visibility_intent: this.visibility(node), declaration_annotations: this.decorators(node),
+            ...this.symbolMetadata(node), declaration_annotations: this.decorators(node),
             line_start: this.line(node.getStart(this.source)), line_end: this.line(node.end - 1), line_count: this.lineCount(node),
-            parameters: this.parameters(node.parameters), return_type: this.type(node.type), decorators: this.decorators(node), docstring: '', placement: this.placement(node) };
-        if (identity.family === 'method') {
-            const container = this.container(node);
-            const owner = this.identities.get(container);
-            const directMember = node.parent === container || (ts_morph_1.ts.isTypeAliasDeclaration(container) && node.parent === this.aliasType(container));
-            if (directMember && owner !== undefined && ['class', 'abstract_class', 'interface', 'type'].includes(owner.family))
-                fact.owner_declaration_id = owner;
-            else {
-                fact.owner = { kind: 'unresolved', reason: 'dynamic' };
-                fact.receiver_reference = node.parent.getText(this.source);
-            }
+            parameters: this.parameters(node.parameters), return_type: this.type(node.type), type_parameters: this.typeParameters(node.typeParameters),
+            role: ts_morph_1.ts.isMethodSignature(node) || node.body === undefined ? 'declaration' : 'body',
+            overload: this.overload(node, kind, name, placement), decorators: this.decorators(node), docstring: '', placement };
+        if (kind === 'function') {
+            const callable = { ...fact, kind };
+            this.functions.push(callable);
+            return callable;
+        }
+        if (kind === 'anonymous') {
+            const callable = { ...fact, kind };
+            this.anonymousCallables.push(callable);
+            return callable;
         }
         if (kind === 'callable_value') {
-            fact.declaration_kind = ts_morph_1.ts.isVariableDeclaration(node.parent) ? this.valueDeclarationKind(node.parent) : 'assignment';
-            fact.value_kind = 'value_callable';
-            fact.scope = this.container(node) === this.source ? 'module' : 'local';
+            if (!ts_morph_1.ts.isVariableDeclaration(node.parent))
+                throw new SourceInvariantFailure('Callable value has no variable declaration.');
+            const callable = { ...fact, kind, declaration_kind: this.valueDeclarationKind(node.parent),
+                value_kind: 'value_callable', scope: this.container(node) === this.source ? 'module' : 'local' };
+            this.callableValues.push(callable);
+            return callable;
         }
-        return fact;
+        const container = this.container(node);
+        const owner = this.identities.get(container);
+        const directMember = node.parent === container || (ts_morph_1.ts.isTypeAliasDeclaration(container) && node.parent === this.aliasType(container));
+        if (directMember && owner !== undefined && ['class', 'abstract_class', 'interface', 'type'].includes(owner.family)) {
+            const callable = { ...fact, kind, owner_declaration_id: owner };
+            this.methods.set(identity, callable);
+            return callable;
+        }
+        const callable = { ...fact, kind, owner: { kind: 'unresolved', reason: 'dynamic' }, receiver_reference: node.parent.getText(this.source) };
+        this.unresolvedMethods.push(callable);
+        if (ts_morph_1.ts.isGetAccessorDeclaration(node) || ts_morph_1.ts.isSetAccessorDeclaration(node))
+            this.limit('member_relations', node, 'Accessor has no exact represented property owner.');
+        return callable;
     }
     valueDeclarationKind(node) {
         return ts_morph_1.ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts_morph_1.ts.NodeFlags.Const) !== 0 ? 'constant' : 'assignment';
     }
+    propertyType(node) {
+        if (ts_morph_1.ts.isEnumMember(node))
+            return this.type(undefined);
+        if (ts_morph_1.ts.isGetAccessorDeclaration(node) || ts_morph_1.ts.isSetAccessorDeclaration(node)) {
+            const callable = this.callables.get(this.identity(node));
+            if (callable === undefined)
+                throw new SourceInvariantFailure('Accessor callable was not emitted.');
+            if (ts_morph_1.ts.isGetAccessorDeclaration(node))
+                return callable.return_type;
+            const parameter = callable.parameters[0];
+            if (parameter !== undefined)
+                return parameter.type;
+            const limitations = [];
+            return { root: this.unsupportedType(node, [], limitations), limitations };
+        }
+        return this.type(node.type);
+    }
+    assignedValue(node) {
+        if (ts_morph_1.ts.isPropertyDeclaration(node) || ts_morph_1.ts.isParameter(node) || ts_morph_1.ts.isEnumMember(node)) {
+            if (node.initializer !== undefined)
+                return { kind: 'unresolved', expression: node.initializer.getText(this.source), reference: '' };
+        }
+        return { kind: 'unassigned', expression: '', reference: '' };
+    }
     emitProperty(node, owner) {
         const name = node.name.getText(this.source);
         const identity = { ...owner.declaration_id, family: 'property', qualified_name: `${owner.declaration_id.qualified_name}.${name}`, ordinal: node.getStart(this.source) + 1 };
-        const type = ts_morph_1.ts.isEnumMember(node) ? undefined : ts_morph_1.ts.isSetAccessor(node) ? node.parameters[0]?.type : node.type;
         const optional = (ts_morph_1.ts.isPropertyDeclaration(node) || ts_morph_1.ts.isPropertySignature(node) || ts_morph_1.ts.isParameter(node)) && node.questionToken !== undefined;
-        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: this.type(type), is_optional: optional,
-            visibility: this.visibility(node), member_kind: this.modifier(node, ts_morph_1.ts.SyntaxKind.StaticKeyword) || ts_morph_1.ts.isEnumMember(node) ? 'static' : 'instance', placement: this.placement(node),
-            assigned_values: [{ kind: 'unsupported', expression: '', reference: '' }] };
+        const placement = this.placement(node);
+        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: this.propertyType(node), is_optional: optional,
+            ...this.symbolMetadata(node), member_kind: this.modifier(node, ts_morph_1.ts.SyntaxKind.StaticKeyword) || ts_morph_1.ts.isEnumMember(node) ? 'static' : 'instance', placement,
+            origins: [{ kind: ts_morph_1.ts.isParameter(node) ? 'promoted_parameter' : ts_morph_1.ts.isEnumMember(node) ? 'enum_member'
+                        : ts_morph_1.ts.isGetAccessorDeclaration(node) || ts_morph_1.ts.isSetAccessorDeclaration(node) ? 'accessor' : 'field',
+                    placement, line_start: this.line(node.getStart(this.source)), line_end: this.line(node.end - 1) }],
+            assigned_values: [this.assignedValue(node)] };
+    }
+    retainProperty(node, owner, properties) {
+        const incoming = this.emitProperty(node, owner);
+        const key = JSON.stringify([incoming.name, incoming.member_kind]);
+        const existing = properties.get(key);
+        let property;
+        if (existing === undefined) {
+            property = incoming;
+            properties.set(key, property);
+            owner.properties.push(property);
+        }
+        else {
+            property = existing;
+            property.origins.push(...incoming.origins);
+            property.assigned_values.push(...incoming.assigned_values);
+            property.is_optional = property.is_optional || incoming.is_optional;
+            property.modifiers = [...new Set([...property.modifiers, ...incoming.modifiers])];
+            if (property.type.root.form.kind === 'absent')
+                property.type = incoming.type;
+        }
+        if (ts_morph_1.ts.isGetAccessorDeclaration(node) || ts_morph_1.ts.isSetAccessorDeclaration(node))
+            this.memberRelations.push({
+                source_declaration_id: this.identity(node), kind: ts_morph_1.ts.isGetAccessorDeclaration(node) ? 'getter_of' : 'setter_of',
+                target: { kind: 'resolved', declaration_id: property.declaration_id },
+            });
+    }
+    declarationTypeParameters(node) {
+        return ts_morph_1.ts.isEnumDeclaration(node) ? [] : this.typeParameters(node.typeParameters);
     }
     emitDeclaration(node, kind) {
         const identity = this.identity(node);
-        const fact = { declaration_id: identity, kind, name: node.name?.getText(this.source) ?? identity.qualified_name,
-            visibility: 'public', visibility_intent: 'public', declaration_annotations: this.decorators(node), line_count: this.lineCount(node),
-            methods: [], abstract_methods: [], properties: [], signatures: [], placement: this.placement(node), inventory: { methods: this.coverage(), abstract_methods: this.coverage(), properties: this.coverage(), signatures: this.coverage() } };
+        const fact = { declaration_id: identity, kind, name: node.name === undefined ? identity.qualified_name : node.name.getText(this.source),
+            ...this.symbolMetadata(node), declaration_annotations: this.decorators(node), line_count: this.lineCount(node),
+            methods: [], abstract_methods: [], properties: [], signatures: [], type_parameters: this.declarationTypeParameters(node),
+            payload: { kind: 'ordinary' }, placement: this.placement(node),
+            inventory: { methods: this.coverage(), abstract_methods: this.coverage(), properties: this.coverage(), signatures: this.coverage() } };
         let members;
         if (ts_morph_1.ts.isTypeAliasDeclaration(node)) {
             const type = this.aliasType(node);
-            members = ts_morph_1.ts.isTypeLiteralNode(type) ? type.members : [];
-            if (ts_morph_1.ts.isFunctionTypeNode(type) || ts_morph_1.ts.isConstructorTypeNode(type))
-                fact.signatures.push(this.emitSignature(type, ts_morph_1.ts.isFunctionTypeNode(type) ? 'call' : 'construct'));
+            if (ts_morph_1.ts.isTypeLiteralNode(type)) {
+                fact.payload = { kind: 'object_alias' };
+                members = type.members;
+            }
+            else if (ts_morph_1.ts.isFunctionTypeNode(type) || ts_morph_1.ts.isConstructorTypeNode(type)) {
+                fact.payload = { kind: 'signature_alias' };
+                members = [];
+                fact.signatures.push(this.emitSignature(type, ts_morph_1.ts.isFunctionTypeNode(type) ? 'call' : 'construct', node));
+            }
+            else {
+                fact.payload = { kind: 'alias', target: this.type(type) };
+                members = [];
+            }
         }
         else
             members = node.members;
+        const properties = new Map();
         for (const member of members) {
             const identity = this.identities.get(member);
-            const callable = identity === undefined ? undefined : this.callables.get(identity);
-            if (callable !== undefined) {
-                if (ts_morph_1.ts.isMethodSignature(member) || this.modifier(member, ts_morph_1.ts.SyntaxKind.AbstractKeyword))
-                    fact.abstract_methods.push(callable);
-                else
-                    fact.methods.push(callable);
+            if (identity !== undefined) {
+                const callable = this.methods.get(identity);
+                if (callable !== undefined) {
+                    if (ts_morph_1.ts.isMethodSignature(member) || this.modifier(member, ts_morph_1.ts.SyntaxKind.AbstractKeyword))
+                        fact.abstract_methods.push(callable);
+                    else
+                        fact.methods.push(callable);
+                }
             }
-            if (ts_morph_1.ts.isPropertyDeclaration(member) || ts_morph_1.ts.isPropertySignature(member) || ts_morph_1.ts.isGetAccessorDeclaration(member) || ts_morph_1.ts.isSetAccessorDeclaration(member) || ts_morph_1.ts.isEnumMember(member)) {
-                if (!fact.properties.some(property => property.name === member.name.getText(this.source)))
-                    fact.properties.push(this.emitProperty(member, fact));
-            }
+            if (ts_morph_1.ts.isPropertyDeclaration(member) || ts_morph_1.ts.isPropertySignature(member) || ts_morph_1.ts.isGetAccessorDeclaration(member) || ts_morph_1.ts.isSetAccessorDeclaration(member) || ts_morph_1.ts.isEnumMember(member))
+                this.retainProperty(member, fact, properties);
             if (ts_morph_1.ts.isConstructorDeclaration(member))
                 for (const parameter of member.parameters) {
                     if ([ts_morph_1.ts.SyntaxKind.PublicKeyword, ts_morph_1.ts.SyntaxKind.ProtectedKeyword, ts_morph_1.ts.SyntaxKind.PrivateKeyword, ts_morph_1.ts.SyntaxKind.ReadonlyKeyword].some(kind => this.modifier(parameter, kind)))
-                        fact.properties.push(this.emitProperty(parameter, fact));
+                        this.retainProperty(parameter, fact, properties);
                 }
             if (ts_morph_1.ts.isCallSignatureDeclaration(member) || ts_morph_1.ts.isConstructSignatureDeclaration(member) || ts_morph_1.ts.isIndexSignatureDeclaration(member))
-                fact.signatures.push(this.emitSignature(member, ts_morph_1.ts.isCallSignatureDeclaration(member) ? 'call' : ts_morph_1.ts.isConstructSignatureDeclaration(member) ? 'construct' : 'index'));
+                fact.signatures.push(this.emitSignature(member, ts_morph_1.ts.isCallSignatureDeclaration(member) ? 'call' : ts_morph_1.ts.isConstructSignatureDeclaration(member) ? 'construct' : 'index', node));
         }
         if (ts_morph_1.ts.isClassDeclaration(node) || ts_morph_1.ts.isClassExpression(node) || ts_morph_1.ts.isInterfaceDeclaration(node))
-            for (const clause of node.heritageClauses ?? [])
+            for (const clause of node.heritageClauses === undefined ? [] : node.heritageClauses)
                 for (const type of clause.types) {
                     const reference = type.expression.getText(this.source);
-                    this.relations.push({ source_declaration_id: identity, kind: clause.token === ts_morph_1.ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements', target_reference: reference, target: this.resolve(reference, node) });
+                    this.relations.push({ source_declaration_id: identity, kind: clause.token === ts_morph_1.ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements', target_reference: reference, target: this.resolve(reference, node), target_type: this.type(type) });
                 }
         return fact;
     }
-    emitSignature(node, kind) {
-        return { kind, line_count: this.lineCount(node), declared_args: node.parameters.length,
-            optional_args: node.parameters.filter(parameter => parameter.questionToken !== undefined || parameter.initializer !== undefined).length };
+    emitSignature(node, kind, owner) {
+        return { declaration_id: this.createIdentity(node, 'signature', `<${kind}@${node.getStart(this.source)}>`, owner),
+            owner_declaration_id: this.identity(owner), kind, parameters: this.parameters(node.parameters), return_type: this.type(node.type),
+            type_parameters: this.typeParameters(node.typeParameters), line_start: this.line(node.getStart(this.source)),
+            line_end: this.line(node.end - 1), placement: this.placement(node) };
     }
     normalized(specifier) {
         return specifier.startsWith('.') ? node_path_1.default.relative(this.root, node_path_1.default.resolve(node_path_1.default.dirname(this.filePath), specifier)).split(node_path_1.default.sep).join('/').replace(/\.[^/.]+$/, '') : specifier;
@@ -227511,7 +227943,7 @@ class TypeScriptExtractor {
                 this.limit('callable_values', node, 'Destructured bindings cannot be tied to an exact callable value.');
             }
             else if (this.identities.has(node)) {
-                const value = { declaration_id: this.identity(node), name: node.name.text, visibility: 'public', visibility_intent: 'public', line_count: this.lineCount(node), declaration_kind: this.valueDeclarationKind(node),
+                const value = { declaration_id: this.identity(node), name: node.name.text, ...this.symbolMetadata(node), line_count: this.lineCount(node), declaration_kind: this.valueDeclarationKind(node),
                     value_kind: node.initializer === undefined ? 'value_unknown' : ts_morph_1.ts.isClassExpression(node.initializer) ? 'value_class' : ts_morph_1.ts.isObjectLiteralExpression(node.initializer) ? 'value_object' : ts_morph_1.ts.isLiteralExpression(node.initializer) ? 'value_literal' : 'value_unknown',
                     scope: this.container(node) === this.source ? 'module' : 'local', placement: this.placement(node) };
                 this.values.push(value);
@@ -227519,9 +227951,7 @@ class TypeScriptExtractor {
         }
         if (this.modifier(node, ts_morph_1.ts.SyntaxKind.ExportKeyword) && this.identities.has(node)) {
             const identity = this.identity(node);
-            const name = identity.qualified_name.split('.').pop();
-            if (name === undefined)
-                throw new SourceInvariantFailure('Export has no native name.');
+            const name = this.nativeName(identity);
             this.export(this.modifier(node, ts_morph_1.ts.SyntaxKind.DefaultKeyword) ? 'default' : name, name, node, '', this.modifier(node, ts_morph_1.ts.SyntaxKind.DefaultKeyword));
         }
         if (ts_morph_1.ts.isVariableStatement(node) && this.modifier(node, ts_morph_1.ts.SyntaxKind.ExportKeyword))
@@ -227550,6 +227980,15 @@ class TypeScriptExtractor {
     calls() {
         const result = [];
         const ordinals = new Map();
+        const constructors = new Map();
+        for (const method of this.methods.values())
+            if (method.kind === 'constructor') {
+                const entries = constructors.get(method.owner_declaration_id);
+                if (entries === undefined)
+                    constructors.set(method.owner_declaration_id, [method]);
+                else
+                    entries.push(method);
+            }
         const visit = (node) => {
             if (ts_morph_1.ts.isCallExpression(node) || ts_morph_1.ts.isNewExpression(node)) {
                 let owner = this.container(node);
@@ -227562,7 +228001,7 @@ class TypeScriptExtractor {
                     const callable = target.kind === 'resolved' ? this.callables.get(target.declaration_id) : undefined;
                     let candidates = callable === undefined ? [] : [callable];
                     if (ts_morph_1.ts.isNewExpression(node) && target.kind === 'resolved')
-                        candidates = [...this.callables.values()].filter(callable => callable.kind === 'constructor' && callable.owner_declaration_id === target.declaration_id);
+                        candidates = constructors.get(target.declaration_id) ?? [];
                     const ordinal = (ordinals.get(owner) ?? 0) + 1;
                     ordinals.set(owner, ordinal);
                     result.push({ source_callable_id: source.declaration_id, ordinal, target_callable_id: candidates.length === 1 ? candidates[0].declaration_id : null,
@@ -227584,9 +228023,8 @@ class TypeScriptExtractor {
         for (const [node, kind] of this.declarationNodes)
             this.declarations.set(node, this.emitDeclaration(node, kind));
         this.observe(this.source);
-        const callables = [...this.callables.values()];
-        return { imports: this.imports, exports: this.exports, namespaces: this.namespaces, declarations: [...this.declarations.values()], functions: callables.filter(callable => callable.kind === 'function'), values: this.values,
-            callable_values: callables.filter(callable => callable.kind === 'callable_value'), anonymous_callables: callables.filter(callable => callable.kind === 'anonymous'), unresolved_methods: callables.filter(callable => callable.owner !== undefined), calls: this.calls(), declaration_relations: this.relations, inventory: this.inventory,
+        return { imports: this.imports, exports: this.exports, namespaces: this.namespaces, declarations: [...this.declarations.values()], functions: this.functions, values: this.values,
+            callable_values: this.callableValues, anonymous_callables: this.anonymousCallables, unresolved_methods: this.unresolvedMethods, callable_aliases: [], member_relations: this.memberRelations, calls: this.calls(), declaration_relations: this.relations, inventory: this.inventory,
             line_count: this.content.split('\n').length, code_line_count: this.content.split('\n').filter(line => line.trim() !== '' && !line.trim().startsWith('//')).length, public_symbol_count: new Set(this.exports.filter(item => !item.is_reexport).map(item => item.name)).size };
     }
 }
@@ -227611,9 +228049,10 @@ class Script {
             throw new InputContractFailure('Expected a source path or --batch.');
         const inputs = batch ? this.readInput() : new Map([[node_path_1.default.relative(root, node_path_1.default.resolve(file)).replace(/\.[^/.]+$/, ''), file]]);
         for (const [id, file] of inputs) {
-            const result = new TypeScriptExtractor(id, node_path_1.default.resolve(file), root, node_fs_1.default.readFileSync(file, 'utf8')).extract();
+            const extractor = new TypeScriptExtractor(id, node_path_1.default.resolve(file), root, node_fs_1.default.readFileSync(file, 'utf8'));
+            const result = extractor.extract();
             if (batch) {
-                if (!process.stdout.write(JSON.stringify([id, result]) + '\n'))
+                if (!process.stdout.write(new NativeSourceRecord().encode(id, extractor.digest, result) + '\n'))
                     await (0, node_events_1.once)(process.stdout, 'drain');
             }
             else

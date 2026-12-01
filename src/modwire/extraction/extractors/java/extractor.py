@@ -7,7 +7,8 @@ from ....shared.code.models.capabilities.relationship_coverage import Relationsh
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
 from ....shared.code.models.declarations.source_namespace_kind import SourceNamespaceKind
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
-from ....shared.code.models.sources.identity import FileId, ImportIdentity
+from ....shared.code.models.sources.file_id import FileId
+from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
 from ..domain import SourceExtractor
 from ..models.batch_config import BatchConfig
@@ -27,7 +28,7 @@ class JavaExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.java.javaparser",
-                version="4",
+                version="5",
                 language="java",
                 runtime="java",
             ),
@@ -58,14 +59,17 @@ class JavaExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.PARAMETERS,
                     status=CapabilityStatus.SUPPORTED,
-                    explanation="Callable parameter order, kind, and exact declared type are extracted.",
+                    explanation=(
+                        "Ordered positional bindings and variadic optionality are preserved; parameter types have "
+                        "independent local evidence."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Named references and ordered generic arguments are structural; wildcards, arrays, and other "
-                        "authored type syntax are reported as unsupported."
+                        "Native types preserve generic arguments, arrays, wildcard bounds, and compositions; "
+                        "unsupported children retain local evidence."
                     ),
                 ),
                 CapabilityCoverage(
@@ -76,7 +80,10 @@ class JavaExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.MODIFIERS,
                     status=CapabilityStatus.PARTIAL,
-                    explanation="Visibility, callable kind, and property member kind are normalized.",
+                    explanation=(
+                        "Authored visibility is separate from package and language defaults; authored final modifiers "
+                        "are retained."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ATTRIBUTES,
@@ -85,8 +92,11 @@ class JavaExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ASSIGNED_VALUES,
-                    status=CapabilityStatus.UNSUPPORTED,
-                    explanation="Java member assigned-value evidence is not extracted yet.",
+                    status=CapabilityStatus.PARTIAL,
+                    explanation=(
+                        "Authored property initializer expressions and unassigned declarations are preserved without "
+                        "resolving runtime values."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.INHERITANCE,

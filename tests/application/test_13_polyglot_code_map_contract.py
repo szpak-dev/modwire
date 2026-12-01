@@ -82,13 +82,13 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
             assert tuple(
                 item.qualified_name
                 for item in before_ids
-                if item.family is not DeclarationFamily.CALLABLE
+                if item.family not in (DeclarationFamily.CALLABLE, DeclarationFamily.SIGNATURE)
                 and "<anonymous>" not in item.qualified_name
                 and item not in before_unresolved
             ) == tuple(
                 item.qualified_name
                 for item in after_ids
-                if item.family is not DeclarationFamily.CALLABLE
+                if item.family not in (DeclarationFamily.CALLABLE, DeclarationFamily.SIGNATURE)
                 and "<anonymous>" not in item.qualified_name
                 and item not in after_unresolved
             )
@@ -97,6 +97,15 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
             )
             assert tuple(item.line_start + 1 for item in before.canonical_callables()) == tuple(
                 item.line_start for item in after.canonical_callables()
+            )
+            assert tuple(
+                (signature.kind, signature.line_start + 1, signature.line_end + 1)
+                for declaration in before.declarations
+                for signature in declaration.signatures
+            ) == tuple(
+                (signature.kind, signature.line_start, signature.line_end)
+                for declaration in after.declarations
+                for signature in declaration.signatures
             )
 
     @pytest.mark.parametrize("language", ("typescript", "java"))
@@ -307,10 +316,16 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
         )
 
     def test_incomplete_local_inventory_cannot_support_a_complete_producer_claim(self) -> None:
-        language = LanguageId("ruby")
+        language = LanguageId("python")
         binding = self.structural_binding(language.value)
         actual = self.application.generate_map(
             language.value, str(self.contract.binding_root(binding)), self.contract.binding_policy(binding)
+        )
+        receiver = actual.extraction.files["python/src/receiver_context.py"]
+        assert any(declaration.inventory.properties.limitations for declaration in receiver.declarations)
+        assert not any(
+            Discrepancy.FALSE_COMPLETENESS in result.discrepancies
+            for result in self.contract.evaluate_binding(self.application, language, actual, binding)
         )
         published = next(
             item for item in actual.producer.relationship_capabilities if item.family is RelationshipFamily.MEMBER
@@ -377,31 +392,26 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
             language.value, str(self.contract.binding_root(binding)), self.contract.binding_policy(binding)
         )
         files = dict(actual.extraction.files)
-        source = next(
-            source
-            for source in files.values()
-            if any(item.inventory.methods.limitations for item in source.declarations)
+        source = files["ruby_ownership/src/generated_receiver.rb"]
+        assert source.inventory.values.status is InventoryStatus.INCOMPLETE
+        assert source.inventory.values.limitations
+        assert not any(
+            result.subject == f"{source.file_id}:C11:file inventories" and result.discrepancies
+            for result in self.contract.evaluate_binding(self.application, language, actual, binding)
         )
-        declarations = tuple(
-            declaration.model_copy(
-                update={
-                    "inventory": declaration.inventory.model_copy(
-                        update={
-                            "methods": InventoryCoverage(status=InventoryStatus.COMPLETE, limitations=()),
-                        }
-                    ),
-                }
-            )
-            if declaration.inventory.methods.limitations
-            else declaration
-            for declaration in source.declarations
+        files[source.file_id] = source.model_copy(
+            update={
+                "inventory": source.inventory.model_copy(
+                    update={"values": InventoryCoverage(status=InventoryStatus.COMPLETE, limitations=())}
+                )
+            }
         )
-        files[source.file_id] = source.model_copy(update={"declarations": declarations})
         changed = actual.model_copy(update={"extraction": actual.extraction.model_copy(update={"files": files})})
         changed = CodeMap.model_validate_json(changed.to_json())
         findings = self.contract.evaluate_binding(self.application, language, changed, binding)
         assert any(
-            result.subject.endswith(":member inventories") and Discrepancy.FALSE_COMPLETENESS in result.discrepancies
+            result.subject == f"{source.file_id}:C11:file inventories"
+            and Discrepancy.FALSE_COMPLETENESS in result.discrepancies
             for result in findings
         )
 
@@ -427,7 +437,7 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
         shutil.copyfile(source, target)
 
         attack = target.parent / "attack.yaml"
-        attack.write_text("language: attack\n", encoding="utf-8")
+        attack.write_text(self.fixture_source("behavioral/configuration/invalid_language.yaml"), encoding="utf-8")
         with pytest.raises(FixtureContractError, match="language document inventory mismatch"):
             PolyglotFixtureContract(self.workspace)
         attack.unlink()
@@ -454,7 +464,10 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
         pair = next(iter(self.contract.matrix.index.languages.values()))
         contract_path = self.workspace / pair.contract.value
         original_contract = contract_path.read_text(encoding="utf-8")
-        contract_path.write_text(f"{original_contract}unexpected_contract_field: true\n", encoding="utf-8")
+        contract_path.write_text(
+            original_contract + self.fixture_source("behavioral/configuration/unexpected_field.yaml.fragment"),
+            encoding="utf-8",
+        )
 
         with pytest.raises(ValidationError, match="extra_forbidden"):
             PolyglotFixtureContract(self.workspace)
@@ -555,6 +568,36 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
             (language.value, relationship)
             for language, relationship, _expectation in self.contract.relationship_cases()
         } == {(language, relationship) for language in languages for relationship in RelationshipFamily}
+
+    @pytest.mark.parametrize(
+        ("language", "member"),
+        (("python", "None"), ("typescript", "undefined"), ("php", "int"), ("java", "String")),
+    )
+    def test_structured_type_claim_rejects_a_changed_member_and_recovers(self, language: str, member: str) -> None:
+        scenario = next(
+            scenario
+            for candidate, scenario in self.contract.scenario_cases()
+            if candidate.value == language and scenario.name.value == "type-reference-grammar-boundary"
+        )
+        code_map = self.application.generate_map(
+            language,
+            str(self.contract.fixture_root(LanguageId(language), scenario.fixture)),
+            self.scan_policy(),
+        )
+        original = code_map.to_json()
+        changed = original.replace(f'"name": "{member}"', '"name": "ExampleWrongType"')
+        assert changed != original
+        attacked = CodeMap.model_validate_json(changed)
+        results = self.contract.evaluate_scenario(attacked, scenario)
+        assert not next(
+            result
+            for wrapped, result in zip(scenario.claims, results, strict=True)
+            if wrapped.root.observation.root.kind is ObservationKind.TYPE_SLOT
+            and wrapped.root.observation.root.role.value == "parameter"
+            and wrapped.root.observation.root.position.root == 1
+        ).satisfied
+        assert all(result.satisfied for result in self.contract.evaluate_scenario(code_map, scenario))
+        assert code_map.to_json() == original
 
     def test_every_owned_fixture_inventory_is_exactly_declared_by_the_matrix(self) -> None:
         self.contract.validate_inventories()

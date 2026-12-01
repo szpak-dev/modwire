@@ -1,6 +1,6 @@
 import ast
 from dataclasses import dataclass, field
-from functools import singledispatchmethod
+from functools import cached_property, singledispatchmethod
 
 from .....shared.code.models.callables.source_anonymous_callable import SourceAnonymousCallable
 from .....shared.code.models.callables.source_call import SourceCall
@@ -10,10 +10,12 @@ from .....shared.code.models.callables.source_callable_value import SourceCallab
 from .....shared.code.models.callables.source_class_method import SourceClassMethod
 from .....shared.code.models.callables.source_function import SourceFunction
 from .....shared.code.models.declarations.declaration_identity import DeclarationIdentity
+from .....shared.code.models.declarations.source_binding_kind import SourceBindingKind
 from .....shared.code.models.declarations.source_declaration import SourceDeclaration
 from .....shared.code.models.declarations.source_declaration_relation import SourceDeclarationRelation
 from .....shared.code.models.declarations.source_declaration_scope import SourceDeclarationScope
 from .....shared.code.models.declarations.source_file_scope import SourceFileScope
+from .....shared.code.models.declarations.source_member_relation import SourceMemberRelation
 from .....shared.code.models.declarations.source_namespace import SourceNamespace
 from .....shared.code.models.declarations.source_no_namespace import SourceNoNamespace
 from .....shared.code.models.declarations.source_placement import SourcePlacement
@@ -24,8 +26,13 @@ from .....shared.code.models.sources.source_export import SourceExport
 from .....shared.code.models.sources.source_import import SourceImport
 from .....shared.code.models.values.source_class_property import SourceClassProperty
 from .....shared.code.models.values.source_value import SourceValue
+from ...models.extractor_invariant_error import ExtractorInvariantError
+from ...models.extractor_invariant_violation import ExtractorInvariantViolation
+from ..observations.import_candidate import PythonImportCandidate
 from ..observations.inventory_evidence import PythonInventoryEvidence
 from .contribution import PythonSemanticContribution
+from .library_symbol import PythonLibrarySymbol
+from .type_observation import PythonTypeObservation
 
 
 @dataclass(frozen=True)
@@ -33,11 +40,23 @@ class PythonSemanticCatalog:
     scope_identities: dict[ast.AST, DeclarationIdentity]
     binding_scopes: dict[ast.AST, ast.AST]
     bindings: dict[tuple[ast.AST, str], tuple[ast.AST, ...]]
+    import_bindings: dict[tuple[ast.AST, str], tuple[PythonImportCandidate, ...]]
     callable_kinds: dict[ast.AST, SourceCallableKind]
     inventory: PythonInventoryEvidence
     unresolved_bindings: dict[ast.AST, dict[str, SourceUnresolvedReason]]
     wildcard_scopes: frozenset[ast.AST]
+    type_observations: dict[tuple[ast.expr | None, ast.AST, frozenset[str]], PythonTypeObservation] = field(
+        default_factory=dict[tuple[ast.expr | None, ast.AST, frozenset[str]], PythonTypeObservation]
+    )
+    library_references: dict[tuple[str, ast.AST], PythonLibrarySymbol] = field(
+        default_factory=dict[tuple[str, ast.AST], PythonLibrarySymbol]
+    )
+    enum_exclusions: dict[ast.ClassDef, tuple[frozenset[str], bool]] = field(
+        default_factory=dict[ast.ClassDef, tuple[frozenset[str], bool]]
+    )
     placements: dict[ast.AST, SourcePlacement] = field(default_factory=dict[ast.AST, SourcePlacement])
+    generic_names: dict[ast.AST, frozenset[str]] = field(default_factory=dict[ast.AST, frozenset[str]])
+    visible_generic_names: dict[ast.AST, frozenset[str]] = field(default_factory=dict[ast.AST, frozenset[str]])
     receiver_names: dict[ast.AST, str] = field(default_factory=dict[ast.AST, str])
     parameter_bindings: dict[ast.AST, tuple[str, ...]] = field(default_factory=dict[ast.AST, tuple[str, ...]])
     lookup_parents: dict[ast.AST, ast.AST] = field(default_factory=dict[ast.AST, ast.AST])
@@ -52,6 +71,7 @@ class PythonSemanticCatalog:
     anonymous_callables: tuple[SourceAnonymousCallable, ...] = field(default_factory=tuple)
     calls: tuple[SourceCall, ...] = field(default_factory=tuple)
     declaration_relations: tuple[SourceDeclarationRelation, ...] = field(default_factory=tuple)
+    member_relations: tuple[SourceMemberRelation, ...] = field(default_factory=tuple)
     properties: dict[DeclarationIdentity, tuple[SourceClassProperty, ...]] = field(
         default_factory=dict[DeclarationIdentity, tuple[SourceClassProperty, ...]]
     )
@@ -68,11 +88,17 @@ class PythonSemanticCatalog:
             scope_identities=self.scope_identities,
             binding_scopes=self.binding_scopes,
             bindings=self.bindings,
+            import_bindings=self.import_bindings,
             callable_kinds=self.callable_kinds,
             inventory=self.inventory,
             unresolved_bindings=self.unresolved_bindings,
             wildcard_scopes=self.wildcard_scopes,
+            type_observations=self.type_observations,
+            library_references=self.library_references,
+            enum_exclusions=self.enum_exclusions,
             placements=self.placements,
+            generic_names=self.generic_names,
+            visible_generic_names=self.visible_generic_names,
             receiver_names=self.receiver_names,
             parameter_bindings=self.parameter_bindings,
             lookup_parents=self.lookup_parents,
@@ -87,11 +113,16 @@ class PythonSemanticCatalog:
             anonymous_callables=(*self.anonymous_callables, *contribution.anonymous_callables),
             calls=(*self.calls, *contribution.calls),
             declaration_relations=(*self.declaration_relations, *contribution.declaration_relations),
+            member_relations=(*self.member_relations, *contribution.member_relations),
             properties=properties,
             line_count=self.line_count + contribution.line_count,
             code_line_count=self.code_line_count + contribution.code_line_count,
             public_symbol_count=self.public_symbol_count + contribution.public_symbol_count,
         )
+
+    @cached_property
+    def methods_by_identity(self) -> dict[DeclarationIdentity, SourceClassMethod]:
+        return {method.declaration_id: method for method in self.methods}
 
     def canonical_callables(self) -> tuple[SourceCallable, ...]:
         callables: tuple[SourceCallable, ...] = (
@@ -212,3 +243,81 @@ class PythonSemanticCatalog:
             scope = self.binding_scopes[scope]
             if callable_scope:
                 scope = self.lookup_parent(scope)
+
+    def previous_binding(
+        self, name: str, scope: ast.AST, before: DeclarationIdentity
+    ) -> SourceResolvedTarget | SourceUnresolvedTarget:
+        target: SourceResolvedTarget | SourceUnresolvedTarget = SourceUnresolvedTarget(
+            reason=SourceUnresolvedReason.UNOBSERVED
+        )
+        key = (scope, name)
+        if key not in self.bindings:
+            return target
+        for node in self.bindings[key]:
+            identity = self.scope_identities[node]
+            if identity.ordinal >= before.ordinal:
+                continue
+            if target.kind is SourceBindingKind.UNRESOLVED or identity.ordinal > target.declaration_id.ordinal:
+                target = SourceResolvedTarget(declaration_id=identity)
+        return target
+
+    @cached_property
+    def library_symbols(self) -> dict[str, PythonLibrarySymbol]:
+        return {
+            symbol.value: symbol for symbol in PythonLibrarySymbol if symbol is not PythonLibrarySymbol.UNRECOGNIZED
+        }
+
+    def library_symbol(self, reference: str, binding_scope: ast.AST) -> PythonLibrarySymbol:
+        key = (reference, binding_scope)
+        if key not in self.library_references:
+            self.library_references[key] = self.read_library_symbol(reference, binding_scope)
+        return self.library_references[key]
+
+    def read_library_symbol(self, reference: str, binding_scope: ast.AST) -> PythonLibrarySymbol:
+        name, separator, suffix = reference.partition(".")
+        scope = binding_scope
+        while True:
+            key = (scope, name)
+            if scope in self.wildcard_scopes or name in self.parameter_names(scope):
+                return PythonLibrarySymbol.UNRECOGNIZED
+            if scope in self.unresolved_bindings and name in self.unresolved_bindings[scope]:
+                if self.unresolved_bindings[scope][name] is not SourceUnresolvedReason.EXTERNAL:
+                    return PythonLibrarySymbol.UNRECOGNIZED
+            if key in self.bindings and self.bindings[key]:
+                return PythonLibrarySymbol.UNRECOGNIZED
+            if key in self.import_bindings:
+                imports = self.import_bindings[key]
+                if len(imports) != 1 or imports[0].is_relative:
+                    return PythonLibrarySymbol.UNRECOGNIZED
+                imported = imports[0]
+                canonical = self.imported_name(imported.node, imported.alias) + separator + suffix
+                break
+            if scope not in self.binding_scopes:
+                if separator:
+                    return PythonLibrarySymbol.UNRECOGNIZED
+                canonical = f"builtins.{reference}"
+                break
+            scope = self.lookup_parent(self.binding_scopes[scope])
+        if canonical in self.library_symbols:
+            return self.library_symbols[canonical]
+        return PythonLibrarySymbol.UNRECOGNIZED
+
+    def library_member(self, owner: PythonLibrarySymbol, member: str) -> PythonLibrarySymbol:
+        canonical = f"{owner.value}.{member}"
+        if canonical in self.library_symbols:
+            return self.library_symbols[canonical]
+        return PythonLibrarySymbol.UNRECOGNIZED
+
+    @singledispatchmethod
+    def imported_name(self, node: ast.Import | ast.ImportFrom, alias: ast.alias) -> str:
+        raise ExtractorInvariantError(ExtractorInvariantViolation.UNSUPPORTED_IMPORT_CANDIDATE, type(node).__name__)
+
+    @imported_name.register
+    def module_import_name(self, node: ast.Import, alias: ast.alias) -> str:
+        return alias.name if alias.asname else alias.name.split(".", 1)[0]
+
+    @imported_name.register
+    def member_import_name(self, node: ast.ImportFrom, alias: ast.alias) -> str:
+        if node.module is None:
+            raise ExtractorInvariantError(ExtractorInvariantViolation.UNSUPPORTED_IMPORT_CANDIDATE, alias.name)
+        return f"{node.module}.{alias.name}"

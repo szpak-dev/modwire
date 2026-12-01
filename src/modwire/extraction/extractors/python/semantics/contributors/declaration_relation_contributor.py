@@ -9,13 +9,16 @@ from ...observations.source_observation import PythonSourceObservation
 from ..catalog import PythonSemanticCatalog
 from ..contribution import PythonSemanticContribution
 from ..policies.expression_reference_reader import PythonExpressionReferenceReader
+from ..policies.source_type_reader import PythonSourceTypeReader
 from ..reader import PythonSemanticContributor
+from ..type_context import PythonTypeContext
 
 
 @injectable(as_type=PythonSemanticContributor, qualifier="80-declaration-relation")
 @dataclass(frozen=True)
 class DeclarationRelationSemanticContributor(PythonSemanticContributor):
     references: PythonExpressionReferenceReader
+    types: PythonSourceTypeReader
 
     @property
     def order(self) -> int:
@@ -37,6 +40,12 @@ class DeclarationRelationSemanticContributor(PythonSemanticContributor):
                     kind=SourceDeclarationRelationKind.EXTENDS,
                     target_reference=reference,
                     target=target,
+                    target_type=self.types.read(
+                        candidate.base,
+                        PythonTypeContext(
+                            context, catalog, candidate.source.binding_scope, frozenset()
+                        ).for_declaration(candidate.source.node),
+                    ),
                 )
             )
         return PythonSemanticContribution(declaration_relations=tuple(relations))

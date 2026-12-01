@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from wireup import injectable
 
+from ....shared.code.models.callables.source_parameter_kind import SourceParameterKind
 from ....shared.code.models.callables.source_signature import SourceSignature
 from ...config.models.shape_rules import ShapeRules
 from ..domain import BaseShapeResolver, SymbolShapeResolverInterface
@@ -55,13 +56,16 @@ class SignatureResolver(SymbolShapeResolverInterface, BaseShapeResolver):
             self.limit_violation(
                 source_id=source_id,
                 rule_name=ShapeRuleKind.MAX_DECLARED_ARGS,
-                actual=signature.declared_args,
+                actual=len(signature.parameters),
                 limit=config.max_declared_args,
                 symbol_kind=ShapeSymbolKind.SIGNATURE,
                 symbol_name=symbol_name,
             )
         ]
-        if not config.allow_optional_method_args and signature.optional_args:
+        if not config.allow_optional_method_args and any(
+            parameter.kind is not SourceParameterKind.UNSUPPORTED and parameter.is_optional
+            for parameter in signature.parameters
+        ):
             violations.append(
                 ShapeViolation(
                     source_id=source_id,

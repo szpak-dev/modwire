@@ -33,7 +33,6 @@
     {
       "name": "example_types",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 6,
       "declaration_annotations": [],
       "declaration_id": {
@@ -57,55 +56,138 @@
       "line_end": 6,
       "parameters": [
         {
-          "name": "example_nested",
           "type": {
-            "name": "list",
-            "arguments": [
-              {
-                "name": "str",
-                "kind": "reference"
-              }
-            ],
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "list"
+              },
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "str"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            "limitations": []
           },
-          "kind": "positional"
-        },
-        {
-          "name": "example_unsupported",
-          "type": {
-            "kind": "unsupported"
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "example_nested"
           },
-          "kind": "positional"
-        },
-        {
-          "name": "example_absent",
-          "type": {
+          "default": {
             "kind": "absent"
           },
-          "kind": "positional"
+          "is_optional": false,
+          "is_by_reference": false
+        },
+        {
+          "type": {
+            "root": {
+              "form": {
+                "kind": "union"
+              },
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "str"
+                  },
+                  "children": []
+                },
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "None"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            "limitations": []
+          },
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "example_unsupported"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
+        },
+        {
+          "type": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "kind": "positional_or_named",
+          "binding": {
+            "kind": "named",
+            "name": "example_absent"
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
-        "name": "dict",
-        "arguments": [
-          {
-            "name": "str",
-            "kind": "reference"
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "dict"
           },
-          {
-            "name": "list",
-            "arguments": [
-              {
-                "name": "int",
-                "kind": "reference"
-              }
-            ],
-            "kind": "reference"
-          }
-        ],
-        "kind": "reference"
+          "children": [
+            {
+              "form": {
+                "kind": "named",
+                "name": "str"
+              },
+              "children": []
+            },
+            {
+              "form": {
+                "kind": "named",
+                "name": "list"
+              },
+              "children": [
+                {
+                  "form": {
+                    "kind": "named",
+                    "name": "int"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        "limitations": []
       },
-      "kind": "function"
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "unresolved_methods": [],
@@ -141,9 +223,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 6,
   "code_line_count": 6,
-  "public_symbol_count": 1
+  "public_symbol_count": 1,
+  "callable_aliases": [],
+  "member_relations": []
 }

@@ -8,12 +8,15 @@ from .base_test import ApplicationTestCase
 
 
 class TestModwireApplication(ApplicationTestCase):
-    def test_repeated_construction_returns_independent_applications(self) -> None:
+    def test_separate_applications_produce_the_same_public_result(self) -> None:
+        root = self.repository / "tests/fixtures/extraction_lifecycle/python/valid"
         application = ModwireApplication.create()
-        assert application is not self.application
-        assert application.architecture is not self.application.architecture
-        assert application.cli is not self.application.cli
-        assert application.extraction is not self.application.extraction
+
+        original = self.application.generate_map("python", str(root), self.scan_policy())
+        independent = application.generate_map("python", str(root), self.scan_policy())
+
+        assert independent == original
+        assert independent.extraction.files["example.py"].declarations[0].name == "ExampleValue"
 
     def test_public_application_exposes_the_report_catalog(self) -> None:
         assert tuple(item.id for item in self.application.catalog().reports) == (

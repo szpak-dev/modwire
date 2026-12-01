@@ -3,7 +3,14 @@ from typing import Self
 
 from pydantic import model_validator
 
-from modwire.application import CodeMap, FactCapability, FileId, RelationshipFamily
+from modwire.application import (
+    CodeMap,
+    FactCapability,
+    FileId,
+    RelationshipFamily,
+    SourceParameterBindingKind,
+    SourceParameterKind,
+)
 
 from ..claim_evaluator import FixtureClaimEvaluator
 from ..conclusion import Conclusion
@@ -240,10 +247,12 @@ class LanguageCapabilityMatrix(FixtureModel):
             for callable_fact in source.canonical_callables()
         }
         reference_parameters = {
-            (DeclarationIdentityKey(callable_fact.declaration_id), parameter.name)
+            (DeclarationIdentityKey(callable_fact.declaration_id), parameter.binding.name)
             for source in self.reference_code_map.extraction.files.values()
             for callable_fact in source.canonical_callables()
             for parameter in callable_fact.parameters
+            if parameter.kind is not SourceParameterKind.UNSUPPORTED
+            and parameter.binding.kind is SourceParameterBindingKind.NAMED
         }
         for bundle in self.languages.values():
             projection = bundle.reference_projection

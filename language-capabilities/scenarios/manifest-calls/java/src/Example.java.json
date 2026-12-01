@@ -6,7 +6,6 @@
     {
       "name": "Example",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 10,
       "declaration_annotations": [],
       "declaration_id": {
@@ -47,7 +46,6 @@
         {
           "name": "exampleTarget",
           "visibility": "internal",
-          "visibility_intent": "internal",
           "line_count": 3,
           "declaration_annotations": [],
           "declaration_id": {
@@ -79,17 +77,37 @@
           "line_end": 4,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "String",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "String"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/Example.java",
@@ -97,12 +115,21 @@
             "qualified_name": "Example",
             "ordinal": 4294967297,
             "content_digest": "487eed06a2c2977d89e9bf5e0add1c8ef27c77cee21476d00aa3f6cf7d3d8a48"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         },
         {
           "name": "exampleSource",
           "visibility": "internal",
-          "visibility_intent": "internal",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -134,17 +161,37 @@
           "line_end": 9,
           "parameters": [
             {
-              "name": "exampleValue",
               "type": {
-                "name": "String",
-                "kind": "reference"
+                "root": {
+                  "form": {
+                    "kind": "named",
+                    "name": "String"
+                  },
+                  "children": []
+                },
+                "limitations": []
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "exampleValue"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/Example.java",
@@ -152,9 +199,30 @@
             "qualified_name": "Example",
             "ordinal": 4294967297,
             "content_digest": "487eed06a2c2977d89e9bf5e0add1c8ef27c77cee21476d00aa3f6cf7d3d8a48"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [
+        "final"
+      ],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -237,9 +305,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 11,
   "code_line_count": 9,
-  "public_symbol_count": 0
+  "public_symbol_count": 0,
+  "callable_aliases": [],
+  "member_relations": []
 }

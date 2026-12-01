@@ -3,14 +3,28 @@ from dataclasses import dataclass
 from wireup import injectable
 
 from ....shared.code.models.callables.source_call import SourceCall
+from ....shared.code.models.callables.source_callable_alias import SourceCallableAlias
+from ....shared.code.models.callables.source_parameter import SourceParameter
+from ....shared.code.models.callables.source_parameter_kind import SourceParameterKind
+from ....shared.code.models.callables.source_parameter_metadata import SourceParameterMetadata
+from ....shared.code.models.callables.source_unsupported_parameter import SourceUnsupportedParameter
 from ....shared.code.models.declarations.declaration_identity import DeclarationIdentity
+from ....shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
 from ....shared.code.models.declarations.source_declaration import SourceDeclaration
+from ....shared.code.models.declarations.source_file_scope import SourceFileScope
+from ....shared.code.models.declarations.source_member_relation import SourceMemberRelation
+from ....shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ....shared.code.models.declarations.source_namespace_membership_kind import SourceNamespaceMembershipKind
+from ....shared.code.models.declarations.source_no_visibility_convention import SourceNoVisibilityConvention
 from ....shared.code.models.declarations.source_placement import SourcePlacement
+from ....shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from ....shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
+from ....shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
 from ....shared.code.models.declarations.source_visibility import SourceVisibility
+from ....shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from ....shared.code.models.dependencies.source_dependency_resolution import SourceDependencyResolution
 from ....shared.code.models.maps.code_map import CodeMap
+from ....shared.code.models.sources.source_file import SourceFile
 from ..contracts.manifest_compiler import ManifestCompiler
 from ..models.implementation_manifest import ImplementationManifest
 from ..models.implementation_manifest_validation_error import ImplementationManifestValidationError
@@ -25,6 +39,7 @@ from ..models.manifest_dependency_target_kind import ManifestDependencyTargetKin
 from ..models.manifest_fact_ordering import ManifestFactOrdering
 from ..models.manifest_namespace import ManifestNamespace
 from ..models.manifest_parameter import ManifestParameter
+from ..models.manifest_signature import ManifestSignature
 from ..models.manifest_span import ManifestSpan
 from ..models.manifest_symbol import ManifestSymbol
 
@@ -41,6 +56,9 @@ class CodeMapManifestCompiler(ManifestCompiler):
         import_identity: str,
         kind: SourceSymbolKind,
         visibility: SourceVisibility,
+        visibility_origin: SourceVisibilityOrigin,
+        visibility_convention: SourceConventionalVisibility | SourceNoVisibilityConvention,
+        modifiers: tuple[SourceModifierKind, ...],
     ) -> ManifestSymbol:
         return ManifestSymbol(
             id=declaration_id,
@@ -49,10 +67,53 @@ class CodeMapManifestCompiler(ManifestCompiler):
             else f"{import_identity}.{declaration_id.qualified_name}",
             kind=kind,
             visibility=visibility,
+            visibility_origin=visibility_origin,
+            visibility_convention=visibility_convention,
+            modifiers=modifiers,
         )
 
-    def attribute_id(self, owner_symbol_id: DeclarationIdentity, name: str) -> str:
-        return f"{owner_symbol_id.canonical()}::attribute:{name}"
+    def parameters(
+        self,
+        owner_id: DeclarationIdentity,
+        parameters: tuple[SourceParameter | SourceUnsupportedParameter, ...],
+    ) -> tuple[ManifestParameter, ...]:
+        result: list[ManifestParameter] = []
+        for position, parameter in enumerate(parameters):
+            metadata = (
+                parameter
+                if parameter.kind is SourceParameterKind.UNSUPPORTED
+                else SourceParameterMetadata(
+                    kind=parameter.kind,
+                    binding=parameter.binding,
+                    default=parameter.default,
+                    is_optional=parameter.is_optional,
+                    is_by_reference=parameter.is_by_reference,
+                )
+            )
+            result.append(
+                ManifestParameter(
+                    id=f"{owner_id.canonical()}:parameter:{position}",
+                    owner_id=owner_id,
+                    position=position,
+                    metadata=metadata,
+                )
+            )
+        return tuple(result)
+
+    def callable_owners(
+        self, source: SourceFile
+    ) -> dict[DeclarationIdentity, SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget]:
+        owners: dict[DeclarationIdentity, SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget] = {}
+        file_owner = SourceFileScope()
+        for callable_ in (*source.functions, *source.callable_values, *source.anonymous_callables):
+            owners[callable_.declaration_id] = file_owner
+        for declaration in source.declarations:
+            owner = SourceResolvedTarget(declaration_id=declaration.declaration_id)
+            for method in (*declaration.methods, *declaration.abstract_methods):
+                owners[method.declaration_id] = owner
+        for unresolved_method in source.unresolved_methods:
+            owners[unresolved_method.declaration_id] = unresolved_method.owner
+        return owners
 
     def compile(self, code_map: CodeMap) -> ImplementationManifest:
         namespaces: set[ManifestNamespace] = set()
@@ -60,6 +121,9 @@ class CodeMapManifestCompiler(ManifestCompiler):
         symbol_ids: set[str] = set()
         callables: list[ManifestCallable] = []
         parameters: list[ManifestParameter] = []
+        signatures: list[ManifestSignature] = []
+        callable_aliases: list[SourceCallableAlias] = []
+        member_relations: list[SourceMemberRelation] = []
         attributes: list[ManifestAttribute] = []
         annotations: list[ManifestAnnotation] = []
         source_calls: list[SourceCall] = []
@@ -69,6 +133,7 @@ class CodeMapManifestCompiler(ManifestCompiler):
         spans: list[ManifestSpan] = []
 
         for _, source_file in sorted(code_map.extraction.files.items(), key=lambda item: str(item[0])):
+            callable_owners = self.callable_owners(source_file)
             import_identity = str(source_file.import_identity)
             namespaces.update(
                 ManifestNamespace(kind=item.kind, qualified_name=item.qualified_name) for item in source_file.namespaces
@@ -81,11 +146,30 @@ class CodeMapManifestCompiler(ManifestCompiler):
                         import_identity,
                         declaration.kind,
                         declaration.visibility,
+                        declaration.visibility_origin,
+                        declaration.visibility_convention,
+                        declaration.modifiers,
                     )
                 )
                 symbol_ids.add(declaration.declaration_id.canonical())
                 attributes.extend(self.attributes(declaration))
                 annotations.extend(self.declaration_annotations(declaration))
+                for signature in declaration.signatures:
+                    signatures.append(
+                        ManifestSignature(
+                            id=signature.declaration_id,
+                            owner_id=signature.owner_declaration_id,
+                            kind=signature.kind,
+                        )
+                    )
+                    parameters.extend(self.parameters(signature.declaration_id, signature.parameters))
+                    spans.append(
+                        ManifestSpan(
+                            target_id=signature.declaration_id.canonical(),
+                            line_start=signature.line_start,
+                            line_end=signature.line_end,
+                        )
+                    )
             for function in source_file.functions:
                 symbols.append(
                     self.symbol(
@@ -94,6 +178,9 @@ class CodeMapManifestCompiler(ManifestCompiler):
                         import_identity,
                         SourceSymbolKind.FUNCTION,
                         function.visibility,
+                        function.visibility_origin,
+                        function.visibility_convention,
+                        function.modifiers,
                     )
                 )
                 symbol_ids.add(function.declaration_id.canonical())
@@ -105,6 +192,9 @@ class CodeMapManifestCompiler(ManifestCompiler):
                         import_identity,
                         value.value_kind,
                         value.visibility,
+                        value.visibility_origin,
+                        value.visibility_convention,
+                        value.modifiers,
                     )
                 )
                 symbol_ids.add(value.declaration_id.canonical())
@@ -119,10 +209,23 @@ class CodeMapManifestCompiler(ManifestCompiler):
                             import_identity,
                             SourceSymbolKind.CALLABLE,
                             callable_value.visibility,
+                            callable_value.visibility_origin,
+                            callable_value.visibility_convention,
+                            callable_value.modifiers,
                         )
                     )
                     symbol_ids.add(canonical_id)
-                callables.append(ManifestCallable(symbol_id=callable_id, callable_kind=callable_value.kind))
+                callables.append(
+                    ManifestCallable(
+                        symbol_id=callable_id,
+                        callable_kind=callable_value.kind,
+                        role=callable_value.role,
+                        overload=callable_value.overload,
+                        owner=callable_owners[callable_id],
+                        placement=callable_value.placement,
+                        name=callable_value.name,
+                    )
+                )
                 spans.append(
                     ManifestSpan(
                         target_id=canonical_id,
@@ -138,24 +241,16 @@ class CodeMapManifestCompiler(ManifestCompiler):
                     )
                     for decorator in callable_value.decorators
                 )
-                for position, parameter in enumerate(callable_value.parameters):
-                    parameter_id = f"{canonical_id}::parameter:{position}:{parameter.name}"
-                    parameters.append(
-                        ManifestParameter(
-                            id=parameter_id,
-                            callable_id=callable_id,
-                            position=position,
-                            name=parameter.name,
-                            kind=parameter.kind,
-                            has_default=parameter.has_default,
-                        )
-                    )
+                parameters.extend(self.parameters(callable_id, callable_value.parameters))
+            callable_aliases.extend(source_file.callable_aliases)
+            member_relations.extend(source_file.member_relations)
             source_calls.extend(source_file.calls)
             declaration_relations.extend(
                 ManifestDeclarationRelation(
                     source_symbol_id=relation.source_declaration_id,
                     kind=relation.kind,
                     target_reference=relation.target_reference,
+                    target=relation.target,
                 )
                 for relation in source_file.declaration_relations
             )
@@ -193,6 +288,9 @@ class CodeMapManifestCompiler(ManifestCompiler):
             symbols=tuple(sorted(symbols, key=self.ordering.key)),
             callables=tuple(sorted(callables, key=self.ordering.key)),
             parameters=tuple(sorted(parameters, key=self.ordering.key)),
+            signatures=tuple(sorted(signatures, key=self.ordering.key)),
+            callable_aliases=tuple(sorted(callable_aliases, key=self.ordering.key)),
+            member_relations=tuple(sorted(member_relations, key=self.ordering.key)),
             attributes=tuple(sorted(attributes, key=self.ordering.key)),
             annotations=tuple(sorted(annotations, key=self.ordering.key)),
             calls=tuple(sorted(source_calls, key=self.ordering.key)),
@@ -204,11 +302,15 @@ class CodeMapManifestCompiler(ManifestCompiler):
     def attributes(self, declaration: SourceDeclaration) -> tuple[ManifestAttribute, ...]:
         return tuple(
             ManifestAttribute(
-                id=self.attribute_id(declaration.declaration_id, attribute.name),
+                id=attribute.declaration_id,
                 owner_symbol_id=declaration.declaration_id,
                 name=attribute.name,
                 is_optional=attribute.is_optional,
                 visibility=attribute.visibility,
+                visibility_origin=attribute.visibility_origin,
+                visibility_convention=attribute.visibility_convention,
+                modifiers=attribute.modifiers,
+                origins=attribute.origins,
                 member_kind=attribute.member_kind,
                 assigned_values=attribute.assigned_values,
             )

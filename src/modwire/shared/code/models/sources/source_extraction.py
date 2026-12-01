@@ -5,7 +5,8 @@ from pydantic import model_validator
 from ....values.models.value_model import ValueModel
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
-from .identity import FileId, ImportIdentity
+from .file_id import FileId
+from .import_identity import ImportIdentity
 from .source_file import SourceFile
 from .source_manifest import SourceManifest
 

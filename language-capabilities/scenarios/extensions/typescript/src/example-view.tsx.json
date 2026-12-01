@@ -33,7 +33,6 @@
     {
       "name": "ExampleView",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 3,
       "declaration_annotations": [],
       "declaration_id": {
@@ -57,17 +56,64 @@
       "line_end": 3,
       "parameters": [
         {
-          "name": "{ exampleLabel }",
           "type": {
-            "kind": "unsupported"
+            "root": {
+              "form": {
+                "kind": "unsupported"
+              },
+              "children": []
+            },
+            "limitations": [
+              {
+                "node_path": [],
+                "location": {
+                  "kind": "source",
+                  "start_line": 1,
+                  "end_line": 1
+                },
+                "reason": "unsupported_syntax",
+                "syntax": {
+                  "kind": "observed",
+                  "expression": "{ exampleLabel: string }"
+                }
+              }
+            ]
           },
-          "kind": "positional"
+          "kind": "positional_only",
+          "binding": {
+            "kind": "pattern",
+            "syntax": "{ exampleLabel }",
+            "bound_names": [
+              "exampleLabel"
+            ]
+          },
+          "default": {
+            "kind": "absent"
+          },
+          "is_optional": false,
+          "is_by_reference": false
         }
       ],
       "return_type": {
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
         "kind": "absent"
       },
-      "kind": "function"
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "unresolved_methods": [],
@@ -103,9 +149,19 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 4,
   "code_line_count": 3,
-  "public_symbol_count": 1
+  "public_symbol_count": 1,
+  "callable_aliases": [],
+  "member_relations": []
 }

@@ -50,7 +50,6 @@
     {
       "name": "example.capability.gaps.ExampleMarker",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 3,
       "declaration_annotations": [],
       "declaration_id": {
@@ -102,7 +101,6 @@
         {
           "name": "exampleValue",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -144,8 +142,14 @@
           "line_start": 6,
           "line_end": 6,
           "return_type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/ExampleCapabilityGaps.java",
@@ -153,6 +157,17 @@
             "qualified_name": "example.capability.gaps.ExampleMarker",
             "ordinal": 21474836481,
             "content_digest": "b12a1280cde724caf3ae2945de0aaad72cba9dba687d65a905c1c7cff4b7ee10"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "declaration",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -175,8 +190,14 @@
           "name": "exampleValue",
           "is_optional": false,
           "type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -208,18 +229,64 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
+              "kind": "unassigned",
               "expression": "",
               "reference": ""
             }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "accessor",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "java/src/ExampleCapabilityGaps.java",
+                    "family": "interface",
+                    "qualified_name": "example.capability.gaps.ExampleMarker",
+                    "ordinal": 21474836481,
+                    "content_digest": "b12a1280cde724caf3ae2945de0aaad72cba9dba687d65a905c1c7cff4b7ee10"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "namespace_reference": "example.capability.gaps",
+                  "target": {
+                    "declaration_id": {
+                      "source_id": "java/src/ExampleCapabilityGaps.java",
+                      "family": "namespace",
+                      "qualified_name": "example.capability.gaps",
+                      "ordinal": 4294967297,
+                      "content_digest": "b12a1280cde724caf3ae2945de0aaad72cba9dba687d65a905c1c7cff4b7ee10"
+                    },
+                    "kind": "resolved"
+                  },
+                  "kind": "member"
+                }
+              },
+              "line_start": 6,
+              "line_end": 6
+            }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "example.capability.gaps.ExampleBase",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 6,
       "declaration_annotations": [
         "@ExampleMarker(exampleValue = \"exampleRuntimeAnnotation\")"
@@ -273,7 +340,6 @@
         {
           "name": "exampleMethod",
           "visibility": "internal",
-          "visibility_intent": "internal",
           "line_count": 1,
           "declaration_annotations": [],
           "declaration_id": {
@@ -315,8 +381,14 @@
           "line_start": 13,
           "line_end": 13,
           "return_type": {
-            "name": "void",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "void"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "java/src/ExampleCapabilityGaps.java",
@@ -324,6 +396,17 @@
             "qualified_name": "example.capability.gaps.ExampleBase",
             "ordinal": 38654705665,
             "content_digest": "b12a1280cde724caf3ae2945de0aaad72cba9dba687d65a905c1c7cff4b7ee10"
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -346,8 +429,14 @@
           "name": "exampleValue",
           "is_optional": false,
           "type": {
-            "name": "String",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "String"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "internal",
           "member_kind": "static",
@@ -379,18 +468,66 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "unresolved",
+              "expression": "\"example_value\"",
               "reference": ""
+            }
+          ],
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [
+            "final"
+          ],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "java/src/ExampleCapabilityGaps.java",
+                    "family": "class",
+                    "qualified_name": "example.capability.gaps.ExampleBase",
+                    "ordinal": 38654705665,
+                    "content_digest": "b12a1280cde724caf3ae2945de0aaad72cba9dba687d65a905c1c7cff4b7ee10"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "namespace_reference": "example.capability.gaps",
+                  "target": {
+                    "declaration_id": {
+                      "source_id": "java/src/ExampleCapabilityGaps.java",
+                      "family": "namespace",
+                      "qualified_name": "example.capability.gaps",
+                      "ordinal": 4294967297,
+                      "content_digest": "b12a1280cde724caf3ae2945de0aaad72cba9dba687d65a905c1c7cff4b7ee10"
+                    },
+                    "kind": "resolved"
+                  },
+                  "kind": "member"
+                }
+              },
+              "line_start": 11,
+              "line_end": 11
             }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "example.capability.gaps.ExampleChild",
       "visibility": "internal",
-      "visibility_intent": "internal",
       "line_count": 1,
       "declaration_annotations": [],
       "declaration_id": {
@@ -437,6 +574,17 @@
           "status": "not_applicable",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [
+        "final"
+      ],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     }
   ],
@@ -461,6 +609,16 @@
           "content_digest": "b12a1280cde724caf3ae2945de0aaad72cba9dba687d65a905c1c7cff4b7ee10"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleBase"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -497,9 +655,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 17,
   "code_line_count": 11,
-  "public_symbol_count": 0
+  "public_symbol_count": 0,
+  "callable_aliases": [],
+  "member_relations": []
 }

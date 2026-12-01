@@ -22,10 +22,8 @@ from modwire.application import (
     SourceParameter,
     SourcePlacement,
     SourceSignature,
-    SourceTypeAbsent,
     SourceTypeKind,
-    SourceTypeReference,
-    SourceTypeUnsupported,
+    SourceTypeObservation,
     SourceUnresolvedMethod,
 )
 
@@ -310,17 +308,34 @@ class FixtureClaimEvaluator:
             )
             present = (
                 bool(expected_slots)
-                and all(slot.kind is SourceTypeKind.REFERENCE for slot in expected_slots)
+                and all(
+                    slot.root.form.kind not in (SourceTypeKind.ABSENT, SourceTypeKind.UNSUPPORTED)
+                    for slot in expected_slots
+                )
                 and self.type_slots(source, observation.owner.value, observation.role, observation.position.root)
                 == expected_slots
             )
         elif observation.kind is ObservationKind.TYPE_SLOT:
             slots = self.type_slots(source, observation.owner.value, observation.role, observation.position.root)
             if state is ClaimState.UNSUPPORTED:
-                return self.result(any(slot.kind is SourceTypeKind.UNSUPPORTED for slot in slots), ClaimState.PRESENT)
+                return self.result(
+                    any(slot.root.form.kind is SourceTypeKind.UNSUPPORTED for slot in slots), ClaimState.PRESENT
+                )
             if state is ClaimState.ABSENT:
-                return self.result(any(slot.kind is SourceTypeKind.ABSENT for slot in slots), ClaimState.PRESENT)
-            present = any(slot.kind is SourceTypeKind.REFERENCE for slot in slots)
+                return self.result(
+                    any(slot.root.form.kind is SourceTypeKind.ABSENT for slot in slots), ClaimState.PRESENT
+                )
+            expected_slots = self.type_slots(
+                expected_source, observation.owner.value, observation.role, observation.position.root
+            )
+            present = (
+                bool(expected_slots)
+                and all(
+                    slot.root.form.kind not in (SourceTypeKind.ABSENT, SourceTypeKind.UNSUPPORTED)
+                    for slot in expected_slots
+                )
+                and slots == expected_slots
+            )
         elif observation.kind is ObservationKind.ANNOTATION:
             present = any(
                 owner == observation.owner.value and annotation == observation.expression.value
@@ -340,7 +355,7 @@ class FixtureClaimEvaluator:
         elif observation.kind is ObservationKind.MODIFIER:
             present = any(
                 item.declaration_id.qualified_name == observation.owner.value
-                and item.visibility_intent is observation.visibility
+                and item.visibility is observation.visibility
                 for item in (*source.declarations, *source.canonical_callables(), *source.values)
             ) or any(
                 item.declaration_id.qualified_name == observation.owner.value
@@ -425,7 +440,7 @@ class FixtureClaimEvaluator:
 
     def type_slots(
         self, source: SourceFile, owner: str, role: TypeSlotRole, position: int
-    ) -> tuple[SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported, ...]:
+    ) -> tuple[SourceTypeObservation, ...]:
         if role is TypeSlotRole.RETURN:
             return tuple(
                 callable_fact.return_type
@@ -445,6 +460,14 @@ class FixtureClaimEvaluator:
                 for declaration in source.declarations
                 for attribute_position, attribute in enumerate(declaration.properties)
                 if declaration.declaration_id.qualified_name == owner and attribute_position == position
+            )
+        if role is TypeSlotRole.RELATION:
+            return tuple(
+                relation.target_type
+                for index, relation in enumerate(
+                    item for item in source.declaration_relations if item.source_declaration_id.qualified_name == owner
+                )
+                if index == position
             )
         assert_never(role)
 
@@ -486,7 +509,7 @@ class FixtureClaimEvaluator:
             actual = tuple(
                 item
                 for item in manifest.parameters
-                if item.callable_id.qualified_name == observation.owner.value
+                if item.owner_id.qualified_name == observation.owner.value
                 and item.position == observation.position.root
             )
             if claim.state is ClaimState.ABSENT:
@@ -495,9 +518,7 @@ class FixtureClaimEvaluator:
                 )
             parameters = self.parameters(expected, observation.owner.value, observation.position.root)
             present = any(
-                item.name == parameter.name
-                and item.kind is parameter.kind
-                and item.has_default is parameter.has_default
+                item.metadata.model_dump(mode="json") == parameter.model_dump(mode="json", exclude={"type"})
                 for item in actual
                 for parameter in parameters
             )
@@ -685,10 +706,8 @@ class FixtureClaimEvaluator:
         returns = tuple(
             self.compare(
                 f"{source.file_id}:{Conclusion.TYPES}:{name.value}",
-                TypeAdapter(tuple[SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported, ...])
-                .dump_json((type_,))
-                .decode(),
-                TypeAdapter(tuple[SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported, ...])
+                TypeAdapter(tuple[SourceTypeObservation, ...]).dump_json((type_,)).decode(),
+                TypeAdapter(tuple[SourceTypeObservation, ...])
                 .dump_json(tuple(item.return_type for item in callables if item.qualified_name == name.value))
                 .decode(),
                 Discrepancy.INCORRECT,

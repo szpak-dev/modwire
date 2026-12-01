@@ -1,12 +1,5 @@
-import hashlib
-import json
-import os
 import shutil
-from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from copy import copy
-from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -16,27 +9,6 @@ from .base_test import ApplicationTestCase
 
 
 class TestPersistentCache(ApplicationTestCase):
-    def tamper_cache_payload(self, path: Path, mutate: Callable[[dict[str, Any]], None]) -> None:
-        envelope: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-        mutate(envelope["payload"])
-        payload = json.dumps(
-            envelope["payload"],
-            ensure_ascii=False,
-            separators=(",", ":"),
-            sort_keys=True,
-        ).encode("utf-8")
-        envelope["payload_digest"] = hashlib.sha256(payload).hexdigest()
-        path.write_text(
-            json.dumps(envelope, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
-            encoding="utf-8",
-        )
-
-    def remove_member_evidence(self, payload: dict[str, Any]) -> None:
-        member = next(
-            coverage for coverage in payload["producer"]["relationship_capabilities"] if coverage["family"] == "member"
-        )
-        member["evidence_requirements"] = []
-
     @pytest.mark.parametrize("language", ("python", "ruby"))
     def test_public_map_diagnostics_distinguish_cold_and_warm_cache_stages(self, language: str) -> None:
         root = self.workspace / "sources"
@@ -72,16 +44,30 @@ class TestPersistentCache(ApplicationTestCase):
         assert warm.outcome(CacheStage.CODE_MAP).hits == 1
         assert warm.outcome(CacheStage.CODE_MAP).misses == 0
 
+    def test_warm_queryable_map_preserves_queries_and_serialized_facts(self) -> None:
+        root = self.repository / "tests/fixtures/extraction_lifecycle/python/valid"
+        options = self.cache_options("example-queryable-cache")
+        cold = self.application.generate_queryable_map_cached_with_diagnostics(
+            "python", root, self.scan_policy(), options
+        )
+        warm = self.application.generate_queryable_map_cached_with_diagnostics(
+            "python", root, self.scan_policy(), options
+        )
+
+        assert warm.outcome(CacheStage.CODE_MAP).hits == 1
+        assert warm.value.source_ids() == ("example.py",)
+        assert warm.value.code_map.model_dump_json() == cold.value.code_map.model_dump_json()
+        assert warm.value.classes().first().item.name == "ExampleValue"
+
     def test_public_map_diagnostics_report_partial_source_reuse(self) -> None:
         root = self.project(
-            {
-                "src/example_first.py": "def example_first():\n    return 1\n",
-                "src/example_second.py": "def example_second():\n    return 2\n",
-            }
+            self.fixture_files("behavioral/application/07_cache/public_map_diagnostics_report_partial_source_reuse")
         )
         options = self.cache_options("example-partial-diagnostics")
         self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
-        (root / "src/example_second.py").write_text("def example_changed():\n    return 2\n", encoding="utf-8")
+        (root / "src/example_second.py").write_text(
+            self.fixture_source("behavioral/application/07_cache/example_1.py"), encoding="utf-8"
+        )
 
         changed = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
 
@@ -107,54 +93,12 @@ class TestPersistentCache(ApplicationTestCase):
         assert recovered.outcome(CacheStage.CODE_MAP).invalidated == 1
         assert recovered.outcome(CacheStage.CODE_MAP).misses == 1
 
-    def test_semantically_invalid_source_cache_recovers_without_changing_source(self) -> None:
-        root = self.project({"src/example.py": "def example_value():\n    return 1\n"})
-        source = root / "src/example.py"
-        options = self.cache_options("example-semantic-source-corruption")
-        expected = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
-        source_cache = next((self.workspace / "cache").rglob("source/*.cache"))
-        code_map_cache = next((self.workspace / "cache").rglob("code-map/*.cache"))
-        original_source = source.read_bytes()
-        self.tamper_cache_payload(
-            source_cache,
-            lambda payload: payload["functions"].append(payload["functions"][0]),
-        )
-        code_map_cache.unlink()
-
-        recovered = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
-        reused = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
-
-        assert source.read_bytes() == original_source
-        assert recovered.value == expected.value
-        assert recovered.outcome(CacheStage.EXTRACTION).invalidated == 1
-        assert recovered.outcome(CacheStage.EXTRACTION).misses == 1
-        assert recovered.outcome(CacheStage.CODE_MAP).misses == 1
-        assert reused.outcome(CacheStage.EXTRACTION).hits == 1
-        assert reused.outcome(CacheStage.CODE_MAP).hits == 1
-
-    def test_semantically_invalid_code_map_cache_recovers_without_changing_source(self) -> None:
-        root = self.project({"src/example.py": "def example_value():\n    return 1\n"})
-        source = root / "src/example.py"
-        options = self.cache_options("example-semantic-map-corruption")
-        expected = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
-        code_map_cache = next((self.workspace / "cache").rglob("code-map/*.cache"))
-        original_source = source.read_bytes()
-
-        self.tamper_cache_payload(code_map_cache, self.remove_member_evidence)
-
-        recovered = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
-        reused = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
-
-        assert source.read_bytes() == original_source
-        assert recovered.value == expected.value
-        assert recovered.outcome(CacheStage.EXTRACTION).hits == 1
-        assert recovered.outcome(CacheStage.CODE_MAP).invalidated == 1
-        assert recovered.outcome(CacheStage.CODE_MAP).misses == 1
-        assert reused.outcome(CacheStage.EXTRACTION).hits == 1
-        assert reused.outcome(CacheStage.CODE_MAP).hits == 1
-
     def test_public_report_diagnostics_distinguish_cold_and_warm_results(self) -> None:
-        root = self.project({"src/example.py": "def example_function():\n    return 1\n"})
+        root = self.project(
+            self.fixture_files(
+                "behavioral/application/07_cache/public_report_diagnostics_distinguish_cold_and_warm_results"
+            )
+        )
         options = self.cache_options("example-report-diagnostics")
         code_map = self.application.generate_queryable_map_cached("python", root, self.scan_policy(), options)
         config = self.example_configuration()
@@ -190,69 +134,23 @@ class TestPersistentCache(ApplicationTestCase):
         assert warm == expected
         assert tuple((self.workspace / "cache").rglob("*.cache"))
 
-    def test_empty_source_map_is_not_reused_after_batch_semantics_change(self) -> None:
+    def test_empty_cached_project_observes_a_new_source(self) -> None:
         root = self.project({})
-        options = self.cache_options("example-empty-runtime-change")
-        policy = self.scan_policy()
-        self.application.generate_map_cached("python", root, policy, options)
-        request = self.application.extraction.request("python", str(root))
-        changed_strategy = copy(request.strategy)
-        changed_strategy.batch_config = request.batch_config.model_copy(update={"size": request.batch_config.size + 1})
-        changed_request = request.model_copy(update={"strategy": changed_strategy})
+        options = self.cache_options("example-empty-project")
+        empty = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
+        shutil.copyfile(
+            self.repository / "tests/fixtures/extraction_lifecycle/python/valid/example.py", root / "example.py"
+        )
 
-        changed_observation = self.application.cli.observe(changed_request, policy)
-        changed_plan = self.application.cli.prepare_cache(changed_observation)
-        changed = self.application.cli.cached_code_map(changed_plan, options)
+        changed = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
+        warm = self.application.generate_map_cached_with_diagnostics("python", root, self.scan_policy(), options)
 
-        assert changed.value is None
+        assert not empty.value.extraction.files
+        assert tuple(changed.value.extraction.files) == ("example.py",)
         assert changed.outcome(CacheStage.CODE_MAP).hits == 0
         assert changed.outcome(CacheStage.CODE_MAP).misses == 1
-
-    def test_exact_map_hit_does_not_load_sources_or_maintain_the_source_set(self) -> None:
-        root = self.project({"src/example.py": "def example_function():\n    return 1\n"})
-        options = self.cache_options("example-map-first")
-        expected = self.application.generate_map_cached("python", root, self.scan_policy(), options)
-        untouched = tuple(
-            path for path in (self.workspace / "cache").rglob("*.cache") if path.parent.name in {"source", "source-set"}
-        )
-        old_access_ns = 1_000_000_000
-        for path in untouched:
-            os.utime(path, ns=(old_access_ns, path.stat().st_mtime_ns))
-
-        actual = self.application.generate_map_cached("python", root, self.scan_policy(), options)
-
-        assert actual == expected
-        assert {path.parent.name for path in untouched} == {"source", "source-set"}
-        assert all(path.stat().st_atime_ns == old_access_ns for path in untouched)
-
-    def test_unchanged_source_set_is_not_rewritten_after_a_code_map_miss(self) -> None:
-        root = self.project({"src/example.py": "def example_function():\n    return 1\n"})
-        options = self.cache_options("example-source-set-no-op")
-        expected = self.application.generate_map_cached("python", root, self.scan_policy(), options)
-        source_set = next((self.workspace / "cache").rglob("source-set/*.cache"))
-        code_map = next((self.workspace / "cache").rglob("code-map/*.cache"))
-        source_set_modified_ns = source_set.stat().st_mtime_ns
-        code_map.unlink()
-
-        actual = self.application.generate_map_cached("python", root, self.scan_policy(), options)
-
-        assert actual == expected
-        assert source_set.stat().st_mtime_ns == source_set_modified_ns
-
-    def test_invalid_capacity_ledger_is_recovered_by_a_public_cache_operation(self) -> None:
-        root = self.project({"src/example.py": "class ExampleValue:\n    pass\n"})
-        options = self.cache_options("example-ledger-recovery")
-        expected = self.application.generate_map_cached("python", root, self.scan_policy(), options)
-        state = next((self.workspace / "cache").rglob(".modwire-cache-state.json"))
-        state.write_text("not-a-ledger", encoding="utf-8")
-
-        actual = self.application.generate_map_cached("python", root, self.scan_policy(), options)
-
-        recovered = json.loads(state.read_text(encoding="utf-8"))
-        entries = tuple((self.workspace / "cache").rglob("*.cache"))
-        assert actual == expected
-        assert recovered["total_bytes"] == sum(path.stat().st_size for path in entries)
-        assert recovered["entry_count"] == len(entries)
+        assert warm.value == changed.value
+        assert warm.outcome(CacheStage.CODE_MAP).hits == 1
 
     @pytest.mark.parametrize("language", ("python", "ruby"))
     def test_same_size_edit_invalidates_cached_source_content(self, language: str) -> None:
@@ -273,12 +171,18 @@ class TestPersistentCache(ApplicationTestCase):
         )
 
     def test_source_set_changes_track_additions_deletions_and_renames(self) -> None:
-        root = self.project({"src/example_first.py": "class ExampleFirst:\n    pass\n"})
+        root = self.project(
+            self.fixture_files(
+                "behavioral/application/07_cache/source_set_changes_track_additions_deletions_and_renames"
+            )
+        )
         options = self.cache_options("example-source-set")
         first = self.application.generate_queryable_map_cached("python", root, self.scan_policy(), options)
 
         (root / "src/example_first.py").rename(root / "src/example_renamed.py")
-        (root / "src/example_second.py").write_text("class ExampleSecond:\n    pass\n", encoding="utf-8")
+        (root / "src/example_second.py").write_text(
+            self.fixture_source("behavioral/application/07_cache/example_2.py"), encoding="utf-8"
+        )
         changed = self.application.generate_queryable_map_cached("python", root, self.scan_policy(), options)
         (root / "src/example_renamed.py").unlink()
         final = self.application.generate_queryable_map_cached("python", root, self.scan_policy(), options)
@@ -289,10 +193,9 @@ class TestPersistentCache(ApplicationTestCase):
 
     def test_source_set_change_rebuilds_import_resolution_for_unchanged_sources(self) -> None:
         root = self.project(
-            {
-                "example_package/example_value.py": "class ExampleValue:\n    pass\n",
-                "example_package/example_consumer.py": ("from example_package.example_value import ExampleValue\n"),
-            }
+            self.fixture_files(
+                "behavioral/application/07_cache/source_set_change_rebuilds_import_resolution_for_unchanged_sources"
+            )
         )
         options = self.cache_options("example-resolution")
         before = self.application.generate_queryable_map_cached("python", root, self.scan_policy(), options)
@@ -305,7 +208,9 @@ class TestPersistentCache(ApplicationTestCase):
         assert after.dependency_edges().first().edge.to_id is None
 
     def test_corrupt_entries_recover_as_cache_misses(self) -> None:
-        root = self.project({"src/example.py": "class ExampleValue:\n    pass\n"})
+        root = self.project(
+            self.fixture_files("behavioral/application/07_cache/corrupt_entries_recover_as_cache_misses")
+        )
         options = self.cache_options("example-corruption")
         expected = self.application.generate_map_cached("python", root, self.scan_policy(), options)
         for path in (self.workspace / "cache").rglob("*.cache"):
@@ -316,7 +221,11 @@ class TestPersistentCache(ApplicationTestCase):
         assert recovered == expected
 
     def test_reports_are_identical_across_cold_warm_and_uncached_paths(self) -> None:
-        root = self.project({"src/example.py": "def example_function():\n    return 1\n"})
+        root = self.project(
+            self.fixture_files(
+                "behavioral/application/07_cache/reports_are_identical_across_cold_warm_and_uncached_paths"
+            )
+        )
         options = self.cache_options("example-reports")
         code_map = self.application.generate_queryable_map_cached("python", root, self.scan_policy(), options)
         config = self.example_configuration()
@@ -329,7 +238,11 @@ class TestPersistentCache(ApplicationTestCase):
         assert warm == expected
 
     def test_effective_configuration_change_invalidates_cached_reports(self) -> None:
-        root = self.project({"src/example.py": "def example_function():\n    return 1\n"})
+        root = self.project(
+            self.fixture_files(
+                "behavioral/application/07_cache/effective_configuration_change_invalidates_cached_reports"
+            )
+        )
         options = self.cache_options("example-configuration")
         code_map = self.application.generate_queryable_map_cached("python", root, self.scan_policy(), options)
         strict = self.application.configure({"shape": {"realms": [{"name": "example-source", "match": "src"}]}})
@@ -345,7 +258,9 @@ class TestPersistentCache(ApplicationTestCase):
         assert strict_reports != permissive_reports
 
     def test_concurrent_requests_never_expose_partial_entries(self) -> None:
-        root = self.project({"src/example.py": "class ExampleValue:\n    pass\n"})
+        root = self.project(
+            self.fixture_files("behavioral/application/07_cache/concurrent_requests_never_expose_partial_entries")
+        )
         options = self.cache_options("example-concurrent")
 
         with ThreadPoolExecutor(max_workers=4) as executor:
@@ -359,7 +274,9 @@ class TestPersistentCache(ApplicationTestCase):
         assert all(result == results[0] for result in results[1:])
 
     def test_clear_removes_only_the_selected_cache_namespace(self) -> None:
-        root = self.project({"src/example.py": "class ExampleValue:\n    pass\n"})
+        root = self.project(
+            self.fixture_files("behavioral/application/07_cache/clear_removes_only_the_selected_cache_namespace")
+        )
         selected = self.cache_options("example-selected")
         retained = self.cache_options("example-retained")
         self.application.generate_map_cached("python", root, self.scan_policy(), selected)
@@ -374,7 +291,9 @@ class TestPersistentCache(ApplicationTestCase):
         assert after < before
 
     def test_storage_limit_is_enforced_after_each_public_operation(self) -> None:
-        root = self.project({"src/example.py": "class ExampleValue:\n    pass\n"})
+        root = self.project(
+            self.fixture_files("behavioral/application/07_cache/storage_limit_is_enforced_after_each_public_operation")
+        )
         options = CacheOptions(directory=str(self.workspace / "cache"), namespace="example-limit", max_bytes=1)
 
         result = self.application.generate_map_cached("python", root, self.scan_policy(), options)

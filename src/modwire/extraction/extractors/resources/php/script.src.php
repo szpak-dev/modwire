@@ -181,18 +181,41 @@ function type_annotation(Node|Name|string|null $type): string {
     return node_name($type);
 }
 
-function source_type(Node|Name|string|null $type, NativeSourceRecord $record): NativeValueReference {
-    if ($type === null || $type === '') {
-        return $record->value('types', ['kind' => 'absent']);
+final class PhpSourceTypeReader {
+    private ?NativeValueReference $absent = null;
+    public function __construct(private readonly NativeSourceRecord $record, private readonly string $content) {}
+
+    public function read(?Node $type): NativeValueReference {
+        if ($type === null && $this->absent !== null) return $this->absent;
+        $limitations = [];
+        $root = $this->node($type, [], $limitations);
+        $value = $this->record->value('types', ['root' => $root, 'limitations' => $limitations]);
+        if ($type === null) $this->absent = $value;
+        return $value;
     }
-    if ($type instanceof Name || $type instanceof Node\Identifier || is_string($type)) {
-        return $record->value('types', [
-            'kind' => 'reference',
-            'name' => type_annotation($type),
-            'arguments' => [],
-        ]);
+
+    private function node(?Node $type, array $path, array &$limitations): NativeValueReference {
+        $children = [];
+        if ($type === null) {
+            $form = ['kind' => 'absent'];
+        } elseif ($type instanceof Name || $type instanceof Node\Identifier) {
+            $form = ['kind' => 'named', 'name' => type_annotation($type)];
+        } elseif ($type instanceof Node\NullableType) {
+            $form = ['kind' => 'nullable'];
+            $children[] = $this->node($type->type, [...$path, 0], $limitations);
+        } elseif ($type instanceof Node\UnionType || $type instanceof Node\IntersectionType) {
+            $form = ['kind' => $type instanceof Node\UnionType ? 'union' : 'intersection'];
+            foreach ($type->types as $position => $child) {
+                $children[] = $this->node($child, [...$path, $position], $limitations);
+            }
+        } else {
+            $form = ['kind' => 'unsupported'];
+            $limitations[] = ['node_path' => $path, 'reason' => 'unsupported_syntax',
+                'location' => ['kind' => 'source', 'start_line' => $type->getStartLine(), 'end_line' => $type->getEndLine()],
+                'syntax' => ['kind' => 'observed', 'expression' => source_text($type, $this->content)]];
+        }
+        return $this->record->value('type_nodes', ['form' => $form, 'children' => $children]);
     }
-    return $record->value('types', ['kind' => 'unsupported']);
 }
 
 function type_is_optional(Node|Name|string|null $type): bool {
@@ -226,13 +249,42 @@ function declaration_annotations(Stmt\ClassLike $node): array {
     return $annotations;
 }
 
-function parameter_definitions(array $params, NativeSourceRecord $record): array {
-    return array_map(fn (Param $param): NativeValueReference => $record->value('parameters', [
-        'name' => var_name($param->var),
-        'type' => source_type($param->type, $record),
-        'kind' => $param->variadic ? 'variadic_positional' : 'positional',
-        'has_default' => $param->default !== null || $param->variadic,
-    ]), $params);
+function parameter_definitions(array $params, PhpStructuralIndex $index): array {
+    $minimumArguments = 0;
+    foreach ($params as $position => $param) {
+        if ($param->default === null && !$param->variadic) {
+            $minimumArguments = $position + 1;
+        }
+    }
+    return array_map(function (Param $param, int $position) use ($index, $minimumArguments): NativeValueReference {
+        if (!$param->var instanceof Expr\Variable || !is_string($param->var->name)) {
+            throw new PhpExtractorInvariantFailure('PHP parameter has no authored variable binding.');
+        }
+        return $index->record->value('parameters', [
+            'binding' => ['kind' => 'named', 'name' => $param->var->name],
+            'type' => $index->types->read($param->type),
+            'kind' => $param->variadic ? 'variadic_positional' : 'positional_or_named',
+            'default' => $param->default === null ? $index->record->state('parameter_defaults', 'kind', 'absent')
+                : $index->record->value('parameter_defaults', ['kind' => 'authored', 'expression' => source_text($param->default, $index->content)]),
+            'is_optional' => $param->variadic || ($param->default !== null && $position >= $minimumArguments),
+            'is_by_reference' => $param->byRef,
+        ]);
+    }, $params, array_keys($params));
+}
+
+function symbol_metadata(string $name, string $visibility, Node $node, NativeSourceRecord $record): array {
+    $flags = match (true) {
+        $node instanceof Stmt\Class_, $node instanceof Stmt\ClassMethod,
+        $node instanceof Stmt\Property, $node instanceof Stmt\ClassConst, $node instanceof Param => $node->flags,
+        default => 0,
+    };
+    $modifiers = [];
+    if (($flags & PhpParser\Modifiers::FINAL) !== 0) $modifiers[] = 'final';
+    if (($flags & PhpParser\Modifiers::READONLY) !== 0) $modifiers[] = 'readonly';
+    return ['visibility' => $visibility,
+        'visibility_origin' => ($flags & PhpParser\Modifiers::VISIBILITY_MASK) !== 0 ? 'explicit' : 'language_default',
+        'visibility_convention' => $record->namingConvention(visibility_intent($name, 'public')),
+        'modifiers' => $modifiers];
 }
 
 final class PhpExtractorInvariantFailure extends RuntimeException {}
@@ -242,7 +294,6 @@ final class NativeValueReference implements JsonSerializable, ArrayAccess {
 
     public function __construct(public readonly array|string $document) {}
     public function jsonSerialize(): int { return $this->index; }
-    public function __serialize(): array { return [spl_object_id($this)]; }
     public function offsetExists(mixed $offset): bool { return isset($this->document[$offset]); }
     public function offsetGet(mixed $offset): mixed { return $this->document[$offset]; }
     public function offsetSet(mixed $offset, mixed $value): void {
@@ -256,8 +307,7 @@ final class NativeValueReference implements JsonSerializable, ArrayAccess {
 final class NativeValueTable {
     private array $values = [];
 
-    public function add(array|string $document): NativeValueReference {
-        $key = serialize($document);
+    public function add(array|string $document, string $key): NativeValueReference {
         return $this->values[$key] ??= new NativeValueReference($document);
     }
 
@@ -273,12 +323,17 @@ final class NativeValueTable {
 
 final class NativeSourceRecord {
     private array $tables = [];
+    private array $states = [];
+    private array $coverages = [];
+    private array $conventions = [];
+    private ?NativeValueReference $members = null;
     public readonly NativeValueReference $sourceId;
     public readonly NativeValueReference $contentDigest;
 
     public function __construct(string $sourceId, string $contentDigest) {
-        foreach (['texts', 'identities', 'targets', 'types', 'coverages', 'member_inventories',
-                  'namespaces', 'placements', 'assignments', 'parameters'] as $name) {
+        foreach (['texts', 'identities', 'targets', 'coverages', 'member_inventories',
+                  'namespaces', 'placements', 'assignments', 'visibility_conventions', 'callable_memberships',
+                  'parameter_defaults', 'parameter_metadata', 'type_nodes', 'types', 'declaration_payloads', 'parameters'] as $name) {
             $this->tables[$name] = new NativeValueTable();
         }
         $this->sourceId = $this->value('texts', $sourceId);
@@ -286,7 +341,56 @@ final class NativeSourceRecord {
     }
 
     public function value(string $table, array|string $document): NativeValueReference {
-        return $this->tables[$table]->add($document);
+        $key = match ($table) {
+            'texts' => $document,
+            'type_nodes' => $this->typeKey($document),
+            'types' => $document['limitations'] === [] ? (string) spl_object_id($document['root'])
+                : spl_object_id($document['root']) . ':' . serialize($document['limitations']),
+            'identities' => serialize([$document['family'], $document['qualified_name'], $document['ordinal']]),
+            'targets' => $document['kind'] === 'resolved' ? 'resolved:' . spl_object_id($document['declaration_id'])
+                : 'unresolved:' . $document['reason'],
+            'namespaces' => $document['kind'] === 'none' ? 'none'
+                : serialize([$document['namespace_reference'], spl_object_id($document['target'])]),
+            'placements' => serialize([$document['lexical_scope']['kind'],
+                $document['lexical_scope']['kind'] === 'file' ? 0 : spl_object_id($document['lexical_scope']['declaration_id']),
+                spl_object_id($document['namespace'])]),
+            'member_inventories' => serialize([spl_object_id($document['methods']), spl_object_id($document['abstract_methods']),
+                spl_object_id($document['properties']), spl_object_id($document['signatures'])]),
+            'parameters' => serialize([$document['binding'], spl_object_id($document['type']), $document['kind'],
+                spl_object_id($document['default']), $document['is_optional'], $document['is_by_reference']]),
+            'assignments', 'parameter_defaults', 'parameter_metadata', 'visibility_conventions',
+            'callable_memberships', 'coverages', 'declaration_payloads' => serialize($document),
+            default => throw new PhpExtractorInvariantFailure('Unknown native value table: ' . $table),
+        };
+        return $this->tables[$table]->add($document, $key);
+    }
+
+    public function state(string $table, string $discriminator, string $value): NativeValueReference {
+        return $this->states[$table][$discriminator][$value] ??=
+            $this->value($table, [$discriminator => $value]);
+    }
+
+    private function typeKey(array $document): string {
+        $kind = $document['form']['kind'];
+        if ($kind === 'named') return 'named:' . $document['form']['name'];
+        $key = $kind;
+        foreach ($document['children'] as $child) $key .= ':' . spl_object_id($child);
+        return $key;
+    }
+
+    public function coverage(array $limitations, string $status): NativeValueReference {
+        if ($limitations !== []) return $this->value('coverages', ['status' => 'incomplete', 'limitations' => $limitations]);
+        return $this->coverages[$status] ??= $this->value('coverages', ['status' => $status, 'limitations' => []]);
+    }
+
+    public function namingConvention(string $value): NativeValueReference {
+        return $this->conventions[$value] ??= $this->value('visibility_conventions', ['kind' => 'naming', 'value' => $value]);
+    }
+
+    public function memberInventory(): NativeValueReference {
+        return $this->members ??= $this->value('member_inventories', [
+            'methods' => $this->coverage([], 'complete'), 'abstract_methods' => $this->coverage([], 'complete'),
+            'properties' => $this->coverage([], 'complete'), 'signatures' => $this->coverage([], 'not_applicable')]);
     }
 
     public function encode(array $facts): array {
@@ -303,6 +407,7 @@ final class NativeSourceRecord {
 
 final class PhpStructuralIndex {
     public readonly NativeSourceRecord $record;
+    public readonly PhpSourceTypeReader $types;
     public array $nodes = [];
     public array $identities = [];
     public array $identitiesByQualifiedName = [];
@@ -311,12 +416,21 @@ final class PhpStructuralIndex {
     public array $namespaces = [];
     public array $limitations = [];
 
-    public function __construct(public readonly string $sourceId, public readonly string $contentDigest, array $nodes) {
+    public function isLiteral(Expr $expression): bool {
+        return $expression instanceof Node\Scalar
+            || ($expression instanceof Expr\ConstFetch && in_array(strtolower($expression->name->toString()), ['true', 'false', 'null'], true));
+    }
+
+    public function __construct(public readonly string $sourceId, public readonly string $contentDigest, public readonly string $content, array $nodes) {
         $this->record = new NativeSourceRecord($sourceId, $contentDigest);
+        $this->types = new PhpSourceTypeReader($this->record, $content);
         walk_nodes($nodes, function (Node $node, array $parents): void {
             $id = spl_object_id($node);
             $this->nodes[$id] = $node;
             $this->parents[$id] = $parents;
+            if ($node instanceof Node\PropertyHook) {
+                $this->limit('member_relations', $node, 'Property hook method binding is not represented.');
+            }
             if ($node instanceof Stmt\Foreach_ || $node instanceof Stmt\Catch_ || $node instanceof Expr\AssignRef ||
                 ($node instanceof Expr\Assign && !($node->var instanceof Expr\Variable && is_string($node->var->name)))) {
                 $this->limit('values', $node, 'Binding target is not represented as a named source value.');
@@ -422,12 +536,11 @@ final class PhpStructuralIndex {
 }
 
 function inventory_coverage(NativeSourceRecord $record, array $limitations = [], string $status = 'complete'): NativeValueReference {
-    return $record->value('coverages', ['status' => $limitations === [] ? $status : 'incomplete', 'limitations' => $limitations]);
+    return $record->coverage($limitations, $status);
 }
 
 function member_inventory(NativeSourceRecord $record): NativeValueReference {
-    return $record->value('member_inventories', ['methods' => inventory_coverage($record), 'abstract_methods' => inventory_coverage($record),
-        'properties' => inventory_coverage($record), 'signatures' => inventory_coverage($record, [], 'not_applicable')]);
+    return $record->memberInventory();
 }
 
 function source_export_entry(string $name, string $kind, NativeValueReference $identity): array {
@@ -455,7 +568,7 @@ function source_callable_entry(
     string $visibility,
     Node $node,
     array $parameters,
-    Node|Name|string|null $returnType = null,
+    ?Node $returnType = null,
     string $declarationKind = 'assignment',
     string $scope = 'module'
 ): array {
@@ -466,14 +579,16 @@ function source_callable_entry(
         'name' => $name,
         'qualified_name' => $index->identities[spl_object_id($node)]['qualified_name'],
         'kind' => $kind,
-        'visibility' => $visibility,
-        'visibility_intent' => visibility_intent($name, $visibility),
+        ...symbol_metadata($name, $visibility, $node, $index->record),
         'declaration_annotations' => [],
         'line_start' => $node->getStartLine(),
         'line_end' => $node->getEndLine(),
         'line_count' => line_span($node),
         'parameters' => $parameters,
-        'return_type' => source_type($returnType, $index->record),
+        'return_type' => $index->types->read($returnType),
+        'type_parameters' => [],
+        'role' => $node instanceof Stmt\ClassMethod && $node->stmts === null ? 'declaration' : 'body',
+        'overload' => $index->record->state('callable_memberships', 'membership_kind', 'standalone'),
         'decorators' => [],
         'docstring' => '',
     ];
@@ -497,12 +612,16 @@ function source_value_entry(
     string $valueKind,
     string $scope
 ): array {
+    $metadataNode = $node;
+    if ($node instanceof Node\Const_) {
+        $parents = $index->parents[spl_object_id($node)];
+        $metadataNode = $parents[count($parents) - 1];
+    }
     return [
         'declaration_id' => $index->identities[spl_object_id($node)],
         'placement' => $index->placement($node),
         'name' => $name,
-        'visibility' => $visibility,
-        'visibility_intent' => visibility_intent($name, $visibility),
+        ...symbol_metadata($name, $visibility, $metadataNode, $index->record),
         'line_count' => line_span($node),
         'declaration_kind' => $declarationKind,
         'value_kind' => $valueKind,
@@ -515,29 +634,39 @@ function source_property_entry(
     NativeValueReference $ownerDeclarationId,
     string $name,
     Node $node,
-    Node|Name|string|null $type,
+    ?Node $type,
     bool $isOptional,
     string $visibility,
-    string $memberKind
+    string $memberKind,
+    Node $declaration,
+    string $origin,
+    ?Expr $default
 ): array {
+    if ($default === null) {
+        $assignment = ['kind' => 'unassigned', 'expression' => '', 'reference' => ''];
+    } else {
+        $literal = $index->isLiteral($default);
+        $reference = !$literal && $default instanceof Expr\ConstFetch;
+        $assignment = ['kind' => $literal ? 'literal' : ($reference ? 'reference' : 'unresolved'),
+            'expression' => source_text($default, $index->content),
+            'reference' => $reference ? $default->name->toString() : ''];
+    }
     return [
         'declaration_id' => $index->createIdentity('property', $ownerDeclarationId['qualified_name'] . '.' . $name, $node),
         'owner_declaration_id' => $ownerDeclarationId,
         'placement' => $index->placement($node),
         'name' => $name,
         'is_optional' => $isOptional,
-        'type' => source_type($type, $index->record),
-        'visibility' => $visibility,
+        'type' => $index->types->read($type),
+        ...symbol_metadata($name, $visibility, $declaration, $index->record),
         'member_kind' => $memberKind,
-        'assigned_values' => [$index->record->value('assignments', [
-            'kind' => 'unsupported',
-            'expression' => '',
-            'reference' => '',
-        ])],
+        'origins' => [['kind' => $origin, 'placement' => $index->placement($node),
+            'line_start' => $node->getStartLine(), 'line_end' => $node->getEndLine()]],
+        'assigned_values' => [$index->record->value('assignments', $assignment)],
     ];
 }
 
-function value_kind(?Expr $expr): string {
+function value_kind(?Expr $expr, PhpStructuralIndex $index): string {
     if ($expr === null) {
         return 'value_unknown';
     }
@@ -547,7 +676,7 @@ function value_kind(?Expr $expr): string {
     if ($expr instanceof Expr\New_ || $expr instanceof Expr\Array_) {
         return 'value_object';
     }
-    if ($expr instanceof Node\Scalar || $expr instanceof Expr\ConstFetch) {
+    if ($index->isLiteral($expr)) {
         return 'value_literal';
     }
     return 'value_unknown';
@@ -597,6 +726,9 @@ function expression_target_name(string $expression): string {
 }
 
 function source_text(Node $node, string $content): string {
+    if ($node->getStartFilePos() < 0 || $node->getEndFilePos() < $node->getStartFilePos()) {
+        throw new PhpExtractorInvariantFailure('PHP syntax has no authored source range.');
+    }
     return substr($content, $node->getStartFilePos(), $node->getEndFilePos() - $node->getStartFilePos() + 1);
 }
 
@@ -663,18 +795,18 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
             if ($member instanceof Stmt\Property) {
                 foreach ($member->props as $property) {
                     $properties[] = source_property_entry($index, $identity, $property->name->toString(), $property,
-                        $member->type, type_is_optional($member->type), member_visibility($member), $member->isStatic() ? 'static' : 'instance');
+                        $member->type, type_is_optional($member->type), member_visibility($member), $member->isStatic() ? 'static' : 'instance', $member, 'field', $property->default);
                 }
             } elseif ($member instanceof Stmt\ClassMethod) {
                 foreach ($member->params as $parameter) {
                     if ($parameter->flags !== 0 && $parameter->var instanceof Expr\Variable && is_string($parameter->var->name)) {
                         $properties[] = source_property_entry($index, $identity, $parameter->var->name, $parameter,
-                            $parameter->type, type_is_optional($parameter->type), parameter_visibility($parameter), 'instance');
+                            $parameter->type, type_is_optional($parameter->type), parameter_visibility($parameter), 'instance', $parameter, 'promoted_parameter', $parameter->default);
                     }
                 }
             } elseif ($member instanceof Stmt\TraitUse) {
                 foreach ($member->traits as $trait) $relations[] = ['source_declaration_id' => $identity,
-                    'kind' => 'uses_trait', 'target_reference' => $trait->toString(), 'target' => $index->resolve($trait->toString(), $node)];
+                    'kind' => 'uses_trait', 'target_reference' => $trait->toString(), 'target_type' => $index->types->read($trait), 'target' => $index->resolve($trait->toString(), $node)];
             }
         }
         $methods = [];
@@ -698,9 +830,10 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
             foreach ($node->implements as $target) $targets[] = ['implements', $target];
         }
         foreach ($targets as [$relationKind, $target]) $relations[] = ['source_declaration_id' => $identity,
-            'kind' => $relationKind, 'target_reference' => $target->toString(), 'target' => $index->resolve($target->toString(), $node)];
+            'kind' => $relationKind, 'target_reference' => $target->toString(), 'target_type' => $index->types->read($target), 'target' => $index->resolve($target->toString(), $node)];
         $declarations[] = ['declaration_id' => $identity, 'kind' => $kind, 'name' => $identity['qualified_name'],
-            'visibility' => 'public', 'visibility_intent' => 'public', 'declaration_annotations' => declaration_annotations($node),
+            ...symbol_metadata($identity['qualified_name'], 'public', $node, $index->record), 'declaration_annotations' => declaration_annotations($node),
+            'type_parameters' => [], 'payload' => $index->record->state('declaration_payloads', 'kind', 'ordinary'),
             'line_count' => line_span($node), 'methods' => $methods, 'abstract_methods' => $abstract, 'properties' => $properties,
             'signatures' => [], 'inventory' => member_inventory($index->record), 'placement' => $index->placement($node)];
         if ($node->name !== null) $exports[] = source_export_entry($identity['qualified_name'],
@@ -732,7 +865,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                     'private',
                     $node,
                     'assignment',
-                    value_kind($node->expr),
+                    value_kind($node->expr, $index),
                     function_parent($parents) === null ? 'module' : 'local'
                 );
             }
@@ -746,7 +879,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                     'public',
                     $const,
                     'constant',
-                    value_kind($const->value),
+                    value_kind($const->value, $index),
                     'module'
                 );
             }
@@ -760,7 +893,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                     member_visibility($node),
                     $const,
                     'constant',
-                    value_kind($const->value),
+                    value_kind($const->value, $index),
                     'member'
                 );
             }
@@ -775,7 +908,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                 'function',
                 'public',
                 $node,
-                parameter_definitions($node->params, $index->record),
+                parameter_definitions($node->params, $index),
                 $node->returnType
             ), $node);
             return;
@@ -794,7 +927,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                 $kind,
                 member_visibility($node),
                 $node,
-                parameter_definitions($node->params, $index->record),
+                parameter_definitions($node->params, $index),
                 $node->returnType
             ), $node);
             return;
@@ -811,7 +944,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                 $bound ? 'callable_value' : 'anonymous',
                 'private',
                 $node,
-                parameter_definitions($node->params, $index->record),
+                parameter_definitions($node->params, $index),
                 $node->returnType,
                 'assignment',
                 function_parent($parents) === null ? 'module' : 'local'
@@ -828,8 +961,16 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
 
 function collect_calls(PhpStructuralIndex $index, array $callables, array $callableRanges): array {
     $calls = [];
+    $targets = [];
+    $constructors = [];
+    foreach ($callables as $callable) {
+        $targets[spl_object_id($callable['declaration_id'])][] = $callable['declaration_id'];
+        if ($callable['kind'] === 'constructor') {
+            $constructors[spl_object_id($callable['owner_declaration_id'])][] = $callable['declaration_id'];
+        }
+    }
     $nextOrdinalByOwner = array_fill_keys(array_keys($callableRanges), 1);
-    $index->visit(function (Node $node, array $parents) use (&$calls, &$nextOrdinalByOwner, $index, $callableRanges, $callables): void {
+    $index->visit(function (Node $node, array $parents) use (&$calls, &$nextOrdinalByOwner, $index, $callableRanges, $targets, $constructors): void {
         if (!$node instanceof Expr\FuncCall && !$node instanceof Expr\MethodCall && !$node instanceof Expr\NullsafeMethodCall && !$node instanceof Expr\StaticCall && !$node instanceof Expr\New_) return;
         $owner = function_parent($parents);
         if ($owner === null) return;
@@ -856,10 +997,9 @@ function collect_calls(PhpStructuralIndex $index, array $callables, array $calla
         elseif ($node instanceof Expr\New_ && !$node->class instanceof Name) $dynamic = true;
         $target = $dynamic ? ['kind' => 'unresolved', 'reason' => 'dynamic'] : $index->resolve($reference, $node);
         $candidates = [];
-        if ($target['kind'] === 'resolved') foreach ($callables as $callable) {
-            if ($node instanceof Expr\New_) {
-                if ($callable['kind'] === 'constructor' && $callable['owner_declaration_id'] === $target['declaration_id']) $candidates[] = $callable['declaration_id'];
-            } elseif ($callable['declaration_id'] === $target['declaration_id']) $candidates[] = $callable['declaration_id'];
+        if ($target['kind'] === 'resolved') {
+            $targetId = spl_object_id($target['declaration_id']);
+            $candidates = $node instanceof Expr\New_ ? ($constructors[$targetId] ?? []) : ($targets[$targetId] ?? []);
         }
         $calls[] = ['source_callable_id' => $range, 'ordinal' => $nextOrdinalByOwner[spl_object_id($owner)]++,
             'target_callable_id' => count($candidates) === 1 ? $candidates[0] : null, 'source_id' => $index->record->sourceId,
@@ -896,7 +1036,7 @@ function extract_file(Parser $parser, string $path, ?string $sourceId = null, ?s
 
     $root = $sourcesRoot ?? dirname($path);
     $resolvedSourceId = $sourceId ?? source_id_for_path($path, $root);
-    $index = new PhpStructuralIndex($resolvedSourceId, hash('sha256', $content), $nodes);
+    $index = new PhpStructuralIndex($resolvedSourceId, hash('sha256', $content), $content, $nodes);
     $graph = collect_values_and_callables($index);
     $definitions = collect_definitions($index, $graph['callables']);
     foreach ($graph['values'] as $value) {
@@ -907,6 +1047,8 @@ function extract_file(Parser $parser, string $path, ?string $sourceId = null, ?s
     $inventory = [];
     foreach (['declarations', 'functions', 'values', 'callable_values', 'anonymous_callables', 'namespaces', 'exports'] as $family) $inventory[$family] = inventory_coverage($index->record, $index->limitations[$family] ?? []);
     $inventory['unresolved_methods'] = inventory_coverage($index->record, [], 'not_applicable');
+    $inventory['callable_aliases'] = inventory_coverage($index->record, [], 'not_applicable');
+    $inventory['member_relations'] = inventory_coverage($index->record, $index->limitations['member_relations'] ?? []);
 
     return $index->record->encode([
         'imports' => collect_imports($content, $index),
@@ -914,6 +1056,8 @@ function extract_file(Parser $parser, string $path, ?string $sourceId = null, ?s
         'namespaces' => $index->namespaces,
         'inventory' => $inventory,
         'unresolved_methods' => [],
+        'callable_aliases' => [],
+        'member_relations' => [],
         'declarations' => $definitions['declarations'],
         'functions' => array_values(array_filter(
             $graph['callables'],

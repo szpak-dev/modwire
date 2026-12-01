@@ -1,4 +1,4 @@
-from modwire.application import SourceCallResolution
+from modwire.application import SourceCallResolution, SourceDefaultKind
 
 from ..base_test import ExtractionTestCase
 
@@ -11,36 +11,28 @@ class TestPythonInvariants(ExtractionTestCase):
 
     def test_preserves_class_function_and_optional_argument_shapes(self) -> None:
         result = self.extract(
-            {
-                "src/example.py": (
-                    "class ExampleValue:\n"
-                    "    def example_method(self, example_input: str = '') -> str:\n"
-                    "        return example_input\n"
-                    "def example_function(example_input: str) -> str:\n"
-                    "    return example_input\n"
-                )
-            }
+            self.fixture_files(
+                "behavioral/extraction/extractors/02_invariants/preserves_class_function_and_optional_argument_shapes"
+            )
         )
         assert result.classes().first().item.name == "ExampleValue"
         assert result.functions().first().item.name == "example_function"
         example_method = (
             result.callables().where_equal(lambda item: item.item.qualified_name, "ExampleValue.example_method").first()
         )
-        assert tuple(parameter.has_default for parameter in example_method.item.parameters) == (True,)
+        assert tuple(
+            (parameter.default.kind is SourceDefaultKind.AUTHORED) for parameter in example_method.item.parameters
+        ) == (True,)
 
     def test_repeated_extraction_is_deterministic(self) -> None:
-        source = {"src/example.py": "class ExampleValue:\n    pass\n"}
+        source = {"src/example.py": self.fixture_source("behavioral/extraction/extractors/02_invariants/example_1.py")}
         assert self.extract(source).code_map.to_dict() == self.extract(source).code_map.to_dict()
 
     def test_duplicate_callable_names_preserve_exact_call_ownership(self) -> None:
         result = self.extract(
-            {
-                "src/example.py": (
-                    "def example_target():\n    return 1\n\n"
-                    "def example_duplicate():\n    return example_target()\n\n"
-                    "def example_duplicate():\n    return example_target()\n"
-                )
-            }
+            self.fixture_files(
+                "behavioral/extraction/extractors/02_invariants/duplicate_callable_names_preserve_exact_call_ownership"
+            )
         )
 
         calls = tuple(item.item for item in result.calls().all())
@@ -57,13 +49,9 @@ class TestPythonInvariants(ExtractionTestCase):
 
     def test_ambiguous_callable_target_is_not_silently_overwritten(self) -> None:
         result = self.extract(
-            {
-                "src/example.py": (
-                    "def example_duplicate():\n    return 1\n\n"
-                    "def example_duplicate():\n    return 2\n\n"
-                    "def example_caller():\n    return example_duplicate()\n"
-                )
-            }
+            self.fixture_files(
+                "behavioral/extraction/extractors/02_invariants/ambiguous_callable_target_is_not_silently_overwritten"
+            )
         )
 
         call = result.calls().first().item

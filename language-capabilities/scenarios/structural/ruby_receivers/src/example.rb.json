@@ -50,12 +50,25 @@
   "parameters": {
     "ExampleTarget.example_named": [
       {
-        "name": "example_value",
         "type": {
+          "root": {
+            "form": {
+              "kind": "absent"
+            },
+            "children": []
+          },
+          "limitations": []
+        },
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "example_value"
+        },
+        "default": {
           "kind": "absent"
         },
-        "kind": "positional",
-        "has_default": false
+        "is_optional": false,
+        "is_by_reference": false
       }
     ]
   },
@@ -153,6 +166,14 @@
       "limitations": []
     },
     "unresolved_methods": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
       "status": "complete",
       "limitations": []
     }

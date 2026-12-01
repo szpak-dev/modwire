@@ -6,7 +6,6 @@
     {
       "name": "PlaceOrder",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 0,
       "declaration_annotations": [],
       "declaration_id": {
@@ -21,7 +20,6 @@
         {
           "name": "place",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 0,
           "declaration_annotations": [],
           "declaration_id": {
@@ -38,15 +36,57 @@
           "line_end": 0,
           "parameters": [
             {
-              "name": "order",
               "type": {
-                "kind": "unsupported"
+                "root": {
+                  "form": {
+                    "kind": "unsupported"
+                  },
+                  "children": []
+                },
+                "limitations": [
+                  {
+                    "node_path": [],
+                    "location": {
+                      "kind": "whole_slot"
+                    },
+                    "reason": "unavailable_syntax",
+                    "syntax": {
+                      "kind": "unavailable"
+                    }
+                  }
+                ]
               },
-              "kind": "positional"
+              "kind": "positional_only",
+              "binding": {
+                "kind": "named",
+                "name": "order"
+              },
+              "default": {
+                "kind": "absent"
+              },
+              "is_optional": false,
+              "is_by_reference": false
             }
           ],
           "return_type": {
-            "kind": "unsupported"
+            "root": {
+              "form": {
+                "kind": "unsupported"
+              },
+              "children": []
+            },
+            "limitations": [
+              {
+                "node_path": [],
+                "location": {
+                  "kind": "whole_slot"
+                },
+                "reason": "unavailable_syntax",
+                "syntax": {
+                  "kind": "unavailable"
+                }
+              }
+            ]
           },
           "owner_declaration_id": {
             "source_id": "src/commerce/orders/application/actions/place_order",
@@ -69,6 +109,16 @@
             "namespace": {
               "kind": "none"
             }
+          },
+          "visibility_origin": "language_default",
+          "visibility_convention": {
+            "kind": "absent"
+          },
+          "modifiers": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -97,6 +147,15 @@
           "status": "complete",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "absent"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     }
   ],
@@ -136,7 +195,17 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
-  "unresolved_methods": []
+  "unresolved_methods": [],
+  "callable_aliases": [],
+  "member_relations": []
 }

@@ -13,6 +13,19 @@ class BaseTestCase:
     def _workspace(self, tmp_path: Path) -> None:
         self.workspace = tmp_path
 
+    def fixture_source(self, path: str) -> str:
+        return (self.repository / "tests/fixtures" / path).read_text(encoding="utf-8")
+
+    def fixture_files(self, path: str) -> dict[str, str]:
+        root = self.repository / "tests/fixtures" / path
+        if not root.is_dir():
+            raise FileNotFoundError(root)
+        return {
+            source.relative_to(root).as_posix(): source.read_text(encoding="utf-8")
+            for source in sorted(root.rglob("*"))
+            if source.is_file() and "__pycache__" not in source.parts
+        }
+
     def write_files(self, files: Mapping[str, str]) -> None:
         for name, content in files.items():
             target = self.workspace / name

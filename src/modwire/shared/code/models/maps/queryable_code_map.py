@@ -3,20 +3,22 @@ from collections.abc import Callable, Iterable
 from ....values.models.value_model import ValueModel
 from ..callables.source_call import SourceCall
 from ..callables.source_callable import SourceCallable
+from ..callables.source_callable_alias import SourceCallableAlias
 from ..callables.source_callable_value import SourceCallableValue
 from ..callables.source_function import SourceFunction
+from ..callables.source_signature import SourceSignature
 from ..declarations.declaration_family import DeclarationFamily
 from ..declarations.source_declaration import SourceDeclaration
 from ..declarations.source_declaration_relation import SourceDeclarationRelation
+from ..declarations.source_member_relation import SourceMemberRelation
 from ..declarations.source_namespace import SourceNamespace
 from ..dependencies.edge import Edge
 from ..queries.dependency_edge_result import DependencyEdgeResult
 from ..queries.dependency_node_result import DependencyNodeResult
 from ..queries.query_builder import QueryBuilder
-from ..queries.query_types import SourceItem, T
 from ..queries.source_file_result import SourceFileResult
 from ..queries.source_item_result import SourceItemResult
-from ..sources.identity import FileId
+from ..sources.file_id import FileId
 from ..sources.source_export import SourceExport
 from ..sources.source_file import SourceFile
 from ..sources.source_import import SourceImport
@@ -31,7 +33,7 @@ class QueryableCodeMap(ValueModel):
     def cm(self) -> CodeMap:
         return self.code_map
 
-    def query(self, items: Iterable[T]) -> QueryBuilder[T]:
+    def query[T](self, items: Iterable[T]) -> QueryBuilder[T]:
         return QueryBuilder[T].model_construct(items=tuple(items), predicates=())
 
     def source_ids(self) -> tuple[FileId, ...]:
@@ -97,6 +99,17 @@ class QueryableCodeMap(ValueModel):
     def declaration_relations(self) -> QueryBuilder[SourceItemResult[SourceDeclarationRelation]]:
         return self.source_items(lambda source_file: source_file.declaration_relations)
 
+    def signatures(self) -> QueryBuilder[SourceItemResult[SourceSignature]]:
+        return self.source_items(
+            lambda source_file: (item for declaration in source_file.declarations for item in declaration.signatures)
+        )
+
+    def callable_aliases(self) -> QueryBuilder[SourceItemResult[SourceCallableAlias]]:
+        return self.source_items(lambda source_file: source_file.callable_aliases)
+
+    def member_relations(self) -> QueryBuilder[SourceItemResult[SourceMemberRelation]]:
+        return self.source_items(lambda source_file: source_file.member_relations)
+
     def dependency_nodes(self) -> QueryBuilder[DependencyNodeResult]:
         files = self.code_map.extraction.files
         return QueryBuilder[DependencyNodeResult].model_construct(
@@ -132,7 +145,7 @@ class QueryableCodeMap(ValueModel):
             )
         )
 
-    def source_items(
+    def source_items[SourceItem](
         self, selector: Callable[[SourceFile], Iterable[SourceItem]]
     ) -> QueryBuilder[SourceItemResult[SourceItem]]:
         return QueryBuilder[SourceItemResult[SourceItem]].model_construct(

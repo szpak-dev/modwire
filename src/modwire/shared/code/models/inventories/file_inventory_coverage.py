@@ -14,3 +14,5 @@ class FileInventoryCoverage(ValueModel):
     namespaces: Annotated[InventoryCoverage, ValueReference()]
     exports: Annotated[InventoryCoverage, ValueReference()]
     unresolved_methods: Annotated[InventoryCoverage, ValueReference()]
+    callable_aliases: Annotated[InventoryCoverage, ValueReference()]
+    member_relations: Annotated[InventoryCoverage, ValueReference()]

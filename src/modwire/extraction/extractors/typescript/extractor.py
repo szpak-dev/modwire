@@ -6,12 +6,14 @@ from ....shared.code.models.capabilities.fact_capability import FactCapability
 from ....shared.code.models.capabilities.relationship_coverage import RelationshipCoverage
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
-from ....shared.code.models.sources.identity import FileId, ImportIdentity
+from ....shared.code.models.sources.file_id import FileId
+from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
 from ..domain import SourceExtractor
 from ..models.batch_config import BatchConfig
 from ..models.entrypoints.file_entrypoint import FileExtractorEntrypoint
 from ..models.extractor_runtime import ExtractorRuntime
+from ..models.native_output_format import NativeOutputFormat
 
 
 @injectable(as_type=SourceExtractor, qualifier="typescript")
@@ -22,9 +24,10 @@ class TypeScriptExtractor(SourceExtractor):
     def __init__(self) -> None:
         self.runtime = ExtractorRuntime(
             order=1,
+            output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.typescript.ts-morph",
-                version="4",
+                version="5",
                 language="typescript",
                 runtime="node",
             ),
@@ -55,14 +58,17 @@ class TypeScriptExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.PARAMETERS,
                     status=CapabilityStatus.SUPPORTED,
-                    explanation="Callable parameter order, kind, annotation, and default presence are extracted.",
+                    explanation=(
+                        "Ordered named and destructured bindings, authored defaults, rest parameters, and independent "
+                        "optionality are preserved."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Named references and ordered generic arguments are structural; other authored type syntax "
-                        "is reported as unsupported."
+                        "Native types preserve named arguments, arrays, unions, intersections, tuples, and callable "
+                        "forms; unsupported children retain local evidence."
                     ),
                 ),
                 CapabilityCoverage(
@@ -76,7 +82,10 @@ class TypeScriptExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.MODIFIERS,
                     status=CapabilityStatus.PARTIAL,
-                    explanation="Visibility intent, callable kind, and property member kind are normalized.",
+                    explanation=(
+                        "Authored visibility and private names are separate from defaults; readonly properties and "
+                        "parameter properties retain modifiers."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ATTRIBUTES,
@@ -88,8 +97,11 @@ class TypeScriptExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ASSIGNED_VALUES,
-                    status=CapabilityStatus.UNSUPPORTED,
-                    explanation="TypeScript property assigned-value evidence is not extracted yet.",
+                    status=CapabilityStatus.PARTIAL,
+                    explanation=(
+                        "Authored property initializer expressions and unassigned declarations are preserved without "
+                        "resolving runtime values."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.INHERITANCE,

@@ -7,22 +7,32 @@ from wireup import injectable
 
 from ......shared.code.models.callables.source_anonymous_callable import SourceAnonymousCallable
 from ......shared.code.models.callables.source_callable_kind import SourceCallableKind
+from ......shared.code.models.callables.source_callable_role import SourceCallableRole
 from ......shared.code.models.callables.source_callable_value import SourceCallableValue
 from ......shared.code.models.callables.source_class_method import SourceClassMethod
 from ......shared.code.models.callables.source_function import SourceFunction
+from ......shared.code.models.callables.source_overload_group_identity import SourceOverloadGroupIdentity
+from ......shared.code.models.callables.source_overload_membership_kind import SourceOverloadMembershipKind
+from ......shared.code.models.callables.source_standalone_callable import SourceStandaloneCallable
+from ......shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
+from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ......shared.code.models.declarations.source_scope_kind import SourceScopeKind
 from ......shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
 from ......shared.code.models.declarations.source_visibility import SourceVisibility
+from ......shared.code.models.declarations.source_visibility_convention_kind import SourceVisibilityConventionKind
+from ......shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from ......shared.code.models.values.source_value_declaration_kind import SourceValueDeclarationKind
 from ......shared.code.models.values.source_value_scope import SourceValueScope
 from ...observations.source_context import PythonSourceContext
 from ...observations.source_observation import PythonSourceObservation
 from ..catalog import PythonSemanticCatalog
 from ..contribution import PythonSemanticContribution
+from ..library_symbol import PythonLibrarySymbol
 from ..policies.parameter_reader import PythonParameterReader
 from ..policies.source_type_reader import PythonSourceTypeReader
 from ..policies.visibility_policy import PythonVisibilityPolicy
 from ..reader import PythonSemanticContributor
+from ..type_context import PythonTypeContext
 
 
 @injectable(as_type=PythonSemanticContributor, qualifier="10-callable")
@@ -55,15 +65,63 @@ class CallableSemanticContributor(PythonSemanticContributor):
         methods: list[SourceClassMethod] = []
         values: list[SourceCallableValue] = []
         anonymous: list[SourceAnonymousCallable] = []
+        overloads: set[tuple[ast.AST, str, SourceCallableKind]] = set()
+        counts: dict[tuple[ast.AST, str, SourceCallableKind], int] = {}
+        library_decorators: dict[ast.AST, tuple[PythonLibrarySymbol, ...]] = {}
+        declarations: set[ast.AST] = set()
+        for candidate in observation.callables:
+            annotation_context = PythonTypeContext(context, catalog, candidate.binding_scope, frozenset())
+            symbols = self.types.callable_decorators(candidate.node, annotation_context)
+            library_decorators[candidate.node] = symbols
+            key = (candidate.binding_scope, candidate.name, catalog.callable_kinds[candidate.node])
+            counts[key] = counts.get(key, 0) + 1
+            if any(
+                symbol in (PythonLibrarySymbol.TYPING_OVERLOAD, PythonLibrarySymbol.EXTENSIONS_OVERLOAD)
+                for symbol in symbols
+            ):
+                overloads.add(key)
+                declarations.add(candidate.node)
+        overloads = {key for key in overloads if counts[key] >= 2}
         for candidate in observation.callables:
             kind = catalog.callable_kinds[candidate.node]
             start, end = candidate.source_span
-            visibility_intent = self.visibility.classify(candidate.name)
-            parameters = self.parameters.read(candidate, kind)
-            return_type = self.types.read(self.return_annotation_dispatch(candidate.node))
+            annotation_context = PythonTypeContext(
+                context, catalog, candidate.binding_scope, frozenset()
+            ).for_declaration(candidate.node)
+            convention = SourceConventionalVisibility(
+                kind=SourceVisibilityConventionKind.NAMING, value=self.visibility.classify(candidate.name)
+            )
+            parameters = self.parameters.read(candidate, kind, annotation_context)
+            return_type = self.types.read(self.return_annotation_dispatch(candidate.node), annotation_context)
+            type_parameters = self.types.type_parameters(
+                annotation_context.declared_parameters(candidate.node), annotation_context
+            )
+            role = (
+                SourceCallableRole.DECLARATION
+                if candidate.node in declarations or context.path.endswith(".pyi")
+                else SourceCallableRole.BODY
+            )
             decorators = self.decorators_dispatch(candidate.node)
             docstring = self.docstring_dispatch(candidate.node)
             placement = catalog.placement(candidate.binding_scope)
+            overload = (
+                SourceOverloadGroupIdentity(
+                    membership_kind=SourceOverloadMembershipKind.GROUP,
+                    source_id=context.source_id,
+                    content_digest=context.content_digest,
+                    placement=placement,
+                    name=candidate.name,
+                    callable_kind=kind,
+                )
+                if (candidate.binding_scope, candidate.name, kind) in overloads
+                else SourceStandaloneCallable(membership_kind=SourceOverloadMembershipKind.STANDALONE)
+            )
+            modifiers = tuple(
+                SourceModifierKind.FINAL
+                for symbol in library_decorators[candidate.node]
+                if symbol
+                in (PythonLibrarySymbol.TYPING_FINAL_DECORATOR, PythonLibrarySymbol.EXTENSIONS_FINAL_DECORATOR)
+            )
             if kind is SourceCallableKind.FUNCTION:
                 functions.append(
                     SourceFunction(
@@ -73,13 +131,18 @@ class CallableSemanticContributor(PythonSemanticContributor):
                         qualified_name=candidate.qualified_name,
                         kind=kind,
                         visibility=SourceVisibility.PUBLIC,
-                        visibility_intent=visibility_intent,
+                        visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
+                        visibility_convention=convention,
+                        modifiers=modifiers,
                         declaration_annotations=(),
                         line_start=start,
                         line_end=end,
                         line_count=end - start + 1,
                         parameters=parameters,
                         return_type=return_type,
+                        type_parameters=type_parameters,
+                        role=role,
+                        overload=overload,
                         decorators=decorators,
                         docstring=docstring,
                         placement=placement,
@@ -94,13 +157,18 @@ class CallableSemanticContributor(PythonSemanticContributor):
                         qualified_name=candidate.qualified_name,
                         kind=kind,
                         visibility=SourceVisibility.PUBLIC,
-                        visibility_intent=visibility_intent,
+                        visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
+                        visibility_convention=convention,
+                        modifiers=modifiers,
                         declaration_annotations=(),
                         line_start=start,
                         line_end=end,
                         line_count=end - start + 1,
                         parameters=parameters,
                         return_type=return_type,
+                        type_parameters=type_parameters,
+                        role=role,
+                        overload=overload,
                         decorators=decorators,
                         docstring=docstring,
                         placement=placement,
@@ -120,13 +188,18 @@ class CallableSemanticContributor(PythonSemanticContributor):
                         qualified_name=candidate.qualified_name,
                         kind=kind,
                         visibility=SourceVisibility.PUBLIC,
-                        visibility_intent=visibility_intent,
+                        visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
+                        visibility_convention=convention,
+                        modifiers=modifiers,
                         declaration_annotations=(),
                         line_start=start,
                         line_end=end,
                         line_count=end - start + 1,
                         parameters=parameters,
                         return_type=return_type,
+                        type_parameters=type_parameters,
+                        role=role,
+                        overload=overload,
                         decorators=decorators,
                         docstring=docstring,
                         placement=placement,
@@ -141,13 +214,18 @@ class CallableSemanticContributor(PythonSemanticContributor):
                         qualified_name=candidate.qualified_name,
                         kind=kind,
                         visibility=SourceVisibility.PUBLIC,
-                        visibility_intent=visibility_intent,
+                        visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
+                        visibility_convention=convention,
+                        modifiers=modifiers,
                         declaration_annotations=(),
                         line_start=start,
                         line_end=end,
                         line_count=end - start + 1,
                         parameters=parameters,
                         return_type=return_type,
+                        type_parameters=type_parameters,
+                        role=role,
+                        overload=overload,
                         decorators=decorators,
                         docstring=docstring,
                         placement=placement,

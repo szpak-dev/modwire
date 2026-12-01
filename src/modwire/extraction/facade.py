@@ -4,7 +4,7 @@ from wireup import injectable
 
 from ..shared.code.models.maps.code_map import CodeMap
 from ..shared.code.models.maps.queryable_code_map import QueryableCodeMap
-from ..shared.code.models.sources.identity import FileId
+from ..shared.code.models.sources.file_id import FileId
 from ..shared.code.models.sources.source_extraction import SourceExtraction
 from .extractors.application import ExtractorsApplication
 from .extractors.models.extraction_request import ExtractionRequest

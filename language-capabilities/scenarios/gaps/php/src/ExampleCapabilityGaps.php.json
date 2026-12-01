@@ -128,7 +128,6 @@
     {
       "name": "ExampleCapabilityGaps.ExampleTypeMarker",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 2,
       "declaration_annotations": [
         "\\Attribute"
@@ -184,12 +183,23 @@
           "status": "not_applicable",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [
+        "final"
+      ],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     },
     {
       "name": "ExampleCapabilityGaps.ExampleMethodMarker",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 2,
       "declaration_annotations": [
         "\\Attribute"
@@ -245,12 +255,23 @@
           "status": "not_applicable",
           "limitations": []
         }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [
+        "final"
+      ],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
       }
     },
     {
       "name": "ExampleCapabilityGaps.ExampleTrait",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 8,
       "declaration_annotations": [],
       "declaration_id": {
@@ -309,7 +330,6 @@
         {
           "name": "exampleTraitValue",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 5,
           "declaration_annotations": [],
           "declaration_id": {
@@ -351,8 +371,14 @@
           "line_start": 12,
           "line_end": 16,
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/ExampleCapabilityGaps.php",
@@ -360,14 +386,35 @@
             "qualified_name": "ExampleCapabilityGaps.ExampleTrait",
             "ordinal": 139,
             "content_digest": "7b17cb07ea4b82d7b4b4446480d3a2b2940ce44aee0ef8a0d818ca13125a5e53"
+          },
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     },
     {
       "name": "ExampleCapabilityGaps.ExampleConsumer",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 12,
       "declaration_annotations": [
         "ExampleTypeMarker"
@@ -428,7 +475,6 @@
         {
           "name": "exampleConsumerValue",
           "visibility": "public",
-          "visibility_intent": "public",
           "line_count": 4,
           "declaration_annotations": [],
           "declaration_id": {
@@ -470,8 +516,14 @@
           "line_start": 26,
           "line_end": 29,
           "return_type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "owner_declaration_id": {
             "source_id": "php/src/ExampleCapabilityGaps.php",
@@ -479,6 +531,18 @@
             "qualified_name": "ExampleCapabilityGaps.ExampleConsumer",
             "ordinal": 282,
             "content_digest": "7b17cb07ea4b82d7b4b4446480d3a2b2940ce44aee0ef8a0d818ca13125a5e53"
+          },
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "parameters": [],
+          "type_parameters": [],
+          "role": "body",
+          "overload": {
+            "membership_kind": "standalone"
           }
         }
       ],
@@ -501,8 +565,14 @@
           "name": "exampleValue",
           "is_optional": false,
           "type": {
-            "name": "string",
-            "kind": "reference"
+            "root": {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            "limitations": []
           },
           "visibility": "public",
           "member_kind": "instance",
@@ -534,13 +604,64 @@
           },
           "assigned_values": [
             {
-              "kind": "unsupported",
-              "expression": "",
+              "kind": "literal",
+              "expression": "'example_value'",
               "reference": ""
+            }
+          ],
+          "visibility_origin": "explicit",
+          "visibility_convention": {
+            "kind": "naming",
+            "value": "public"
+          },
+          "modifiers": [],
+          "origins": [
+            {
+              "kind": "field",
+              "placement": {
+                "lexical_scope": {
+                  "declaration_id": {
+                    "source_id": "php/src/ExampleCapabilityGaps.php",
+                    "family": "class",
+                    "qualified_name": "ExampleCapabilityGaps.ExampleConsumer",
+                    "ordinal": 282,
+                    "content_digest": "7b17cb07ea4b82d7b4b4446480d3a2b2940ce44aee0ef8a0d818ca13125a5e53"
+                  },
+                  "kind": "declaration"
+                },
+                "namespace": {
+                  "namespace_reference": "ExampleCapabilityGaps",
+                  "target": {
+                    "declaration_id": {
+                      "source_id": "php/src/ExampleCapabilityGaps.php",
+                      "family": "namespace",
+                      "qualified_name": "ExampleCapabilityGaps",
+                      "ordinal": 7,
+                      "content_digest": "7b17cb07ea4b82d7b4b4446480d3a2b2940ce44aee0ef8a0d818ca13125a5e53"
+                    },
+                    "kind": "resolved"
+                  },
+                  "kind": "member"
+                }
+              },
+              "line_start": 24,
+              "line_end": 24
             }
           ]
         }
-      ]
+      ],
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": [
+        "final"
+      ],
+      "type_parameters": [],
+      "payload": {
+        "kind": "ordinary"
+      }
     }
   ],
   "functions": [],
@@ -555,7 +676,6 @@
       },
       "name": "exampleConsumer",
       "visibility": "private",
-      "visibility_intent": "private",
       "line_count": 1,
       "declaration_kind": "assignment",
       "value_kind": "value_object",
@@ -585,7 +705,13 @@
           },
           "kind": "member"
         }
-      }
+      },
+      "visibility_origin": "language_default",
+      "visibility_convention": {
+        "kind": "naming",
+        "value": "public"
+      },
+      "modifiers": []
     }
   ],
   "declaration_relations": [
@@ -608,6 +734,16 @@
           "content_digest": "7b17cb07ea4b82d7b4b4446480d3a2b2940ce44aee0ef8a0d818ca13125a5e53"
         },
         "kind": "resolved"
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleTrait"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -664,9 +800,19 @@
     "unresolved_methods": {
       "status": "not_applicable",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 34,
   "code_line_count": 22,
-  "public_symbol_count": 4
+  "public_symbol_count": 4,
+  "callable_aliases": [],
+  "member_relations": []
 }

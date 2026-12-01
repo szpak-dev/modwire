@@ -312,109 +312,221 @@
   "parameters": {
     "example.ExampleOwner.exampleParameters": [
       {
-        "name": "exampleValue",
         "type": {
-          "kind": "reference",
-          "name": "String",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "String"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "exampleValue"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       },
       {
-        "name": "exampleRest",
         "type": {
-          "kind": "reference",
-          "name": "String",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "String"
+            },
+            "children": []
+          },
+          "limitations": []
         },
         "kind": "variadic_positional",
-        "has_default": false
+        "binding": {
+          "kind": "named",
+          "name": "exampleRest"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": true,
+        "is_by_reference": false
       }
     ],
     "example.ExampleOwner.exampleTypes": [
       {
-        "name": "exampleKnown",
         "type": {
-          "kind": "reference",
-          "name": "Map",
-          "arguments": [
-            {
-              "kind": "reference",
-              "name": "String",
-              "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "Map"
             },
-            {
-              "kind": "reference",
-              "name": "List",
-              "arguments": [
-                {
-                  "kind": "reference",
-                  "name": "Integer",
-                  "arguments": []
-                }
-              ]
-            }
-          ]
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "String"
+                },
+                "children": []
+              },
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "List"
+                },
+                "children": [
+                  {
+                    "form": {
+                      "kind": "named",
+                      "name": "Integer"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "exampleKnown"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       },
       {
-        "name": "exampleMixed",
         "type": {
-          "kind": "reference",
-          "name": "Map",
-          "arguments": [
-            {
-              "kind": "reference",
-              "name": "String",
-              "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "Map"
             },
-            {
-              "kind": "reference",
-              "name": "List",
-              "arguments": [
-                {
-                  "kind": "unsupported"
-                }
-              ]
-            }
-          ]
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "String"
+                },
+                "children": []
+              },
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "List"
+                },
+                "children": [
+                  {
+                    "form": {
+                      "kind": "wildcard",
+                      "bound_kind": "upper"
+                    },
+                    "children": [
+                      {
+                        "form": {
+                          "kind": "named",
+                          "name": "Number"
+                        },
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "exampleMixed"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       },
       {
-        "name": "exampleArray",
         "type": {
-          "kind": "unsupported"
+          "root": {
+            "form": {
+              "kind": "array"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "String"
+                },
+                "children": []
+              }
+            ]
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "exampleArray"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       }
     ]
   },
   "returns": {
     "example.ExampleOwner.exampleTypes": {
-      "kind": "reference",
-      "name": "Map",
-      "arguments": [
-        {
-          "kind": "reference",
-          "name": "String",
-          "arguments": []
+      "root": {
+        "form": {
+          "kind": "named",
+          "name": "Map"
         },
-        {
-          "kind": "reference",
-          "name": "List",
-          "arguments": [
-            {
-              "kind": "unsupported"
-            }
-          ]
-        }
-      ]
+        "children": [
+          {
+            "form": {
+              "kind": "named",
+              "name": "String"
+            },
+            "children": []
+          },
+          {
+            "form": {
+              "kind": "named",
+              "name": "List"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "wildcard",
+                  "bound_kind": "upper"
+                },
+                "children": [
+                  {
+                    "form": {
+                      "kind": "named",
+                      "name": "Number"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": []
     }
   },
   "gaps": {
@@ -1089,6 +1201,16 @@
           "ordinal": 30064771073,
           "content_digest": "25373d4d2623cbc1c7dd2a635fd27a1ed7c7f410a0929a6d7e15a81c49d0abb8"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleBase"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1110,6 +1232,16 @@
           "ordinal": 25769803777,
           "content_digest": "25373d4d2623cbc1c7dd2a635fd27a1ed7c7f410a0929a6d7e15a81c49d0abb8"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleContract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -1144,6 +1276,14 @@
     },
     "unresolved_methods": {
       "status": "not_applicable",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
       "limitations": []
     }
   },

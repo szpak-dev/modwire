@@ -1,5 +1,5 @@
 from ....extraction.extractors.models.extraction_error import ExtractionError
-from ....shared.code.models.sources.identity import FileId
+from ....shared.code.models.sources.file_id import FileId
 from ....shared.failures.models.modwire_error_code import ModwireErrorCode
 
 

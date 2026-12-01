@@ -5,8 +5,8 @@ from functools import cached_property, singledispatchmethod
 
 from wireup import injectable
 
-from ......shared.code.models.sources.identity import ImportSpecifier
 from ......shared.code.models.sources.import_crossing_type import ImportCrossingType
+from ......shared.code.models.sources.import_specifier import ImportSpecifier
 from ......shared.code.models.sources.source_import import SourceImport
 from ......shared.code.models.sources.source_imported_symbol import SourceImportedSymbol
 from ....models.extractor_invariant_error import ExtractorInvariantError

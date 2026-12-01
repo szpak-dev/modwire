@@ -245,148 +245,311 @@
   "parameters": {
     "ExampleOwner.example_method": [
       {
-        "name": "example_value",
         "type": {
-          "kind": "reference",
-          "name": "str",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "str"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_or_named",
+        "binding": {
+          "kind": "named",
+          "name": "example_value"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       }
     ],
     "ExampleOwner.example_static": [
       {
-        "name": "self",
         "type": {
-          "kind": "reference",
-          "name": "str",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "str"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_or_named",
+        "binding": {
+          "kind": "named",
+          "name": "self"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       }
     ],
     "example_function": [
       {
-        "name": "self",
         "type": {
-          "kind": "reference",
-          "name": "str",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "str"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "self"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       },
       {
-        "name": "example_value",
         "type": {
-          "kind": "reference",
-          "name": "int",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "int"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_only",
+        "binding": {
+          "kind": "named",
+          "name": "example_value"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       },
       {
-        "name": "example_named",
         "type": {
-          "kind": "reference",
-          "name": "str",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "str"
+            },
+            "children": []
+          },
+          "limitations": []
         },
         "kind": "named_only",
-        "has_default": true
+        "binding": {
+          "kind": "named",
+          "name": "example_named"
+        },
+        "default": {
+          "kind": "authored",
+          "expression": "\"\""
+        },
+        "is_optional": true,
+        "is_by_reference": false
       }
     ],
     "example_types": [
       {
-        "name": "example_mixed",
         "type": {
-          "kind": "reference",
-          "name": "dict",
-          "arguments": [
-            {
-              "kind": "reference",
-              "name": "str",
-              "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "dict"
             },
-            {
-              "kind": "reference",
-              "name": "list",
-              "arguments": [
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "str"
+                },
+                "children": []
+              },
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "list"
+                },
+                "children": [
+                  {
+                    "form": {
+                      "kind": "union"
+                    },
+                    "children": [
+                      {
+                        "form": {
+                          "kind": "named",
+                          "name": "int"
+                        },
+                        "children": []
+                      },
+                      {
+                        "form": {
+                          "kind": "named",
+                          "name": "None"
+                        },
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "limitations": []
+        },
+        "kind": "positional_or_named",
+        "binding": {
+          "kind": "named",
+          "name": "example_mixed"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
+      },
+      {
+        "type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "ExampleOwner"
+            },
+            "children": []
+          },
+          "limitations": []
+        },
+        "kind": "positional_or_named",
+        "binding": {
+          "kind": "named",
+          "name": "example_quoted"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
+      },
+      {
+        "type": {
+          "root": {
+            "form": {
+              "kind": "tuple"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "str"
+                },
+                "children": []
+              },
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "int"
+                },
+                "children": []
+              }
+            ]
+          },
+          "limitations": []
+        },
+        "kind": "positional_or_named",
+        "binding": {
+          "kind": "named",
+          "name": "example_tuple"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
+      },
+      {
+        "type": {
+          "root": {
+            "form": {
+              "kind": "callable",
+              "parameter_mode": "ordered",
+              "parameter_metadata": [
                 {
-                  "kind": "unsupported"
+                  "kind": "positional_only",
+                  "binding": {
+                    "kind": "anonymous"
+                  },
+                  "default": {
+                    "kind": "absent"
+                  },
+                  "is_optional": false,
+                  "is_by_reference": false
                 }
               ]
-            }
-          ]
-        },
-        "kind": "positional",
-        "has_default": false
-      },
-      {
-        "name": "example_quoted",
-        "type": {
-          "kind": "reference",
-          "name": "ExampleOwner",
-          "arguments": []
-        },
-        "kind": "positional",
-        "has_default": false
-      },
-      {
-        "name": "example_tuple",
-        "type": {
-          "kind": "reference",
-          "name": "tuple",
-          "arguments": [
-            {
-              "kind": "reference",
-              "name": "str",
-              "arguments": []
             },
-            {
-              "kind": "reference",
-              "name": "int",
-              "arguments": []
-            }
-          ]
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "str"
+                },
+                "children": []
+              },
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "int"
+                },
+                "children": []
+              }
+            ]
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
-      },
-      {
-        "name": "example_callable",
-        "type": {
-          "kind": "reference",
-          "name": "Callable",
-          "arguments": [
-            {
-              "kind": "unsupported"
-            },
-            {
-              "kind": "reference",
-              "name": "int",
-              "arguments": []
-            }
-          ]
+        "kind": "positional_or_named",
+        "binding": {
+          "kind": "named",
+          "name": "example_callable"
         },
-        "kind": "positional",
-        "has_default": false
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": false
       }
     ]
   },
   "returns": {
     "ExampleOwner.example_method": {
-      "kind": "reference",
-      "name": "str",
-      "arguments": []
+      "root": {
+        "form": {
+          "kind": "named",
+          "name": "str"
+        },
+        "children": []
+      },
+      "limitations": []
     },
     "example_types": {
-      "kind": "reference",
-      "name": "ExampleAlias",
-      "arguments": []
+      "root": {
+        "form": {
+          "kind": "named",
+          "name": "ExampleAlias"
+        },
+        "children": []
+      },
+      "limitations": []
     }
   },
   "gaps": {
@@ -949,6 +1112,14 @@
     },
     "unresolved_methods": {
       "status": "not_applicable",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
       "limitations": []
     }
   },

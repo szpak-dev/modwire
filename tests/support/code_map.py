@@ -6,8 +6,6 @@ from pathlib import PurePosixPath
 from modwire.application import (
     CodeMap,
     FactCapability,
-    FileInventoryCoverage,
-    MemberInventoryCoverage,
     QueryableCodeMap,
     RelationshipFamily,
 )
@@ -72,7 +70,7 @@ class CodeMapFactory:
                     "capabilities": [
                         {
                             "capability": capability.value,
-                            "status": "unsupported",
+                            "status": "partial" if capability is FactCapability.PARAMETERS else "unsupported",
                             "explanation": "Synthetic test maps do not claim extractor coverage.",
                         }
                         for capability in FactCapability
@@ -121,7 +119,9 @@ class CodeMapFactory:
             "calls": [],
             "declaration_relations": [],
             "unresolved_methods": [],
-            "inventory": self.inventory(FileInventoryCoverage),
+            "callable_aliases": [],
+            "member_relations": [],
+            "inventory": self.file_inventory(),
             "line_count": 1,
             "code_line_count": 1,
             "public_symbol_count": 0,
@@ -199,6 +199,14 @@ class CodeMapFactory:
                     **property_definition,
                     "owner_declaration_id": declaration_id,
                     "placement": self.declaration_placement(declaration_id),
+                    "origins": [
+                        {
+                            "kind": "field",
+                            "placement": self.declaration_placement(declaration_id),
+                            "line_start": 1,
+                            "line_end": 1,
+                        }
+                    ],
                     "declaration_id": {
                         "source_id": source_id,
                         "family": "property",
@@ -214,7 +222,7 @@ class CodeMapFactory:
                     **declaration,
                     "declaration_id": declaration_id,
                     "placement": self.file_placement(),
-                    "inventory": self.inventory(MemberInventoryCoverage),
+                    "inventory": self.member_inventory(),
                     "methods": methods,
                     "properties": properties,
                 }
@@ -246,8 +254,40 @@ class CodeMapFactory:
             "namespace": {"kind": "none"},
         }
 
-    def inventory(self, model: type[FileInventoryCoverage | MemberInventoryCoverage]) -> dict[str, object]:
-        return {name: {"status": "complete", "limitations": []} for name in model.model_fields}
+    def file_inventory(self) -> dict[str, object]:
+        return self.inventory(
+            (
+                "declarations",
+                "functions",
+                "values",
+                "callable_values",
+                "anonymous_callables",
+                "namespaces",
+                "exports",
+                "unresolved_methods",
+                "callable_aliases",
+                "member_relations",
+            )
+        )
+
+    def member_inventory(self) -> dict[str, object]:
+        return self.inventory(("methods", "abstract_methods", "properties", "signatures"))
+
+    def inventory(self, fields: tuple[str, ...]) -> dict[str, object]:
+        return {name: {"status": "complete", "limitations": []} for name in fields}
+
+    def unsupported_type(self) -> dict[str, object]:
+        return {
+            "root": {"form": {"kind": "unsupported"}, "children": []},
+            "limitations": [
+                {
+                    "node_path": [],
+                    "reason": "unavailable_syntax",
+                    "location": {"kind": "whole_slot"},
+                    "syntax": {"kind": "unavailable"},
+                }
+            ],
+        }
 
     def source_function(
         self,
@@ -295,7 +335,9 @@ class CodeMapFactory:
         return {
             "name": name,
             "visibility": "public",
-            "visibility_intent": "public",
+            "visibility_origin": "language_default",
+            "visibility_convention": {"kind": "absent"},
+            "modifiers": [],
             "declaration_annotations": [],
             "line_count": line_count,
             "qualified_name": name,
@@ -304,14 +346,21 @@ class CodeMapFactory:
             "line_end": line_count,
             "parameters": [
                 {
-                    "name": f"argument_{position}",
-                    "type": {"kind": "unsupported"},
-                    "kind": "positional",
-                    "has_default": position > parameter_count - optional_parameter_count,
+                    "binding": {"kind": "named", "name": f"example_argument_{position}"},
+                    "type": self.unsupported_type(),
+                    "kind": "positional_or_named",
+                    "default": {"kind": "authored", "expression": "None"}
+                    if position > parameter_count - optional_parameter_count
+                    else {"kind": "absent"},
+                    "is_optional": position > parameter_count - optional_parameter_count,
+                    "is_by_reference": False,
                 }
                 for position in range(1, parameter_count + 1)
             ],
-            "return_type": {"kind": "unsupported"},
+            "return_type": self.unsupported_type(),
+            "type_parameters": [],
+            "role": "body",
+            "overload": {"membership_kind": "standalone"},
             "decorators": [],
             "docstring": "",
         }
@@ -328,15 +377,23 @@ class CodeMapFactory:
             "name": name,
             "kind": "class",
             "visibility": "public",
-            "visibility_intent": "public",
+            "visibility_origin": "language_default",
+            "visibility_convention": {"kind": "absent"},
+            "modifiers": [],
             "declaration_annotations": [],
             "line_count": line_count,
             "methods": list(methods),
             "abstract_methods": [],
+            "signatures": [],
+            "type_parameters": [],
+            "payload": {"kind": "ordinary"},
             "properties": [
                 {
-                    "type": {"kind": "unsupported"},
+                    "type": self.unsupported_type(),
                     "visibility": "public",
+                    "visibility_origin": "language_default",
+                    "visibility_convention": {"kind": "absent"},
+                    "modifiers": [],
                     "member_kind": "instance",
                     "assigned_values": [{"kind": "unassigned", "expression": "", "reference": ""}],
                     **property_definition,
@@ -349,7 +406,9 @@ class CodeMapFactory:
         return {
             "name": name,
             "visibility": "public",
-            "visibility_intent": "public",
+            "visibility_origin": "language_default",
+            "visibility_convention": {"kind": "absent"},
+            "modifiers": [],
             "line_count": 1,
             "declaration_kind": declaration_kind,
             "value_kind": "value_literal",

@@ -1,0 +1,2 @@
+<?php
+$exampleValue = 1;

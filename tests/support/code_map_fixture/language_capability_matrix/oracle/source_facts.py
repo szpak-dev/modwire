@@ -12,9 +12,7 @@ from modwire.application import (
     SourceParameter,
     SourcePlacement,
     SourceSignature,
-    SourceTypeAbsent,
-    SourceTypeReference,
-    SourceTypeUnsupported,
+    SourceTypeObservation,
     SourceUnresolvedMethod,
 )
 
@@ -40,7 +38,7 @@ class SourceFactExpectation(FixtureModel):
     owners: tuple[tuple[DeclarationIdentity, DeclarationIdentity], ...]
     unresolved_methods: tuple[SourceUnresolvedMethod, ...]
     parameters: dict[QualifiedName, tuple[SourceParameter, ...]]
-    returns: dict[QualifiedName, SourceTypeReference | SourceTypeAbsent | SourceTypeUnsupported]
+    returns: dict[QualifiedName, SourceTypeObservation]
     placements: tuple[tuple[DeclarationIdentity, SourcePlacement], ...]
     exports: tuple[SourceExport, ...]
     relations: tuple[SourceDeclarationRelation, ...]

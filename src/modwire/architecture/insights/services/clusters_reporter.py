@@ -3,7 +3,7 @@ from typing import ClassVar
 
 from wireup import injectable
 
-from ....shared.code.models.sources.identity import FileId
+from ....shared.code.models.sources.file_id import FileId
 from ...map.models.architecture_map import ArchitectureMap
 from ..domain import InsightReporter
 from ..models.clusters_report import ClustersReport

@@ -22,6 +22,8 @@ class SourceParseFailure < StandardError
   end
 end
 
+class RubyExtractorInvariantFailure < StandardError; end
+
 class NativeValueReference
   def initialize(document)
     @document = document
@@ -63,6 +65,7 @@ end
 class RubySourceExtractor
   EMPTY_ITEMS = [].freeze
   VISIBILITIES = %i[public protected private].freeze
+  INITIALIZING_METHODS = %i[initialize initialize_copy initialize_clone initialize_dup].freeze
   ATTRIBUTES = %i[attr_reader attr_writer attr_accessor].freeze
   COMPOSITION_KINDS = {include: "includes", prepend: "prepends", extend: "extends_singleton"}.freeze
   CALLABLE_FAMILIES = {"function" => "function", "callable_value" => "value", "anonymous" => "callable"}.freeze
@@ -87,6 +90,7 @@ class RubySourceExtractor
     @path = Pathname.new(path).expand_path
     @source_id = source_id
     @texts = NativeValueTable.new
+    @text_values = {}
     @source_id_reference = @texts.add(source_id)
     @identities = NativeValueTable.new
     @identity_values = {}
@@ -98,6 +102,10 @@ class RubySourceExtractor
     @functions = []
     @callable_facts = []
     @relations = []
+    @callable_aliases = []
+    @callable_bindings = {}
+    @binding_certain = true
+    @visibility_origins = {}.compare_by_identity
     @declaration_nodes = {}
     @declarations_by_qualified_name = {}
     @call_nodes = {}
@@ -106,7 +114,18 @@ class RubySourceExtractor
     @targets_by_owner = Hash.new { |hash, owner| hash[owner] = {} }
     @empty_coverage = {}
     @types = NativeValueTable.new
-    @absent_type = @types.add({"kind" => "absent"})
+    @parameter_metadata = NativeValueTable.new
+    @type_nodes = NativeValueTable.new
+    @type_node_values = {}
+    @absent_type = @types.add({"root" => @type_nodes.add({"form" => {"kind" => "absent"}, "children" => []}), "limitations" => []})
+    @visibility_conventions = NativeValueTable.new
+    @no_visibility_convention = @visibility_conventions.add({"kind" => "absent"})
+    @callable_memberships = NativeValueTable.new
+    @standalone_callable = @callable_memberships.add({"membership_kind" => "standalone"})
+    @declaration_payloads = NativeValueTable.new
+    @ordinary_payload = @declaration_payloads.add({"kind" => "ordinary"})
+    @parameter_defaults = NativeValueTable.new
+    @parameter_default_values = {}
     @coverages = NativeValueTable.new
     @member_inventories = NativeValueTable.new
     @member_inventory_values = {}
@@ -133,6 +152,7 @@ class RubySourceExtractor
     @relations.each do |item|
       source = item.fetch("source_declaration_id")
       item["target"] = resolve_reference(item.fetch("target_reference"), source.fetch("qualified_name"))
+      item["target_reference"] = text_reference(item.fetch("target_reference"))
     end
     callable_values = []
     anonymous_callables = []
@@ -157,6 +177,8 @@ class RubySourceExtractor
       "callable_values" => callable_values,
       "anonymous_callables" => anonymous_callables,
       "unresolved_methods" => @unresolved_methods,
+      "callable_aliases" => @callable_aliases,
+      "member_relations" => [],
       "inventory" => file_inventory,
       "calls" => calls,
       "declaration_relations" => @relations,
@@ -169,10 +191,14 @@ class RubySourceExtractor
   def record
     extracted = extract
     offset = 0
-    tables = {"texts" => @texts, "identities" => @identities, "targets" => @targets, "types" => @types, "coverages" => @coverages,
+    tables = {"texts" => @texts, "identities" => @identities, "targets" => @targets, "coverages" => @coverages,
               "member_inventories" => @member_inventories,
               "namespaces" => @namespace_memberships,
               "placements" => @placements, "assignments" => @assignments,
+              "visibility_conventions" => @visibility_conventions, "callable_memberships" => @callable_memberships,
+              "parameter_defaults" => @parameter_defaults,
+              "parameter_metadata" => @parameter_metadata, "type_nodes" => @type_nodes, "types" => @types,
+              "declaration_payloads" => @declaration_payloads,
               "parameters" => @parameters}.transform_values do |table|
       documents = table.encode(offset)
       offset += documents.length
@@ -204,9 +230,10 @@ class RubySourceExtractor
       name = declaration_name(node.constant_path, owner)
       module_declaration = node.is_a?(Prism::ModuleNode)
       @declaration_nodes[node] = {
-        "declaration_id" => identity(module_declaration ? "type" : "class", name, ordinal(node)),
+        "declaration_id" => identity(module_declaration ? "type" : "class", name, ordinal(node.location)),
         "kind" => module_declaration ? "module" : "class", "name" => name,
-        "visibility" => "public", "visibility_intent" => "public", "declaration_annotations" => [],
+        **symbol_metadata("public"), "declaration_annotations" => [],
+        "type_parameters" => [], "payload" => @ordinary_payload,
         "line_count" => line_count(node.location.start_line, node.location.end_line), "methods" => [], "abstract_methods" => [], "properties" => {}, "signatures" => [],
         "inventory" => member_inventory
       }
@@ -251,10 +278,10 @@ class RubySourceExtractor
       fact["placement"] = placement(lexical_scope, name.rpartition(".").first)
       @declarations << fact
       if statement.is_a?(Prism::ModuleNode)
-        @namespaces << {"kind" => "module", "declaration_id" => identity("namespace", name, ordinal(statement)),
+        @namespaces << {"kind" => "module", "declaration_id" => identity("namespace", name, ordinal(statement.location)),
                        "placement" => fact.fetch("placement")}
       elsif statement.superclass
-        @relations << relation(fact.fetch("declaration_id"), "extends", statement.superclass.slice)
+        @relations << relation(fact.fetch("declaration_id"), "extends", statement.superclass)
       end
       collect_body(statement.body, name, fact, declaration_scope(fact.fetch("declaration_id")), nil, :static)
       return visibility
@@ -276,7 +303,7 @@ class RubySourceExtractor
       return visibility
     when :instance_variable_write_node
       if declaration && instance_member_kind != :unresolved
-        collect_property(statement.name.name, statement, declaration, lexical_scope, owner, instance_member_kind.to_s)
+        collect_property(statement.name.name, statement, declaration, lexical_scope, owner, instance_member_kind.to_s, "instance_write", "public", "language_default")
       else
         @limitations["values"] << limitation(statement, "unresolved_ownership", "Instance variable receiver has no exact source declaration.")
       end
@@ -286,13 +313,14 @@ class RubySourceExtractor
       name = "<lambda@#{statement.location.start_offset}>"
       fact = callable_fact(statement, name, lexical_name(name, lexical_scope), "anonymous", visibility, lexical_scope, owner)
       @callable_facts << {"node" => statement, "json" => fact, "owner" => owner}
-      collect_body(statement.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
+      collect_uncertain_body(statement.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
       return visibility
     when :call_node
       if statement.receiver.nil? && VISIBILITIES.include?(statement.name)
         names = symbol_arguments(statement)
         if names.empty?
           visibility = statement.name.name
+          @visibility_origins[lexical_scope] = "explicit"
         else
           apply_visibility(owner, names, statement.name.name, !singleton_target.nil?)
         end
@@ -305,7 +333,7 @@ class RubySourceExtractor
         end
         arguments(statement).each do |argument|
           if argument.is_a?(Prism::SymbolNode) || argument.is_a?(Prism::StringNode)
-            collect_property(argument.unescaped, argument, declaration, lexical_scope, owner, singleton_target ? "static" : "instance")
+            collect_property(argument.unescaped, argument, declaration, lexical_scope, owner, singleton_target ? "static" : "instance", "attribute_declaration", visibility, @visibility_origins.fetch(lexical_scope, "language_default"))
           else
             entry = declaration.fetch("inventory").fetch("properties")
             declaration.fetch("inventory")["properties"] = coverage(entry.fetch("limitations") + [limitation(statement, "dynamic_structure", "Attribute name requires runtime evaluation.")])
@@ -315,11 +343,28 @@ class RubySourceExtractor
       end
       collect_composition(statement, declaration.fetch("declaration_id")) if declaration
     when :alias_method_node
-      @limitations["unresolved_methods"] << limitation(statement, "unsupported_syntax", "Method alias binding is not represented.")
-      declaration.fetch("inventory")["methods"] = coverage(@limitations["unresolved_methods"]) if declaration
+      collect_alias(statement, owner, declaration, lexical_scope, singleton_target)
+      return visibility
     end
-    statement.each_child_node { |child| collect_body(child, owner, declaration, lexical_scope, singleton_target, instance_member_kind) }
+    statement.each_child_node { |child| collect_uncertain_body(child, owner, declaration, lexical_scope, singleton_target, instance_member_kind) }
     visibility
+  end
+
+  def collect_uncertain_body(node, owner, declaration, lexical_scope, singleton_target, instance_member_kind)
+    if @binding_certain
+      @binding_certain = false
+      begin
+        collect_body(node, owner, declaration, lexical_scope, singleton_target, instance_member_kind)
+      ensure
+        @binding_certain = true
+      end
+    else
+      collect_body(node, owner, declaration, lexical_scope, singleton_target, instance_member_kind)
+    end
+  end
+
+  def retain_callable_binding(owner, singleton, name, target)
+    @callable_bindings[[owner, singleton, name]] = @binding_certain ? target : target_fact({"kind" => "unresolved", "reason" => "dynamic"})
   end
 
   def collect_callable(node, owner, declaration, lexical_scope, singleton_target, instance_member_kind, visibility)
@@ -352,6 +397,11 @@ class RubySourceExtractor
                    end
     qualified = target_owner.empty? ? name : "#{target_owner}.#{name}"
     fact = callable_fact(node, name, qualified, kind, node.receiver ? "public" : visibility, lexical_scope, owner)
+    fact["visibility_origin"] = @visibility_origins.fetch(lexical_scope, "language_default") unless node.receiver
+    if !singleton && target && INITIALIZING_METHODS.include?(node.name)
+      fact["visibility"] = "private"
+      fact["visibility_origin"] = "language_default"
+    end
     body_declaration = nil
     if target.nil?
       @functions << fact
@@ -365,8 +415,12 @@ class RubySourceExtractor
       fact["owner"] = target
       @unresolved_methods << fact
     end
+    binding_owner = target.nil? ? :file : target.fetch("kind") == "resolved" ? target.fetch("declaration_id") : :unresolved
+    if binding_owner != :unresolved
+      retain_callable_binding(binding_owner, singleton, name, target_fact({"kind" => "resolved", "declaration_id" => fact.fetch("declaration_id")}))
+    end
     @callable_facts << {"node" => node, "json" => fact, "owner" => target_owner}
-    collect_body(node.body, target_owner, body_declaration, declaration_scope(fact.fetch("declaration_id")), nil, singleton ? :static : :instance)
+    collect_uncertain_body(node.body, target_owner, body_declaration, declaration_scope(fact.fetch("declaration_id")), nil, singleton ? :static : :instance)
   end
 
   def callable_fact(node, name, qualified_name, kind, visibility, lexical_scope, owner)
@@ -374,24 +428,79 @@ class RubySourceExtractor
     location = node.location
     first_line = location.start_line
     last_line = location.end_line
-    {"declaration_id" => identity(family, qualified_name, ordinal(node)), "source_id" => @source_id_reference,
+    {"declaration_id" => identity(family, qualified_name, ordinal(location)), "source_id" => @source_id_reference,
      "name" => name, "qualified_name" => qualified_name, "kind" => kind,
-     "visibility" => visibility, "visibility_intent" => visibility, "declaration_annotations" => [],
+     "visibility" => visibility, "visibility_origin" => "language_default",
+     "visibility_convention" => @no_visibility_convention, "modifiers" => [], "declaration_annotations" => [],
+     "type_parameters" => [], "role" => "body", "overload" => @standalone_callable,
      "line_start" => first_line, "line_end" => last_line, "line_count" => line_count(first_line, last_line),
      "parameters" => parameters(node.parameters), "return_type" => absent_type, "decorators" => [], "docstring" => "",
      "placement" => placement(lexical_scope, owner)}
   end
 
-  def collect_property(name, node, declaration, lexical_scope, owner, member_kind)
+  def symbol_metadata(visibility, origin = "language_default")
+    {"visibility" => visibility, "visibility_origin" => origin,
+     "visibility_convention" => @no_visibility_convention, "modifiers" => []}
+  end
+
+  def collect_property(name, node, declaration, lexical_scope, owner, member_kind, origin_kind, visibility, visibility_origin)
     properties = declaration.fetch("properties")
     key = [name, member_kind]
-    return if properties.key?(key)
-
+    location = node.location
+    occurrence_placement = placement(lexical_scope, owner)
+    origin = {"kind" => origin_kind, "placement" => occurrence_placement,
+              "line_start" => location.start_line, "line_end" => location.end_line}
+    assigned = if node.is_a?(Prism::InstanceVariableWriteNode)
+                 @assignments.add({"kind" => LITERAL_NODES.include?(node.value.class) ? "literal" : "unresolved",
+                                   "expression" => node.value.slice, "reference" => ""})
+               else
+                 @unassigned
+               end
+    existing = properties[key]
+    if existing
+      existing.fetch("origins") << origin
+      existing.fetch("assigned_values") << assigned
+      if origin_kind == "attribute_declaration"
+        existing["visibility"] = visibility
+        existing["visibility_origin"] = visibility_origin
+      end
+      return
+    end
     owner_id = declaration.fetch("declaration_id")
-    properties[key] = {"declaration_id" => identity("property", "#{owner_id.fetch("qualified_name")}.#{name}", ordinal(node)),
+    properties[key] = {"declaration_id" => identity("property", "#{owner_id.fetch("qualified_name")}.#{name}", ordinal(location)),
       "owner_declaration_id" => owner_id, "name" => name, "is_optional" => false, "type" => absent_type,
-      "visibility" => "public", "member_kind" => member_kind, "placement" => placement(lexical_scope, owner),
-      "assigned_values" => [@unassigned]}
+      "visibility" => visibility, "visibility_origin" => visibility_origin,
+      "visibility_convention" => @no_visibility_convention, "modifiers" => [],
+      "member_kind" => member_kind, "placement" => occurrence_placement,
+      "origins" => [origin], "assigned_values" => [assigned]}
+  end
+
+  def collect_alias(node, owner, declaration, lexical_scope, singleton_target)
+    unless node.new_name.is_a?(Prism::SymbolNode) && node.old_name.is_a?(Prism::SymbolNode)
+      @limitations["callable_aliases"] << limitation(node, "dynamic_structure", "Callable alias names require runtime evaluation.")
+      return
+    end
+    name = node.new_name.unescaped
+    reference = node.old_name.unescaped
+    alias_owner = singleton_target || (declaration ? target_fact({"kind" => "resolved", "declaration_id" => declaration.fetch("declaration_id")}) : {"kind" => "file"})
+    binding_owner = case alias_owner.fetch("kind")
+                    when "file" then :file
+                    when "resolved" then alias_owner.fetch("declaration_id")
+                    else :unresolved
+                    end
+    target = if !@binding_certain || binding_owner == :unresolved
+               target_fact({"kind" => "unresolved", "reason" => "dynamic"})
+             else
+               @callable_bindings.fetch([binding_owner, !singleton_target.nil?, reference]) do
+                 target_fact({"kind" => "unresolved", "reason" => "unobserved"})
+               end
+             end
+    fact = {"declaration_id" => identity("callable_alias", lexical_name(name, lexical_scope), ordinal(node.location)),
+            "name" => name, "placement" => placement(lexical_scope, owner), "owner" => alias_owner,
+            "target_reference" => reference, "target" => target,
+            "line_start" => node.location.start_line, "line_end" => node.location.end_line}
+    @callable_aliases << fact
+    retain_callable_binding(binding_owner, !singleton_target.nil?, name, target) unless binding_owner == :unresolved
   end
 
   def target_declaration(target, declaration)
@@ -495,7 +604,7 @@ class RubySourceExtractor
   end
 
   def file_inventory
-    %w[declarations functions values callable_values anonymous_callables namespaces exports unresolved_methods].to_h do |kind|
+    %w[declarations functions values callable_values anonymous_callables namespaces exports unresolved_methods callable_aliases member_relations].to_h do |kind|
       [kind, coverage(@limitations[kind], kind == "exports" ? "not_applicable" : "complete")]
     end
   end
@@ -505,47 +614,87 @@ class RubySourceExtractor
 
     node = node.parameters if node.is_a?(Prism::BlockParametersNode)
     return EMPTY_ITEMS if node.nil?
-    return (1..node.maximum).map { |index| parameter_fact("_#{index}", "positional", false) } if node.is_a?(Prism::NumberedParametersNode)
-    return [parameter_fact("it", "positional", false)] if node.is_a?(Prism::ItParametersNode)
-
-    result = []
-    node.requireds.each { |parameter| result << parameter_fact(parameter_name(parameter), "positional", false) }
-    node.optionals.each { |parameter| result << parameter_fact(parameter_name(parameter), "positional", true) }
-    result << parameter_fact(parameter_name(node.rest), "variadic_positional", false) if node.rest
-    node.posts.each { |parameter| result << parameter_fact(parameter_name(parameter), parameter_kind(parameter), false) }
-    node.keywords.each do |parameter|
-      result << parameter_fact(parameter_name(parameter), "named_only", parameter.is_a?(Prism::OptionalKeywordParameterNode))
+    if node.is_a?(Prism::NumberedParametersNode)
+      return (1..node.maximum).map { |index| named_parameter("_#{index}") }
     end
-    result << parameter_fact(parameter_name(node.keyword_rest), parameter_kind(node.keyword_rest), false) if node.keyword_rest
-    result << parameter_fact(parameter_name(node.block), "named_only", false) if node.block
+    if node.is_a?(Prism::ItParametersNode)
+      return [named_parameter("it")]
+    end
+    result = []
+    node.requireds.each { |parameter| result << native_parameter(parameter, "positional_only") }
+    node.optionals.each { |parameter| result << native_parameter(parameter, "positional_only") }
+    result << native_parameter(node.rest, "variadic_positional") if node.rest && !node.rest.is_a?(Prism::ImplicitRestNode)
+    node.posts.each do |parameter|
+      kind = case parameter.type
+             when :forwarding_parameter_node then "forwarding"
+             when :keyword_rest_parameter_node then "variadic_named"
+             else "positional_only"
+             end
+      result << native_parameter(parameter, kind)
+    end
+    node.keywords.each { |parameter| result << native_parameter(parameter, "named_only") }
+    if node.keyword_rest
+      kind = node.keyword_rest.is_a?(Prism::ForwardingParameterNode) ? "forwarding" : "variadic_named"
+      result << native_parameter(node.keyword_rest, kind)
+    end
+    result << native_parameter(node.block, "block") if node.block
     result
   end
 
-  def parameter_fact(name, kind, has_default)
-    key = [name, kind, has_default]
+  def native_parameter(node, kind)
+    if node.is_a?(Prism::NoKeywordsParameterNode)
+      location = node.location
+      return @parameters.add({"kind" => "unsupported", "syntax" => node.slice,
+        "location" => {"kind" => "source", "start_line" => location.start_line, "end_line" => location.end_line},
+        "reason" => "Explicit rejection of keyword arguments has no shared parameter state."})
+    end
+    key = if node.is_a?(Prism::MultiTargetNode)
+            [kind, :pattern, node.slice]
+          elsif node.is_a?(Prism::ForwardingParameterNode) || node.name.nil?
+            [kind, :anonymous]
+          else
+            [kind, :named, node.name.name]
+          end
+    authored_default = node.is_a?(Prism::OptionalParameterNode) || node.is_a?(Prism::OptionalKeywordParameterNode)
+    key << node.value.slice if authored_default
     @parameter_values.fetch(key) do
-      @parameter_values[key] = @parameters.add({
-        "name" => name, "type" => absent_type, "kind" => kind, "has_default" => has_default
-      })
+      binding = if key[1] == :pattern
+                  {"kind" => "pattern", "syntax" => key[2], "bound_names" => pattern_names(node)}
+                elsif key[1] == :anonymous
+                  {"kind" => "anonymous"}
+                else
+                  {"kind" => "named", "name" => key[2]}
+                end
+      default = authored_default ? {"kind" => "authored", "expression" => key.last} : {"kind" => "absent"}
+      optional = authored_default || %w[variadic_positional variadic_named block forwarding].include?(kind)
+      @parameter_values[key] = parameter_fact(binding, kind, default, optional)
     end
   end
 
-  def parameter_name(node)
-    return "..." if node.is_a?(Prism::ForwardingParameterNode)
-    return node.slice if node.is_a?(Prism::MultiTargetNode)
-
-    name = node.name
-    name.nil? ? node.slice : name.name
+  def named_parameter(name)
+    key = ["positional_only", :named, name]
+    @parameter_values.fetch(key) do
+      @parameter_values[key] = parameter_fact({"kind" => "named", "name" => name}, "positional_only", {"kind" => "absent"}, false)
+    end
   end
 
-  def parameter_kind(node)
-    if node.is_a?(Prism::KeywordRestParameterNode)
-      "variadic_named"
-    elsif node.is_a?(Prism::ForwardingParameterNode)
-      "variadic_positional"
+  def pattern_names(node)
+    case node.type
+    when :required_parameter_node, :local_variable_target_node
+      [node.name.name]
     else
-      "positional"
+      node.compact_child_nodes.flat_map { |child| pattern_names(child) }
     end
+  end
+
+  def parameter_fact(binding, kind, default, optional)
+    default_value = @parameter_default_values.fetch(default) do
+      @parameter_default_values[default] = @parameter_defaults.add(default)
+    end
+    @parameters.add({
+      "binding" => binding, "type" => absent_type, "kind" => kind, "default" => default_value,
+      "is_optional" => optional, "is_by_reference" => false
+    })
   end
 
   def apply_visibility(owner, names, visibility, singleton)
@@ -557,7 +706,7 @@ class RubySourceExtractor
       next unless singleton ? type_callable : instance_callable
 
       callable["visibility"] = visibility
-      callable["visibility_intent"] = visibility
+      callable["visibility_origin"] = "explicit"
     end
   end
 
@@ -569,7 +718,7 @@ class RubySourceExtractor
 
     arguments(node).each do |argument|
       reference = constant_reference(argument)
-      @relations << relation(declaration_id, kind, reference) unless reference.nil?
+      @relations << relation(declaration_id, kind, argument) unless reference.nil?
     end
   end
 
@@ -585,10 +734,10 @@ class RubySourceExtractor
       fact = callable_fact(node.value, name, qualified, "callable_value", "private", lexical_scope, owner)
       fact.merge!("declaration_kind" => "assignment", "value_kind" => "value_callable", "scope" => lexical_scope.fetch("kind") == "file" ? "module" : "local")
       @callable_facts << {"node" => node.value, "json" => fact, "owner" => owner}
-      collect_body(node.value.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
+      collect_uncertain_body(node.value.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
     else
-      @values << {"declaration_id" => identity("value", qualified, ordinal(node)), "name" => name,
-        "visibility" => "private", "visibility_intent" => "private", "line_count" => line_count(node.location.start_line, node.location.end_line),
+      @values << {"declaration_id" => identity("value", qualified, ordinal(node.location)), "name" => name,
+        **symbol_metadata("private"), "line_count" => line_count(node.location.start_line, node.location.end_line),
         "declaration_kind" => "assignment", "value_kind" => LITERAL_NODES.include?(node.value.class) ? "value_literal" : "value_unknown",
         "scope" => lexical_scope.fetch("kind") == "file" ? "module" : "local", "placement" => placement(lexical_scope, owner)}
       collect_body(node.value, owner, declaration, lexical_scope, singleton_target, instance_member_kind)
@@ -613,10 +762,9 @@ class RubySourceExtractor
       return
     end
     @values << {
-      "declaration_id" => identity("value", name, ordinal(node)),
+      "declaration_id" => identity("value", name, ordinal(node.location)),
       "name" => name,
-      "visibility" => "public",
-      "visibility_intent" => "public",
+      **symbol_metadata("public"),
       "line_count" => line_count(node.location.start_line, node.location.end_line),
       "declaration_kind" => "constant",
       "value_kind" => value_kind,
@@ -628,11 +776,11 @@ class RubySourceExtractor
 
   def collect_callable_constant(node, value, name, lexical_scope, owner, declaration, singleton_target, instance_member_kind)
     fact = callable_fact(value, name, name, "callable_value", "public", lexical_scope, owner)
-    fact["declaration_id"] = identity("value", name, ordinal(node))
+    fact["declaration_id"] = identity("value", name, ordinal(node.location))
     fact.merge!("declaration_kind" => "constant", "value_kind" => "value_callable",
                 "scope" => constant_scope(owner))
     @callable_facts << {"node" => value, "json" => fact, "owner" => owner}
-    collect_body(value.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
+    collect_uncertain_body(value.body, owner, declaration, declaration_scope(fact.fetch("declaration_id")), singleton_target, instance_member_kind)
   end
 
   def constant_scope(owner)
@@ -815,11 +963,31 @@ class RubySourceExtractor
   end
 
   def relation(identity, kind, target)
-    {"source_declaration_id" => identity, "kind" => kind, "target_reference" => target}
+    reference = constant_reference(target)
+    syntax = target.slice
+    syntax_reference = text_reference(syntax)
+    if reference.nil?
+      form = {"kind" => "unsupported"}
+      limitations = [{"node_path" => [], "reason" => "unsupported_syntax",
+        "location" => {"kind" => "source", "start_line" => target.location.start_line, "end_line" => target.location.end_line},
+        "syntax" => {"kind" => "observed", "expression" => syntax_reference}}]
+    else
+      form = {"kind" => "named", "name" => syntax_reference}
+      limitations = []
+    end
+    node = @type_node_values.fetch(form) do
+      @type_node_values[form] = @type_nodes.add({"form" => form, "children" => []})
+    end
+    type = @types.add({"root" => node, "limitations" => limitations})
+    {"source_declaration_id" => identity, "kind" => kind, "target_reference" => syntax, "target_type" => type}
   end
 
-  def ordinal(node)
-    node.location.start_offset + 1
+  def text_reference(text)
+    @text_values.fetch(text) { @text_values[text] = @texts.add(text) }
+  end
+
+  def ordinal(location)
+    location.start_offset + 1
   end
 
   def line_count(first_line, last_line)

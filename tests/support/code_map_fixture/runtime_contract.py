@@ -1,9 +1,10 @@
 import json
 import shutil
 import subprocess
+from pathlib import Path
 from typing import assert_never
 
-from modwire.application import ExtractorDescriptor, ModwireApplication
+from modwire.application import ExtractorDescriptor, ModwireApplication, ScanPolicy
 
 from .language_capability_matrix.contracts.runtime.requirement import RuntimeRequirement
 from .language_capability_matrix.contracts.runtime.version import RuntimeVersion
@@ -39,7 +40,9 @@ class FixtureRuntimeContract:
         return json.dumps(runtimes, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 
     def descriptor(self, application: ModwireApplication, language: LanguageId, root: str) -> ExtractorDescriptor:
-        descriptor = application.extraction.request(language.value, root).runtime.descriptor
+        descriptor = application.generate_map(
+            language.value, root, ScanPolicy(excluded_patterns=("**",))
+        ).producer.extractor
         if descriptor.language != language.value:
             raise RuntimeContractError(
                 RuntimeViolation.LANGUAGE_IDENTITY, descriptor.runtime, language.value, descriptor.language
@@ -78,8 +81,7 @@ class FixtureRuntimeContract:
                 completed = subprocess.run(
                     (
                         executable,
-                        "-e",
-                        'gem ARGV.fetch(0), "=" + ARGV.fetch(1)',
+                        str(Path(__file__).resolve().parents[2] / "fixtures/runtime_environment/gem_available.rb"),
                         package.name.value,
                         package.version.text(),
                     ),

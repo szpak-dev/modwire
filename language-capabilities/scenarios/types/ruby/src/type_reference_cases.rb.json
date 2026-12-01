@@ -6,7 +6,6 @@
     {
       "name": "example_types",
       "visibility": "public",
-      "visibility_intent": "public",
       "line_count": 3,
       "declaration_annotations": [],
       "declaration_id": {
@@ -30,25 +29,69 @@
       "line_end": 3,
       "parameters": [
         {
-          "name": "example_value",
           "type": {
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
+          },
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "example_value"
+          },
+          "default": {
             "kind": "absent"
           },
-          "kind": "positional"
+          "is_optional": false,
+          "is_by_reference": false
         },
         {
-          "name": "example_suffix",
           "type": {
-            "kind": "absent"
+            "root": {
+              "form": {
+                "kind": "absent"
+              },
+              "children": []
+            },
+            "limitations": []
           },
-          "kind": "positional",
-          "has_default": true
+          "kind": "positional_only",
+          "binding": {
+            "kind": "named",
+            "name": "example_suffix"
+          },
+          "default": {
+            "kind": "authored",
+            "expression": "nil"
+          },
+          "is_optional": true,
+          "is_by_reference": false
         }
       ],
       "return_type": {
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "kind": "function",
+      "visibility_origin": "language_default",
+      "visibility_convention": {
         "kind": "absent"
       },
-      "kind": "function"
+      "modifiers": [],
+      "type_parameters": [],
+      "role": "body",
+      "overload": {
+        "membership_kind": "standalone"
+      }
     }
   ],
   "unresolved_methods": [],
@@ -84,9 +127,19 @@
     "unresolved_methods": {
       "status": "complete",
       "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
     }
   },
   "line_count": 4,
   "code_line_count": 3,
-  "public_symbol_count": 1
+  "public_symbol_count": 1,
+  "callable_aliases": [],
+  "member_relations": []
 }

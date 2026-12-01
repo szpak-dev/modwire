@@ -10,20 +10,32 @@ from .value_reuse import ValueReuse
 
 
 class ValueReference:
-    def __get_pydantic_core_schema__(self, source_type: object, handler: GetCoreSchemaHandler) -> CoreSchema:
-        return core_schema.union_schema(
+    def __get_pydantic_core_schema__(self, source_type: object, handler: GetCoreSchemaHandler) -> dict[str, object]:
+        value_schema = handler(source_type)
+        resolved = self.resolved_schema(source_type, handler)
+        document_schema = core_schema.union_schema(
             [
                 core_schema.chain_schema(
                     [
                         handler.generate_schema(SkipJsonSchema[Annotated[int, Field(strict=True, ge=0)]]),
-                        core_schema.with_info_plain_validator_function(self.resolve),
-                        self.resolved_schema(source_type, handler),
+                        core_schema.with_info_plain_validator_function(
+                            self.resolve, metadata={"modwire_index_resolver": True}
+                        ),
+                        resolved,
                     ]
                 ),
-                handler(source_type),
+                value_schema,
             ],
             mode="left_to_right",
         )
+        return {
+            **core_schema.json_or_python_schema(
+                json_schema=document_schema,
+                python_schema=core_schema.union_schema([resolved, document_schema], mode="left_to_right"),
+            ),
+            "serialization": value_schema,
+            "metadata": {"modwire_reference": True},
+        }
 
     def resolved_schema(self, source_type: object, handler: GetCoreSchemaHandler) -> CoreSchema:
         return core_schema.is_instance_schema(source_type)

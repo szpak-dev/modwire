@@ -1,7 +1,8 @@
 from pydantic import Field, PrivateAttr
 
 from ....values.models.value_model import ValueModel
-from ..sources.identity import FileId, ImportSpecifier
+from ..sources.file_id import FileId
+from ..sources.import_specifier import ImportSpecifier
 from .edge import Edge
 from .node import Node
 from .node_kind import NodeKind
@@ -27,7 +28,8 @@ class DependencyGraph(ValueModel):
                 self._incoming_by_node.setdefault(edge.to_id, []).append(edge)
 
     def add_node(self, node_id: FileId, *, kind: NodeKind = NodeKind.FILE) -> None:
-        self.nodes.setdefault(node_id, Node(id=node_id, kind=kind))
+        if node_id not in self.nodes:
+            self.nodes[node_id] = Node(id=node_id, kind=kind)
         self._outgoing_by_node.setdefault(node_id, [])
         self._incoming_by_node.setdefault(node_id, [])
 

@@ -251,47 +251,94 @@
   "parameters": {
     "Example.ExampleOwner.exampleMethod": [
       {
-        "name": "exampleReference",
         "type": {
-          "kind": "reference",
-          "name": "string",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "string"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": false
+        "kind": "positional_or_named",
+        "binding": {
+          "kind": "named",
+          "name": "exampleReference"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": false,
+        "is_by_reference": true
       },
       {
-        "name": "exampleDefault",
         "type": {
-          "kind": "reference",
-          "name": "string",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "string"
+            },
+            "children": []
+          },
+          "limitations": []
         },
-        "kind": "positional",
-        "has_default": true
+        "kind": "positional_or_named",
+        "binding": {
+          "kind": "named",
+          "name": "exampleDefault"
+        },
+        "default": {
+          "kind": "authored",
+          "expression": "''"
+        },
+        "is_optional": true,
+        "is_by_reference": false
       },
       {
-        "name": "exampleRest",
         "type": {
-          "kind": "reference",
-          "name": "string",
-          "arguments": []
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "string"
+            },
+            "children": []
+          },
+          "limitations": []
         },
         "kind": "variadic_positional",
-        "has_default": false
+        "binding": {
+          "kind": "named",
+          "name": "exampleRest"
+        },
+        "default": {
+          "kind": "absent"
+        },
+        "is_optional": true,
+        "is_by_reference": false
       }
     ]
   },
   "returns": {
     "Example.ExampleTrait.exampleTraitMethod": {
-      "kind": "reference",
-      "name": "string",
-      "arguments": []
+      "root": {
+        "form": {
+          "kind": "named",
+          "name": "string"
+        },
+        "children": []
+      },
+      "limitations": []
     },
     "Example.ExampleOwner.exampleMethod": {
-      "kind": "reference",
-      "name": "string",
-      "arguments": []
+      "root": {
+        "form": {
+          "kind": "named",
+          "name": "string"
+        },
+        "children": []
+      },
+      "limitations": []
     }
   },
   "gaps": {
@@ -1148,6 +1195,16 @@
           "ordinal": 128,
           "content_digest": "299ead6908c4593e9a23bb2d64598dc62b58cb020df59a25dec28a3aa23043b0"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleTrait"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1169,6 +1226,16 @@
           "ordinal": 107,
           "content_digest": "299ead6908c4593e9a23bb2d64598dc62b58cb020df59a25dec28a3aa23043b0"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleBase"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     },
     {
@@ -1190,6 +1257,16 @@
           "ordinal": 27,
           "content_digest": "299ead6908c4593e9a23bb2d64598dc62b58cb020df59a25dec28a3aa23043b0"
         }
+      },
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleContract"
+          },
+          "children": []
+        },
+        "limitations": []
       }
     }
   ],
@@ -1224,6 +1301,14 @@
     },
     "unresolved_methods": {
       "status": "not_applicable",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
       "limitations": []
     }
   },

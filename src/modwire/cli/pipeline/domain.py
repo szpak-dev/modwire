@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 from ...extraction.extractors.models.extraction_request import ExtractionRequest
 from ...extraction.extractors.models.extractor_runtime import ExtractorRuntime
-from ...shared.code.models.sources.identity import FileId
+from ...shared.code.models.sources.file_id import FileId
 from ...shared.code.models.sources.scan_policy import ScanPolicy
 from ...shared.code.models.sources.source_extraction import SourceExtraction
 from ...shared.code.models.sources.source_file import SourceFile

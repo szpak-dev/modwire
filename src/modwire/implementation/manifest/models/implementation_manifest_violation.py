@@ -15,3 +15,5 @@ class ImplementationManifestViolation(StrEnum):
     NON_IMPORT_MANIFEST_DEPENDENCY = "non_import_manifest_dependency"
     INCONSISTENT_ATTRIBUTE_IDENTITY = "inconsistent_attribute_identity"
     INVALID_DOCUMENT_DIGEST = "invalid_document_digest"
+    INCONSISTENT_PARAMETER_IDENTITY = "inconsistent_parameter_identity"
+    INCONSISTENT_OVERLOAD = "inconsistent_overload"

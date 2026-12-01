@@ -10,6 +10,7 @@ from ......shared.code.models.callables.source_callable_kind import SourceCallab
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.callable_candidate import PythonCallableCandidate
+from ..type_context import PythonTypeContext
 
 
 class PythonCallableRule(ABC):
@@ -23,7 +24,7 @@ class PythonCallableRule(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def applies(self, candidate: PythonCallableCandidate) -> bool:
+    def applies(self, candidate: PythonCallableCandidate, context: PythonTypeContext) -> bool:
         raise NotImplementedError
 
     @abstractmethod
@@ -41,7 +42,7 @@ class PythonCallableRule(ABC):
 
 class PythonCallableClassifier(ABC):
     @abstractmethod
-    def classify(self, candidate: PythonCallableCandidate) -> SourceCallableKind:
+    def classify(self, candidate: PythonCallableCandidate, context: PythonTypeContext) -> SourceCallableKind:
         raise NotImplementedError
 
 
@@ -50,8 +51,8 @@ class PythonCallableClassifier(ABC):
 class OrderedPythonCallableClassifier(PythonCallableClassifier):
     rules: Mapping[Hashable, PythonCallableRule]
 
-    def classify(self, candidate: PythonCallableCandidate) -> SourceCallableKind:
+    def classify(self, candidate: PythonCallableCandidate, context: PythonTypeContext) -> SourceCallableKind:
         for rule in sorted(self.rules.values(), key=lambda item: item.order):
-            if rule.applies(candidate):
+            if rule.applies(candidate, context):
                 return rule.classify(candidate)
         raise ExtractorInvariantError(ExtractorInvariantViolation.UNCLASSIFIED_CALLABLE, candidate.name)

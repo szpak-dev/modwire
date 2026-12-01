@@ -1,0 +1,75 @@
+from collections.abc import Mapping
+from functools import cached_property
+from typing import Annotated, Self
+
+from pydantic import Field, model_validator
+
+from ....values.models.value_reference import ValueReference
+from ..callables.source_parameter_kind import SourceParameterKind
+from ..failures.code_validation_error import CodeValidationError
+from ..failures.code_violation import CodeViolation
+from ..immutable_code_value import ImmutableCodeValue
+from .callable_form import SourceCallableTypeForm
+from .callable_parameter_mode import SourceCallableTypeParameterMode
+from .composite_form import SourceCompositeTypeForm
+from .kind import SourceTypeKind
+from .named_form import SourceNamedTypeForm
+from .state_form import SourceTypeStateForm
+from .wildcard_bound_kind import SourceWildcardBoundKind
+from .wildcard_form import SourceWildcardTypeForm
+
+
+class SourceTypeNode(ImmutableCodeValue):
+    form: Annotated[
+        SourceNamedTypeForm
+        | SourceCompositeTypeForm
+        | SourceCallableTypeForm
+        | SourceWildcardTypeForm
+        | SourceTypeStateForm,
+        Field(discriminator="kind"),
+    ]
+    children: tuple[Annotated["SourceTypeNode", ValueReference()], ...]
+
+    @cached_property
+    def required_limitation_paths(self) -> frozenset[tuple[int, ...]]:
+        required: set[tuple[int, ...]] = set()
+        pending: list[tuple[SourceTypeNode, tuple[int, ...]]] = [(self, ())]
+        while pending:
+            node, path = pending.pop()
+            form = node.form
+            if form.kind is SourceTypeKind.UNSUPPORTED:
+                required.add(path)
+            elif form.kind is SourceTypeKind.CALLABLE:
+                for index, metadata in enumerate(form.parameter_metadata):
+                    if metadata.kind is SourceParameterKind.UNSUPPORTED:
+                        required.add((*path, index))
+            pending.extend((child, (*path, index)) for index, child in enumerate(node.children))
+        return frozenset(required)
+
+    def model_copy(self, *, update: Mapping[str, object] | None = None, deep: bool = False) -> Self:
+        copied = super().model_copy(update=update, deep=deep)
+        if "required_limitation_paths" in copied.__dict__:
+            del copied.required_limitation_paths
+        return copied
+
+    @model_validator(mode="after")
+    def validate_arity(self) -> Self:
+        form = self.form
+        count = len(self.children)
+        valid = True
+        if form.kind is SourceTypeKind.UNION or form.kind is SourceTypeKind.INTERSECTION:
+            valid = count >= 2
+        elif form.kind is SourceTypeKind.ARRAY or form.kind is SourceTypeKind.NULLABLE:
+            valid = count == 1
+        elif form.kind is SourceTypeKind.CALLABLE:
+            if form.parameter_mode is SourceCallableTypeParameterMode.UNSPECIFIED:
+                valid = not form.parameter_metadata and count == 1
+            else:
+                valid = count == len(form.parameter_metadata) + 1
+        elif form.kind is SourceTypeKind.WILDCARD:
+            valid = count == (0 if form.bound_kind is SourceWildcardBoundKind.UNBOUNDED else 1)
+        elif form.kind is SourceTypeKind.ABSENT or form.kind is SourceTypeKind.UNSUPPORTED:
+            valid = count == 0
+        if not valid:
+            raise CodeValidationError(CodeViolation.INVALID_TYPE_ARITY, form.kind.value)
+        return self

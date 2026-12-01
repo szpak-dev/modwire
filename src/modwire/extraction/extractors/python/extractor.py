@@ -8,13 +8,15 @@ from ....shared.code.models.capabilities.fact_capability import FactCapability
 from ....shared.code.models.capabilities.relationship_coverage import RelationshipCoverage
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
-from ....shared.code.models.sources.identity import FileId, ImportIdentity
+from ....shared.code.models.sources.file_id import FileId
+from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
 from ..domain import SourceExtractor
 from ..models.batch_config import BatchConfig
 from ..models.batch_planner_kind import BatchPlannerKind
 from ..models.entrypoints.module_entrypoint import ModuleExtractorEntrypoint
 from ..models.extractor_runtime import ExtractorRuntime
+from ..models.native_output_format import NativeOutputFormat
 from .semantics.policies.import_identity_policy import PythonImportIdentityPolicy
 
 
@@ -28,9 +30,10 @@ class PythonExtractor(SourceExtractor):
         self.identities = identities
         self.runtime = ExtractorRuntime(
             order=0,
+            output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.python.ast",
-                version="5",
+                version="6",
                 language="python",
                 runtime="python",
             ),
@@ -60,15 +63,18 @@ class PythonExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.PARAMETERS,
-                    status=CapabilityStatus.SUPPORTED,
-                    explanation="Callable parameter order, kind, annotation, and default presence are extracted.",
+                    status=CapabilityStatus.PARTIAL,
+                    explanation=(
+                        "Ordered bindings, positional-only and keyword-only kinds, authored defaults, and independent "
+                        "optionality are preserved; unsupported callable-list syntax retains explicit evidence."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
                     status=CapabilityStatus.PARTIAL,
                     explanation=(
-                        "Named references and ordered generic arguments are structural; other authored type syntax "
-                        "is reported as unsupported."
+                        "Native annotations preserve named arguments, unions, tuples, nullable and callable forms; "
+                        "unsupported children retain local evidence."
                     ),
                 ),
                 CapabilityCoverage(
@@ -82,7 +88,10 @@ class PythonExtractor(SourceExtractor):
                 CapabilityCoverage(
                     capability=FactCapability.MODIFIERS,
                     status=CapabilityStatus.PARTIAL,
-                    explanation="Visibility intent, callable kind, and class property member kind are normalized.",
+                    explanation=(
+                        "Language-default visibility and independent naming conventions are separate; proven Final and "
+                        "final annotations retain modifiers."
+                    ),
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.ATTRIBUTES,

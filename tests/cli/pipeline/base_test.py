@@ -20,5 +20,7 @@ class NativeExtractionTestCase(CliTestCase):
     def external_project(self) -> Path:
         external = self.workspace.parent / f"{self.workspace.name}-external"
         external.mkdir()
-        (external / "example.py").write_text("class ExampleValue:\n    pass\n", encoding="utf-8")
+        (external / "example.py").write_text(
+            self.fixture_source("behavioral/cli/pipeline/base_test/example_1.py"), encoding="utf-8"
+        )
         return external

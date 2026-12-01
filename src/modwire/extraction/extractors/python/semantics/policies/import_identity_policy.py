@@ -3,7 +3,8 @@ from dataclasses import dataclass
 
 from wireup import injectable
 
-from ......shared.code.models.sources.identity import FileId, ImportIdentity
+from ......shared.code.models.sources.file_id import FileId
+from ......shared.code.models.sources.import_identity import ImportIdentity
 from ......shared.code.models.sources.source_file import SourceFile
 
 

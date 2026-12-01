@@ -7,7 +7,7 @@ from ...shared.code.contracts.package_version import PackageVersion
 from ...shared.code.models.maps.code_map import CodeMap
 from ...shared.code.models.maps.code_map_producer import CodeMapProducer
 from ...shared.code.models.maps.queryable_code_map import QueryableCodeMap
-from ...shared.code.models.sources.identity import FileId
+from ...shared.code.models.sources.file_id import FileId
 from ...shared.code.models.sources.source_extraction import SourceExtraction
 from ..dependency.application import DependencyApplication
 from .domain import SourceExtractor, SourceParser
@@ -56,7 +56,7 @@ class ExtractorsApplication:
         ).validate_facts()
 
     def generate_queryable_map(self, request: ExtractionRequest, extraction: SourceExtraction) -> QueryableCodeMap:
-        return QueryableCodeMap(code_map=self.generate_map(request, extraction))
+        return QueryableCodeMap.model_construct(code_map=self.generate_map(request, extraction))
 
     def parse_source(self, language: str, content: str, path: str, root: str, source_id: FileId) -> ParsedSourceFile:
         if language not in self.parsers:

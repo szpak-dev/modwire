@@ -1,0 +1,11 @@
+boundaries:
+  tags:
+    - {name: example-package, match: src}
+  flow:
+    module_tag: example-package
+shape:
+  realms:
+    - name: example-source
+      match: src
+      shape:
+        max_functions_per_file: @FUNCTION_LIMIT@
