@@ -68,8 +68,9 @@ class SourceFile(ValueModel):
     def validate_facts(self) -> Self:
         self.validate_declaration_identities()
         self.validate_inventory()
-        self.validate_placement()
-        self.validate_bindings()
+        identities = {item.declaration_id: index for index, item in enumerate(self.placement_inventory)}
+        self.validate_placement(identities)
+        self.validate_bindings(identities)
         self.validate_payload_bindings()
         return self
 
@@ -178,9 +179,8 @@ class SourceFile(ValueModel):
         self.inventory.member_relations.validate_item_count(len(self.member_relations))
         return self
 
-    def validate_placement(self) -> Self:
+    def validate_placement(self, identities: dict[DeclarationIdentity, int]) -> Self:
         placements = self.placement_inventory
-        identities = {item.declaration_id: index for index, item in enumerate(placements)}
         if len(identities) != len(placements):
             raise CodeValidationError(CodeViolation.DUPLICATE_DECLARATION_IDENTITY, str(self.file_id))
         if any(identity.source_id != self.file_id for identity in identities):
@@ -232,14 +232,8 @@ class SourceFile(ValueModel):
                 )
         return self
 
-    def validate_bindings(self) -> Self:
+    def validate_bindings(self, identities: dict[DeclarationIdentity, int]) -> Self:
         placements = self.placement_inventory
-        identities = (
-            {item.declaration_id for item in placements}
-            if self.exports
-            or any(relation.target.kind is SourceBindingKind.RESOLVED for relation in self.declaration_relations)
-            else set[DeclarationIdentity]()
-        )
         namespace_ids = {
             *(item.declaration_id for item in self.namespaces),
             *(item.declaration_id for item in self.declarations if item.kind is SourceSymbolKind.MODULE),
