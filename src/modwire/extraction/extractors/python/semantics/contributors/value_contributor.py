@@ -144,10 +144,7 @@ class ValueSemanticContributor(PythonSemanticContributor):
 
     @has_final_annotation.register
     def annotated_has_final_annotation(self, statement: ast.AnnAssign, context: PythonTypeContext) -> bool:
-        annotation = statement.annotation
-        if isinstance(annotation, ast.Subscript):
-            annotation = annotation.value
-        return self.types.library_symbol(annotation, context) in (
+        return self.types.annotation_symbol(statement.annotation, context) in (
             PythonLibrarySymbol.TYPING_FINAL,
             PythonLibrarySymbol.EXTENSIONS_FINAL,
         )

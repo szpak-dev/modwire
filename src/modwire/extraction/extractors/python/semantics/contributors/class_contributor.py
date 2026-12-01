@@ -58,11 +58,7 @@ class ClassSemanticContributor(PythonSemanticContributor):
         abstract_ids = {
             catalog.scope_identities[member]
             for member in candidate.node.body
-            if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef))
-            if any(
-                self.types.library_symbol(decorator, member_context) is PythonLibrarySymbol.ABSTRACT_METHOD
-                for decorator in member.decorator_list
-            )
+            if PythonLibrarySymbol.ABSTRACT_METHOD in self.types.callable_decorators(member, member_context)
         }
         abstract = tuple(item for item in methods if item.declaration_id in abstract_ids)
         start, end = candidate.source_span

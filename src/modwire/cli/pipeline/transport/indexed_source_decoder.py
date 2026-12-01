@@ -1,5 +1,5 @@
 from copy import copy
-from functools import singledispatchmethod
+from functools import partial, singledispatchmethod
 
 from pydantic import TypeAdapter, ValidationError
 from pydantic_core import PydanticCustomError, SchemaValidator
@@ -8,10 +8,10 @@ from ....extraction.extractors.models.parsed_source_file import ParsedSourceFile
 from ....shared.code.models.immutable_code_record import ImmutableCodeRecord
 from ....shared.code.models.immutable_code_value import ImmutableCodeValue
 from ....shared.code.models.sources.identity import FileId
+from ....shared.values.models.value_field_reuse import ValueFieldReuse
 from ....shared.values.models.value_model import ValueModel
 from ....shared.values.models.value_reuse import ValueReuse
 from .indexed_source_record import IndexedSourceRecord
-from .indexed_value_fields import IndexedValueFields
 
 
 class IndexedSourceDecoder:
@@ -90,7 +90,10 @@ class IndexedSourceDecoder:
             schema["steps"] = [schema.pop("schema")]
             del schema["function"]
         elif callback is ImmutableCodeValue.reuse or callback is ValueModel.reuse:
-            schema["function"] = {"type": "no-info", "function": IndexedValueFields(self.reuse).retain}
+            schema["function"] = {
+                "type": "no-info",
+                "function": partial(ValueModel.reuse_indexed_fields, fields=ValueFieldReuse(self.reuse)),
+            }
 
     def read(self, document: bytes) -> tuple[FileId, ParsedSourceFile]:
         try:

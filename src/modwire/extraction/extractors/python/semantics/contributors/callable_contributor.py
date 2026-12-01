@@ -71,8 +71,7 @@ class CallableSemanticContributor(PythonSemanticContributor):
         declarations: set[ast.AST] = set()
         for candidate in observation.callables:
             annotation_context = PythonTypeContext(context, catalog, candidate.binding_scope, frozenset())
-            native_decorators = () if isinstance(candidate.node, ast.Lambda) else candidate.node.decorator_list
-            symbols = tuple(self.types.library_symbol(item, annotation_context) for item in native_decorators)
+            symbols = self.types.callable_decorators(candidate.node, annotation_context)
             library_decorators[candidate.node] = symbols
             key = (candidate.binding_scope, candidate.name, catalog.callable_kinds[candidate.node])
             counts[key] = counts.get(key, 0) + 1

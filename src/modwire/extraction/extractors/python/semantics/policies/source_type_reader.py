@@ -203,10 +203,30 @@ class PythonSourceTypeReader:
     def visit_binary(
         self, annotation: ast.BinOp, context: PythonTypeContext, located: bool, syntax_source: str
     ) -> PythonTypeObservation:
-        if not isinstance(annotation.op, ast.BitOr):
-            return self.unsupported(
-                annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
-            )
+        return self.binary_type(annotation.op, annotation, context, located, syntax_source)
+
+    @singledispatchmethod
+    def binary_type(
+        self,
+        operator: ast.operator,
+        annotation: ast.BinOp,
+        context: PythonTypeContext,
+        located: bool,
+        syntax_source: str,
+    ) -> PythonTypeObservation:
+        return self.unsupported(
+            annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
+        )
+
+    @binary_type.register
+    def union_type(
+        self,
+        operator: ast.BitOr,
+        annotation: ast.BinOp,
+        context: PythonTypeContext,
+        located: bool,
+        syntax_source: str,
+    ) -> PythonTypeObservation:
         return self.combine(
             SourceCompositeTypeForm(kind=SourceTypeKind.UNION),
             (
@@ -231,10 +251,30 @@ class PythonSourceTypeReader:
                 modifiers=(),
                 is_class_variable=False,
             )
-        if not isinstance(value, str):
-            return self.unsupported(
-                annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
-            )
+        return self.quoted_type(value, annotation, context, located, syntax_source)
+
+    @singledispatchmethod
+    def quoted_type(
+        self,
+        value: object,
+        annotation: ast.Constant,
+        context: PythonTypeContext,
+        located: bool,
+        syntax_source: str,
+    ) -> PythonTypeObservation:
+        return self.unsupported(
+            annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
+        )
+
+    @quoted_type.register
+    def quoted_string_type(
+        self,
+        value: str,
+        annotation: ast.Constant,
+        context: PythonTypeContext,
+        located: bool,
+        syntax_source: str,
+    ) -> PythonTypeObservation:
         try:
             quoted = ast.parse(value, mode="eval")
         except SyntaxError:
@@ -396,6 +436,25 @@ class PythonSourceTypeReader:
         return PythonLibrarySymbol.UNRECOGNIZED
 
     @singledispatchmethod
+    def callable_decorators(self, node: ast.AST, context: PythonTypeContext) -> tuple[PythonLibrarySymbol, ...]:
+        return ()
+
+    @callable_decorators.register(ast.FunctionDef)
+    @callable_decorators.register(ast.AsyncFunctionDef)
+    def function_decorators(
+        self, node: ast.FunctionDef | ast.AsyncFunctionDef, context: PythonTypeContext
+    ) -> tuple[PythonLibrarySymbol, ...]:
+        return tuple(self.library_symbol(item, context) for item in node.decorator_list)
+
+    @singledispatchmethod
+    def annotation_symbol(self, annotation: ast.expr, context: PythonTypeContext) -> PythonLibrarySymbol:
+        return self.library_symbol(annotation, context)
+
+    @annotation_symbol.register
+    def subscript_symbol(self, annotation: ast.Subscript, context: PythonTypeContext) -> PythonLibrarySymbol:
+        return self.library_symbol(annotation.value, context)
+
+    @singledispatchmethod
     def reference_form(self, annotation: ast.expr) -> SourceNamedTypeForm | SourceTypeStateForm:
         return SourceTypeStateForm(kind=SourceTypeKind.UNSUPPORTED)
 
@@ -432,22 +491,7 @@ class PythonSourceTypeReader:
         bounds: tuple[SourceTypeObservation, ...] = ()
         bound_kind = SourceTypeParameterBoundKind.NONE
         if parameter.bound is not None:
-            if isinstance(parameter.bound, ast.Tuple):
-                if len(parameter.bound.elts) < 2:
-                    invalid = self.unsupported(
-                        parameter.bound,
-                        context,
-                        True,
-                        context.source.content,
-                        SourceTypeLimitationKind.INVALID_TYPE_SYNTAX,
-                    )
-                    bounds = (invalid.type,)
-                else:
-                    bounds = tuple(self.read(bound, context) for bound in parameter.bound.elts)
-                bound_kind = SourceTypeParameterBoundKind.CONSTRAINTS
-            else:
-                bounds = (self.read(parameter.bound, context),)
-                bound_kind = SourceTypeParameterBoundKind.UPPER
+            bound_kind, bounds = self.type_bounds(parameter.bound, context)
         return SourceTypeParameter(
             name=parameter.name,
             kind=SourceTypeParameterKind.TYPE,
@@ -456,6 +500,23 @@ class PythonSourceTypeReader:
             default=self.read(parameter.default_value if sys.version_info >= (3, 13) else None, context),
             variance=SourceTypeParameterVariance.UNDECLARED,
         )
+
+    @singledispatchmethod
+    def type_bounds(
+        self, bound: ast.expr, context: PythonTypeContext
+    ) -> tuple[SourceTypeParameterBoundKind, tuple[SourceTypeObservation, ...]]:
+        return SourceTypeParameterBoundKind.UPPER, (self.read(bound, context),)
+
+    @type_bounds.register
+    def constrained_type_bounds(
+        self, bound: ast.Tuple, context: PythonTypeContext
+    ) -> tuple[SourceTypeParameterBoundKind, tuple[SourceTypeObservation, ...]]:
+        if len(bound.elts) < 2:
+            invalid = self.unsupported(
+                bound, context, True, context.source.content, SourceTypeLimitationKind.INVALID_TYPE_SYNTAX
+            )
+            return SourceTypeParameterBoundKind.CONSTRAINTS, (invalid.type,)
+        return SourceTypeParameterBoundKind.CONSTRAINTS, tuple(self.read(item, context) for item in bound.elts)
 
     @type_parameter.register
     def type_sequence(self, parameter: ast.TypeVarTuple, context: PythonTypeContext) -> SourceTypeParameter:

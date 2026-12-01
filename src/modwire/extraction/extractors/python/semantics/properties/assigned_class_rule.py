@@ -158,23 +158,68 @@ class AssignedClassPropertyRule(PythonPropertyRule):
         ignored, complete = context.catalog.enum_exclusions[scope]
         if name in ignored:
             return False
-        if complete and isinstance(candidate.statement, ast.Assign):
-            value = candidate.statement.value
-            if isinstance(value, ast.Lambda):
-                return False
-            if isinstance(value, (ast.Constant, ast.Tuple, ast.List, ast.Dict, ast.Set, ast.JoinedStr)):
-                return True
-            if isinstance(value, ast.Call):
-                symbol = self.types.library_symbol(value.func, context)
-                if symbol in (PythonLibrarySymbol.ENUM_AUTO, PythonLibrarySymbol.ENUM_MEMBER):
-                    return True
-                if symbol in (
-                    PythonLibrarySymbol.ENUM_NONMEMBER,
-                    PythonLibrarySymbol.BUILTIN_PROPERTY,
-                    PythonLibrarySymbol.BUILTIN_STATIC_METHOD,
-                    PythonLibrarySymbol.BUILTIN_CLASS_METHOD,
-                ):
-                    return False
+        if not complete:
+            return self.unresolved_enum_member(scope, candidate, context)
+        return self.enum_assignment(candidate.statement, scope, candidate, context)
+
+    @singledispatchmethod
+    def enum_assignment(
+        self, statement: ast.stmt, scope: ast.ClassDef, candidate: PythonPropertyCandidate, context: PythonTypeContext
+    ) -> bool:
+        return self.unresolved_enum_member(scope, candidate, context)
+
+    @enum_assignment.register
+    def assigned_enum_member(
+        self, statement: ast.Assign, scope: ast.ClassDef, candidate: PythonPropertyCandidate, context: PythonTypeContext
+    ) -> bool:
+        return self.enum_value(statement.value, scope, candidate, context)
+
+    @singledispatchmethod
+    def enum_value(
+        self, value: ast.expr, scope: ast.ClassDef, candidate: PythonPropertyCandidate, context: PythonTypeContext
+    ) -> bool:
+        return self.unresolved_enum_member(scope, candidate, context)
+
+    @enum_value.register
+    def lambda_enum_value(
+        self, value: ast.Lambda, scope: ast.ClassDef, candidate: PythonPropertyCandidate, context: PythonTypeContext
+    ) -> bool:
+        return False
+
+    @enum_value.register(ast.Constant)
+    @enum_value.register(ast.Tuple)
+    @enum_value.register(ast.List)
+    @enum_value.register(ast.Dict)
+    @enum_value.register(ast.Set)
+    @enum_value.register(ast.JoinedStr)
+    def literal_enum_value(
+        self,
+        value: ast.Constant | ast.Tuple | ast.List | ast.Dict | ast.Set | ast.JoinedStr,
+        scope: ast.ClassDef,
+        candidate: PythonPropertyCandidate,
+        context: PythonTypeContext,
+    ) -> bool:
+        return True
+
+    @enum_value.register
+    def called_enum_value(
+        self, value: ast.Call, scope: ast.ClassDef, candidate: PythonPropertyCandidate, context: PythonTypeContext
+    ) -> bool:
+        symbol = self.types.library_symbol(value.func, context)
+        if symbol in (PythonLibrarySymbol.ENUM_AUTO, PythonLibrarySymbol.ENUM_MEMBER):
+            return True
+        if symbol in (
+            PythonLibrarySymbol.ENUM_NONMEMBER,
+            PythonLibrarySymbol.BUILTIN_PROPERTY,
+            PythonLibrarySymbol.BUILTIN_STATIC_METHOD,
+            PythonLibrarySymbol.BUILTIN_CLASS_METHOD,
+        ):
+            return False
+        return self.unresolved_enum_member(scope, candidate, context)
+
+    def unresolved_enum_member(
+        self, scope: ast.ClassDef, candidate: PythonPropertyCandidate, context: PythonTypeContext
+    ) -> bool:
         if scope not in context.catalog.inventory.properties:
             context.catalog.inventory.properties[scope] = []
         context.catalog.inventory.properties[scope].append(
@@ -192,25 +237,68 @@ class AssignedClassPropertyRule(PythonPropertyRule):
         ignored: frozenset[str] = frozenset()
         complete = True
         for statement in scope.body:
-            if isinstance(statement, ast.Assign):
-                if any(isinstance(target, ast.Name) and target.id == "_ignore_" for target in statement.targets):
-                    ignored, known = self.ignored_names(statement.value)
-                    complete = complete and known
-            elif isinstance(statement, ast.AnnAssign):
-                if (
-                    isinstance(statement.target, ast.Name)
-                    and statement.target.id == "_ignore_"
-                    and statement.value is not None
-                ):
-                    ignored, known = self.ignored_names(statement.value)
-                    complete = complete and known
-            elif isinstance(
-                statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Pass, ast.Import, ast.ImportFrom)
-            ):
-                continue
-            elif not (isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Constant)):
-                complete = False
+            ignored, complete = self.enum_exclusion(statement, ignored, complete)
         return ignored, complete
+
+    @singledispatchmethod
+    def enum_exclusion(
+        self, statement: ast.stmt, ignored: frozenset[str], complete: bool
+    ) -> tuple[frozenset[str], bool]:
+        return ignored, False
+
+    @enum_exclusion.register
+    def assigned_exclusion(
+        self, statement: ast.Assign, ignored: frozenset[str], complete: bool
+    ) -> tuple[frozenset[str], bool]:
+        if any(self.is_ignore_target(target) for target in statement.targets):
+            ignored, known = self.ignored_names(statement.value)
+            return ignored, complete and known
+        return ignored, complete
+
+    @enum_exclusion.register
+    def annotated_exclusion(
+        self, statement: ast.AnnAssign, ignored: frozenset[str], complete: bool
+    ) -> tuple[frozenset[str], bool]:
+        if self.is_ignore_target(statement.target) and statement.value is not None:
+            ignored, known = self.ignored_names(statement.value)
+            return ignored, complete and known
+        return ignored, complete
+
+    @enum_exclusion.register(ast.FunctionDef)
+    @enum_exclusion.register(ast.AsyncFunctionDef)
+    @enum_exclusion.register(ast.ClassDef)
+    @enum_exclusion.register(ast.Pass)
+    @enum_exclusion.register(ast.Import)
+    @enum_exclusion.register(ast.ImportFrom)
+    def declared_exclusion(
+        self,
+        statement: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef | ast.Pass | ast.Import | ast.ImportFrom,
+        ignored: frozenset[str],
+        complete: bool,
+    ) -> tuple[frozenset[str], bool]:
+        return ignored, complete
+
+    @enum_exclusion.register
+    def expression_exclusion(
+        self, statement: ast.Expr, ignored: frozenset[str], complete: bool
+    ) -> tuple[frozenset[str], bool]:
+        return ignored, complete and self.namespace_literal(statement.value)
+
+    @singledispatchmethod
+    def is_ignore_target(self, target: ast.expr) -> bool:
+        return False
+
+    @is_ignore_target.register
+    def named_ignore_target(self, target: ast.Name) -> bool:
+        return target.id == "_ignore_"
+
+    @singledispatchmethod
+    def namespace_literal(self, expression: ast.expr) -> bool:
+        return False
+
+    @namespace_literal.register
+    def constant_namespace_literal(self, expression: ast.Constant) -> bool:
+        return True
 
     @singledispatchmethod
     def ignored_names(self, expression: ast.expr) -> tuple[frozenset[str], bool]:
@@ -218,8 +306,23 @@ class AssignedClassPropertyRule(PythonPropertyRule):
 
     @ignored_names.register
     def ignored_string(self, expression: ast.Constant) -> tuple[frozenset[str], bool]:
-        value: object = expression.value
-        return (frozenset(value.split()), True) if isinstance(value, str) else (frozenset(), False)
+        return self.ignored_constant_value(expression.value, True)
+
+    @singledispatchmethod
+    def ignored_constant_value(self, value: object, split: bool) -> tuple[frozenset[str], bool]:
+        return frozenset(), False
+
+    @ignored_constant_value.register
+    def ignored_string_value(self, value: str, split: bool) -> tuple[frozenset[str], bool]:
+        return frozenset(value.split()) if split else frozenset((value,)), True
+
+    @singledispatchmethod
+    def ignored_sequence_item(self, expression: ast.expr) -> tuple[frozenset[str], bool]:
+        return frozenset(), False
+
+    @ignored_sequence_item.register
+    def ignored_constant_item(self, expression: ast.Constant) -> tuple[frozenset[str], bool]:
+        return self.ignored_constant_value(expression.value, False)
 
     @ignored_names.register(ast.List)
     @ignored_names.register(ast.Tuple)
@@ -227,10 +330,8 @@ class AssignedClassPropertyRule(PythonPropertyRule):
     def ignored_sequence(self, expression: ast.List | ast.Tuple | ast.Set) -> tuple[frozenset[str], bool]:
         names: set[str] = set()
         for element in expression.elts:
-            if not isinstance(element, ast.Constant):
+            values, known = self.ignored_sequence_item(element)
+            if not known:
                 return frozenset(), False
-            value: object = element.value
-            if not isinstance(value, str):
-                return frozenset(), False
-            names.add(value)
+            names.update(values)
         return frozenset(names), True
