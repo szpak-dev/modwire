@@ -23,46 +23,14 @@ class CliTestCase(ServiceTestCase):
             text=True,
         )
 
-    def run_python_batch_extractor(self, root: Path, document: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            (
-                sys.executable,
-                "-m",
-                "modwire.extraction.extractors.resources.python.script",
-                "--batch",
-                str(root),
-            ),
-            cwd=self.workspace,
-            input=document,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-
-    def run_python_single_extractor(self, root: Path, source: Path) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            (
-                sys.executable,
-                "-m",
-                "modwire.extraction.extractors.resources.python.script",
-                str(source),
-                str(root),
-            ),
-            cwd=self.workspace,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-
     def write_project(self, function_limit: int) -> None:
         self.write_files(
             {
-                "src/example.py": "def example() -> None:\n    pass\n",
+                "src/example.py": self.fixture_source("behavioral/cli/base_test/example_1.py"),
                 ".modwire/architecture.yaml": (
-                    "boundaries:\n  tags:\n    - {name: example-package, match: src}\n"
-                    "  flow:\n    module_tag: example-package\n"
-                    "shape:\n  realms:\n    - name: example-source\n      match: src\n"
-                    f"      shape:\n        max_functions_per_file: {function_limit}\n"
+                    self.fixture_source("behavioral/cli/base_test/architecture.yaml.template").replace(
+                        "@FUNCTION_LIMIT@", str(function_limit)
+                    )
                 ),
             }
         )

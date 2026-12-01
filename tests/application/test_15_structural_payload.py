@@ -246,12 +246,7 @@ class TestStructuralPayload(ApplicationTestCase):
     def test_ruby_initializing_visibility_preserves_native_overrides(self, method_name: str) -> None:
         root = self.workspace / "example-ruby-visibility"
         root.mkdir()
-        (root / "example.rb").write_text(
-            f"class ExampleDefault\n  public\n  def {method_name}; end\nend\n"
-            f"class ExampleOverride\n  def {method_name}; end\n  public :{method_name}\nend\n"
-            f"class ExampleSingleton\n  def self.{method_name}; end\nend\n"
-            f"class ExampleSingletonScope\n  class << self\n    def {method_name}; end\n  end\nend\n"
-        )
+        (root / "example.rb").write_text(self.fixture_source(f"behavioral/ruby_initializing/{method_name}.rb"))
         source = self.application.generate_map("ruby", str(root), self.scan_policy()).extraction.files["example.rb"]
         observed = {
             declaration.name: (declaration.methods[0].visibility.value, declaration.methods[0].visibility_origin.value)

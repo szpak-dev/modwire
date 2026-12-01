@@ -28,11 +28,9 @@ class FailureConsumer:
                 )
             )
         except ExtractorContractError as error:
-            cause = error.__cause__
             print(
                 json.dumps(
                     {
-                        "cause": cause.__class__.__name__ if cause is not None else "",
                         "diagnostic": error.diagnostic,
                         "duplicate_source_ids": tuple(map(str, error.duplicate_source_ids)),
                         "language": error.language,

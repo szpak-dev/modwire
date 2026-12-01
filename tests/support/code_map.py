@@ -6,8 +6,6 @@ from pathlib import PurePosixPath
 from modwire.application import (
     CodeMap,
     FactCapability,
-    FileInventoryCoverage,
-    MemberInventoryCoverage,
     QueryableCodeMap,
     RelationshipFamily,
 )
@@ -123,7 +121,7 @@ class CodeMapFactory:
             "unresolved_methods": [],
             "callable_aliases": [],
             "member_relations": [],
-            "inventory": self.inventory(FileInventoryCoverage),
+            "inventory": self.file_inventory(),
             "line_count": 1,
             "code_line_count": 1,
             "public_symbol_count": 0,
@@ -224,7 +222,7 @@ class CodeMapFactory:
                     **declaration,
                     "declaration_id": declaration_id,
                     "placement": self.file_placement(),
-                    "inventory": self.inventory(MemberInventoryCoverage),
+                    "inventory": self.member_inventory(),
                     "methods": methods,
                     "properties": properties,
                 }
@@ -256,8 +254,27 @@ class CodeMapFactory:
             "namespace": {"kind": "none"},
         }
 
-    def inventory(self, model: type[FileInventoryCoverage | MemberInventoryCoverage]) -> dict[str, object]:
-        return {name: {"status": "complete", "limitations": []} for name in model.model_fields}
+    def file_inventory(self) -> dict[str, object]:
+        return self.inventory(
+            (
+                "declarations",
+                "functions",
+                "values",
+                "callable_values",
+                "anonymous_callables",
+                "namespaces",
+                "exports",
+                "unresolved_methods",
+                "callable_aliases",
+                "member_relations",
+            )
+        )
+
+    def member_inventory(self) -> dict[str, object]:
+        return self.inventory(("methods", "abstract_methods", "properties", "signatures"))
+
+    def inventory(self, fields: tuple[str, ...]) -> dict[str, object]:
+        return {name: {"status": "complete", "limitations": []} for name in fields}
 
     def unsupported_type(self) -> dict[str, object]:
         return {

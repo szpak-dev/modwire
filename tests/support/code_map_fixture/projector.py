@@ -38,8 +38,8 @@ class FixtureCodeMapProjector:
             raise FixtureContractError("reference projection requires consistent source paths and graph identities")
         unsupported_type = SourceTypeObservation.model_validate(CodeMapFactory().unsupported_type())
         file_placement = SourcePlacement(lexical_scope=SourceFileScope(), namespace=SourceNoNamespace())
-        file_inventory = FileInventoryCoverage.model_validate(CodeMapFactory().inventory(FileInventoryCoverage))
-        member_inventory = MemberInventoryCoverage.model_validate(CodeMapFactory().inventory(MemberInventoryCoverage))
+        file_inventory = FileInventoryCoverage.model_validate(CodeMapFactory().file_inventory())
+        member_inventory = MemberInventoryCoverage.model_validate(CodeMapFactory().member_inventory())
         source_ids = {
             FileId(item.authored.value.as_posix()): FileId(item.canonical.value.as_posix())
             for item in projection.mappings.sources

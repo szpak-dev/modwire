@@ -427,7 +427,7 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
         shutil.copyfile(source, target)
 
         attack = target.parent / "attack.yaml"
-        attack.write_text("language: attack\n", encoding="utf-8")
+        attack.write_text(self.fixture_source("behavioral/configuration/invalid_language.yaml"), encoding="utf-8")
         with pytest.raises(FixtureContractError, match="language document inventory mismatch"):
             PolyglotFixtureContract(self.workspace)
         attack.unlink()
@@ -454,7 +454,10 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
         pair = next(iter(self.contract.matrix.index.languages.values()))
         contract_path = self.workspace / pair.contract.value
         original_contract = contract_path.read_text(encoding="utf-8")
-        contract_path.write_text(f"{original_contract}unexpected_contract_field: true\n", encoding="utf-8")
+        contract_path.write_text(
+            original_contract + self.fixture_source("behavioral/configuration/unexpected_field.yaml.fragment"),
+            encoding="utf-8",
+        )
 
         with pytest.raises(ValidationError, match="extra_forbidden"):
             PolyglotFixtureContract(self.workspace)

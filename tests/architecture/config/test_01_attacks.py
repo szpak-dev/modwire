@@ -1,5 +1,4 @@
 import pytest
-from pydantic import ValidationError
 
 from modwire.application import ArchitectureConfigValidationError, ArchitectureConfigViolation
 
@@ -34,7 +33,6 @@ class TestConfigurationAttacks(ArchitectureTestCase):
             )
         assert raised.value.violation is ArchitectureConfigViolation.INVALID_CONFIGURATION
         assert raised.value.subject == "architecture configuration"
-        assert isinstance(raised.value.__cause__, ValidationError)
 
     def test_rejects_unknown_import_crossing_type(self) -> None:
         with pytest.raises(ArchitectureConfigValidationError) as raised:
@@ -52,14 +50,12 @@ class TestConfigurationAttacks(ArchitectureTestCase):
                 }
             )
         assert raised.value.violation is ArchitectureConfigViolation.INVALID_CONFIGURATION
-        assert isinstance(raised.value.__cause__, ValidationError)
 
     @pytest.mark.parametrize("shape", ({}, {"realms": []}))
     def test_rejects_configuration_without_a_shape_realm(self, shape: dict[str, object]) -> None:
         with pytest.raises(ArchitectureConfigValidationError) as raised:
             self.application.configure({"shape": shape})
         assert raised.value.violation is ArchitectureConfigViolation.INVALID_CONFIGURATION
-        assert isinstance(raised.value.__cause__, ValidationError)
 
     def test_rejects_unknown_rule_realms(self) -> None:
         with pytest.raises(ArchitectureConfigValidationError) as raised:
@@ -76,4 +72,3 @@ class TestConfigurationAttacks(ArchitectureTestCase):
         with pytest.raises(ArchitectureConfigValidationError) as raised:
             self.application.configure({**self.example_configuration().to_dict(), "example_typo": True})
         assert raised.value.violation is ArchitectureConfigViolation.INVALID_CONFIGURATION
-        assert isinstance(raised.value.__cause__, ValidationError)

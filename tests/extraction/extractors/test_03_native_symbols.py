@@ -36,7 +36,7 @@ class TestNativeSymbols(ExtractionTestCase):
 
     def test_authored_identical_calls_keep_distinct_occurrence_identities(self) -> None:
         languages = self.application.discover(str(CALL_OCCURRENCE_FIXTURES), self.scan_policy())
-        assert languages == self.application.extraction.supported_languages()
+        assert languages == self.application.supported_languages()
 
         for language in languages:
             root = CALL_OCCURRENCE_FIXTURES / language
@@ -56,7 +56,7 @@ class TestNativeSymbols(ExtractionTestCase):
 
     def test_nested_and_constructor_calls_keep_lexical_occurrence_order(self) -> None:
         languages = self.application.discover(str(CALL_OCCURRENCE_FIXTURES), self.scan_policy())
-        assert languages == self.application.extraction.supported_languages()
+        assert languages == self.application.supported_languages()
 
         for language in languages:
             root = CALL_OCCURRENCE_FIXTURES / language
@@ -76,7 +76,7 @@ class TestNativeSymbols(ExtractionTestCase):
             assert len({item.identity() for item in calls}) == 3, language
 
     def test_native_extractors_preserve_abstract_and_concrete_class_methods(self) -> None:
-        for language in self.application.extraction.supported_languages():
+        for language in self.application.supported_languages():
             root = LANGUAGE_EXTENSIONS / language
             result = self.application.generate_queryable_map(language, str(root), self.scan_policy())
             abstract = result.abstract_classes().first()
@@ -114,7 +114,7 @@ class TestNativeSymbols(ExtractionTestCase):
 
     def test_nullable_class_members_remain_optional_when_the_extractor_publishes_optionality(self) -> None:
         optional_members: list[str] = []
-        for language in self.application.extraction.supported_languages():
+        for language in self.application.supported_languages():
             root = LANGUAGE_EXTENSIONS / language
             result = self.application.generate_queryable_map(language, str(root), self.scan_policy())
             concrete_result = (
@@ -140,7 +140,7 @@ class TestNativeSymbols(ExtractionTestCase):
 
     def test_interfaces_expose_method_signatures(self) -> None:
         interface_languages: list[str] = []
-        for language in self.application.extraction.supported_languages():
+        for language in self.application.supported_languages():
             root = LANGUAGE_EXTENSIONS / language
             result = self.application.generate_queryable_map(language, str(root), self.scan_policy())
             interfaces = tuple(item.item for item in result.interfaces().all())
@@ -209,7 +209,7 @@ class TestNativeSymbols(ExtractionTestCase):
 
     def test_module_variable_shape_is_language_neutral(self) -> None:
         module_variable_languages: list[str] = []
-        for language in self.application.extraction.supported_languages():
+        for language in self.application.supported_languages():
             root = LANGUAGE_EXTENSIONS / language
             result = self.application.generate_queryable_map(language, str(root), self.scan_policy())
             variables = tuple(

@@ -187,44 +187,39 @@ class TestCodeMapReuse(ApplicationTestCase):
         owner = next(item for item in source.declarations if item.name == "Example.Owner")
         assert [item.name for item in owner.properties] == ["example_value"]
 
-    def test_editing_supplied_fields_does_not_change_another_declaration(self) -> None:
+    def test_omitted_docstrings_round_trip_without_changing_other_declarations(self) -> None:
         root = self.repository / "tests/fixtures/code_map_reuse/python"
         source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
             FileId("example.py")
         ]
-        first, second = source.functions
-        original = first.model_dump_json()
-        fields = first.model_fields_set
+        document = source.model_dump(mode="json")
+        document["functions"][0].pop("docstring")
 
-        fields.remove("docstring")
+        restored = SourceFile.model_validate(document)
+        first, second = restored.functions
 
+        assert first.docstring == ""
         assert "docstring" not in first.model_dump(exclude_unset=True)
         assert "docstring" in second.model_dump(exclude_unset=True)
-        assert first.model_dump_json() == original
-        assert first.model_fields_set is fields
-        fields.add("docstring")
-        assert "docstring" in first.model_dump(exclude_unset=True)
+        assert restored.model_dump_json() == source.model_dump_json()
+        assert SourceFile.model_validate_json(restored.model_dump_json(exclude_unset=True)) == restored
 
-    @pytest.mark.parametrize("inspect_before_copy", (False, True))
-    def test_copies_keep_independent_supplied_fields(self, inspect_before_copy: bool) -> None:
+    @pytest.mark.parametrize("deep", (False, True))
+    def test_copy_updates_preserve_the_original_omitted_fields(self, deep: bool) -> None:
         root = self.repository / "tests/fixtures/code_map_reuse/python"
         source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
             FileId("example.py")
         ]
-        function = source.functions[0]
-        if inspect_before_copy:
-            assert "docstring" in function.model_fields_set
-        copies = (copy(function), deepcopy(function), function.model_copy(), function.model_copy(deep=True))
+        document = source.model_dump(mode="json")
+        document["functions"][0].pop("docstring")
+        original = SourceFile.model_validate(document).functions[0]
 
-        for copied in copies:
-            copied.model_fields_set.remove("docstring")
+        copied = original.model_copy(update={"docstring": "example documentation"}, deep=deep)
 
-        assert "docstring" in function.model_dump(exclude_unset=True)
-        for copied in copies:
-            assert "docstring" not in copied.model_dump(exclude_unset=True)
-            changed = copied.model_copy(update={"docstring": ""})
-            assert "docstring" in changed.model_dump(exclude_unset=True)
-            assert "docstring" not in copied.model_dump(exclude_unset=True)
+        assert copied.docstring == "example documentation"
+        assert copied.model_dump(exclude_unset=True)["docstring"] == "example documentation"
+        assert original.docstring == ""
+        assert "docstring" not in original.model_dump(exclude_unset=True)
 
     @pytest.mark.parametrize("field", ("default", "is_optional", "is_by_reference", "binding"))
     def test_parameter_metadata_requires_complete_explicit_state(self, field: str) -> None:

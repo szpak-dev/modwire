@@ -1,0 +1,8 @@
+#!@PYTHON@
+import sys
+if '--version' in sys.argv:
+    print('example 1')
+else:
+    print('modwire-error:{}', file=sys.stderr)
+    print('modwire-error:{}', file=sys.stderr)
+    raise SystemExit(1)
