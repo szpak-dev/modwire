@@ -36,3 +36,21 @@
    Implementation manifest production and reading facade.
 
 ```
+
+## Generic type parameters
+
+```{eval-rst}
+.. py:currentmodule:: None
+
+.. py:data:: Result
+
+   Value type carried by ``CachedResult[Result]``.
+
+.. py:data:: T
+
+   Item type retained by ``QueryBuilder[T]`` and its filters.
+
+.. py:data:: SourceItem
+
+   Source observation type carried by ``SourceItemResult[SourceItem]``.
+```
