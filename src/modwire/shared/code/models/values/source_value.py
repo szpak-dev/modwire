@@ -22,19 +22,27 @@ from .source_value_scope import SourceValueScope
 
 @dataclass(slots=True, kw_only=True, config=ValueModel.model_config)
 class SourceValue:
-    declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    name: str
-    visibility: SourceVisibility
-    visibility_origin: SourceVisibilityOrigin
+    """Observed value declaration and its source placement."""
+
+    declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of this declaration in its exact source capture."
+    )
+    name: str = Field(description="Name observed in the source.")
+    visibility: SourceVisibility = Field(description="Declared or language-default visibility.")
+    visibility_origin: SourceVisibilityOrigin = Field(
+        description="Evidence establishing the declared or language-default visibility."
+    )
     visibility_convention: Annotated[
         SourceConventionalVisibility | SourceNoVisibilityConvention, Field(discriminator="kind"), ValueReference()
-    ]
-    modifiers: tuple[SourceModifierKind, ...]
-    line_count: int
-    declaration_kind: SourceValueDeclarationKind
-    value_kind: SourceSymbolKind
-    scope: SourceValueScope
-    placement: Annotated[SourcePlacement, ValueReference()]
+    ] = Field(description="Visibility implied by naming conventions, with an explicit absence state.")
+    modifiers: tuple[SourceModifierKind, ...] = Field(description="Observed declaration modifiers.")
+    line_count: int = Field(description="Number of source lines occupied by this item.")
+    declaration_kind: SourceValueDeclarationKind = Field(description="Source-language form used to declare this value.")
+    value_kind: SourceSymbolKind = Field(description="Language-neutral category of the declared value.")
+    scope: SourceValueScope = Field(description="Scope category of the value declaration.")
+    placement: Annotated[SourcePlacement, ValueReference()] = Field(
+        description="Lexical scope and namespace membership of this observation."
+    )
 
     @model_validator(mode="after")
     def validate_state(self) -> Self:

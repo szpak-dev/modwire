@@ -1,6 +1,6 @@
 from typing import Annotated, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ....values.models.value_reference import ValueReference
 from ..declarations.declaration_family import DeclarationFamily
@@ -11,7 +11,9 @@ from .source_callable import SourceCallable
 
 
 class SourceClassMethod(SourceCallable):
-    owner_declaration_id: Annotated[DeclarationIdentity, ValueReference()]
+    owner_declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of the declaration owning this member."
+    )
 
     @model_validator(mode="after")
     def validate_owner(self) -> Self:

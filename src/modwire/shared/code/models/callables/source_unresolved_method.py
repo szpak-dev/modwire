@@ -11,8 +11,12 @@ from .source_callable_kind import SourceCallableKind
 
 
 class SourceUnresolvedMethod(SourceCallable):
-    receiver_reference: str = Field(min_length=1)
-    owner: Annotated[SourceUnresolvedTarget, ValueReference()]
+    receiver_reference: str = Field(
+        min_length=1, description="Authored receiver whose method ownership could not be resolved."
+    )
+    owner: Annotated[SourceUnresolvedTarget, ValueReference()] = Field(
+        description="Observed owning scope or declaration resolution state."
+    )
 
     @model_validator(mode="after")
     def validate_kind(self) -> Self:

@@ -27,11 +27,15 @@ class SourceTypeNode(ImmutableCodeValue):
         | SourceWildcardTypeForm
         | SourceTypeStateForm,
         Field(discriminator="kind"),
-    ]
-    children: tuple[Annotated["SourceTypeNode", ValueReference()], ...]
+    ] = Field(description="Type-node form and its form-specific metadata.")
+    children: tuple[Annotated["SourceTypeNode", ValueReference()], ...] = Field(
+        description="Ordered child type nodes interpreted according to this node form."
+    )
 
     @cached_property
     def required_limitation_paths(self) -> frozenset[tuple[int, ...]]:
+        """Child-index paths that require explicit unsupported-type limitations."""
+
         required: set[tuple[int, ...]] = set()
         pending: list[tuple[SourceTypeNode, tuple[int, ...]]] = [(self, ())]
         while pending:

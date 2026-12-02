@@ -4,7 +4,11 @@ from .implementation_manifest_violation import ImplementationManifestViolation
 
 
 class ImplementationManifestValidationError(ImplementationManifestError):
-    """Report canonical implementation facts that violate the manifest contract."""
+    """Report canonical implementation facts that violate the manifest contract.
+
+    :ivar subject: Value or identity that violates the reported invariant.
+    :ivar violation: Typed invariant identifying the failure.
+    """
 
     code = ModwireErrorCode.IMPLEMENTATION_MANIFEST_VALIDATION
 

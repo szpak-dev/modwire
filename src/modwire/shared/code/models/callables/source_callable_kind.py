@@ -14,6 +14,8 @@ class SourceCallableKind(StrEnum):
 
     @property
     def declaration_family(self) -> DeclarationFamily:
+        """Declaration identity family associated with this callable category."""
+
         if self is SourceCallableKind.FUNCTION:
             return DeclarationFamily.FUNCTION
         if self is SourceCallableKind.CALLABLE_VALUE:

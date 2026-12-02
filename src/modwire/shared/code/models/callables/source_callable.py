@@ -21,24 +21,32 @@ from .source_unsupported_parameter import SourceUnsupportedParameter
 
 
 class SourceCallable(SourceSymbol):
-    declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    source_id: Annotated[FileId, StringReference()]
-    qualified_name: str
-    kind: SourceCallableKind
-    placement: Annotated[SourcePlacement, ValueReference()]
-    line_start: int
-    line_end: int
+    declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of this declaration in its exact source capture."
+    )
+    source_id: Annotated[FileId, StringReference()] = Field(description="Canonical identity of the source file.")
+    qualified_name: str = Field(description="Qualified name within the source language and lexical scope.")
+    kind: SourceCallableKind = Field(description="Language-neutral category of the callable.")
+    placement: Annotated[SourcePlacement, ValueReference()] = Field(
+        description="Lexical scope and namespace membership of this observation."
+    )
+    line_start: int = Field(description="First source line of the observation, counted from one.")
+    line_end: int = Field(description="Last source line of the observation, counted from one.")
     parameters: tuple[
         Annotated[SourceParameter | SourceUnsupportedParameter, Field(discriminator="kind"), ValueReference()], ...
-    ]
-    return_type: Annotated[SourceTypeObservation, ValueReference()]
-    type_parameters: tuple[SourceTypeParameter, ...]
-    role: SourceCallableRole
+    ] = Field(description="Parameters in source order, including explicit unsupported observations.")
+    return_type: Annotated[SourceTypeObservation, ValueReference()] = Field(
+        description="Observed return type, including explicit absent or unsupported states."
+    )
+    type_parameters: tuple[SourceTypeParameter, ...] = Field(description="Declared type parameters in source order.")
+    role: SourceCallableRole = Field(description="Role of this observation in its owning declaration.")
     overload: Annotated[
         SourceStandaloneCallable | SourceOverloadGroupIdentity, Field(discriminator="membership_kind"), ValueReference()
-    ]
-    decorators: tuple[str, ...] = Field(default_factory=tuple)
-    docstring: str = ""
+    ] = Field(description="Standalone state or exact overload-group identity.")
+    decorators: tuple[str, ...] = Field(
+        default_factory=tuple, description="Authored decorator expressions in source order."
+    )
+    docstring: str = Field(default="", description="Extracted documentation text, empty when absent.")
 
     @model_validator(mode="after")
     def validate_declaration_identity(self) -> Self:

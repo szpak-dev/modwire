@@ -8,6 +8,12 @@ from .source_parameter_binding_kind import SourceParameterBindingKind
 
 
 class SourcePatternParameterBinding(ImmutableCodeValue):
-    kind: Literal[SourceParameterBindingKind.PATTERN]
-    syntax: Annotated[str, StringReference(), Field(min_length=1)]
-    bound_names: tuple[Annotated[str, StringReference(), Field(min_length=1)], ...]
+    kind: Literal[SourceParameterBindingKind.PATTERN] = Field(
+        description="Discriminator identifying the represented variant."
+    )
+    syntax: Annotated[str, StringReference(), Field(min_length=1)] = Field(
+        description="Authored syntax associated with this observation."
+    )
+    bound_names: tuple[Annotated[str, StringReference(), Field(min_length=1)], ...] = Field(
+        description="Names introduced by the parameter binding, in source order."
+    )

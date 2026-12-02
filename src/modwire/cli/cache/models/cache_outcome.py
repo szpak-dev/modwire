@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ....shared.values.models.value_model import ValueModel
 from .cache_stage import CacheStage
@@ -19,14 +19,18 @@ class CacheOutcome(ValueModel):
     states whether the exact supplied source observation drove the cache operation.
     """
 
-    stage: CacheStage
-    namespace: str
-    hits: int = 0
-    misses: int = 0
-    invalidated: int = 0
-    computed: int = 0
-    stored: int = 0
-    source_observation_reused: bool = False
+    stage: CacheStage = Field(description="Cache stage whose activity these counts describe.")
+    namespace: str = Field(description="Cache namespace whose stage activity is reported.")
+    hits: int = Field(default=0, description="Number of reusable entries found for this stage.")
+    misses: int = Field(
+        default=0, description="Number of entries requiring computation, including invalidated entries."
+    )
+    invalidated: int = Field(default=0, description="Number of unusable entries encountered, also included in misses.")
+    computed: int = Field(default=0, description="Number of entries computed during this operation.")
+    stored: int = Field(default=0, description="Number of entries written during this operation.")
+    source_observation_reused: bool = Field(
+        default=False, description="Whether the exact supplied source observation drove this operation."
+    )
 
     @model_validator(mode="after")
     def validate_state(self) -> Self:

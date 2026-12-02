@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
@@ -11,9 +11,9 @@ from .source_assigned_value_kind import SourceAssignedValueKind
 class SourceAssignedValue(ImmutableCodeValue):
     """Language-neutral evidence observed at one class-property assignment site."""
 
-    kind: SourceAssignedValueKind
-    expression: str
-    reference: str
+    kind: SourceAssignedValueKind = Field(description="Discriminator identifying the represented variant.")
+    expression: str = Field(description="Source expression retained for this observation.")
+    reference: str = Field(description="Reference associated with the assigned value.")
 
     @model_validator(mode="after")
     def validate_state(self) -> Self:

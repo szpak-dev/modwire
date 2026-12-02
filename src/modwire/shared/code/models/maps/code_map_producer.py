@@ -13,10 +13,14 @@ from .extractor_descriptor import ExtractorDescriptor
 
 
 class CodeMapProducer(ValueModel):
-    modwire_version: str = Field(min_length=1)
-    extractor: ExtractorDescriptor
-    capabilities: tuple[CapabilityCoverage, ...]
-    relationship_capabilities: tuple[RelationshipCoverage, ...]
+    modwire_version: str = Field(min_length=1, description="Version of Modwire producing these observations.")
+    extractor: ExtractorDescriptor = Field(
+        description="Identity and runtime of the extractor producing these observations."
+    )
+    capabilities: tuple[CapabilityCoverage, ...] = Field(description="Declared support for each source-fact family.")
+    relationship_capabilities: tuple[RelationshipCoverage, ...] = Field(
+        description="Declared relationship semantics, inventory coverage, and required evidence."
+    )
 
     @model_validator(mode="after")
     def validate_coverage(self) -> Self:

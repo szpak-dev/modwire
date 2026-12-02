@@ -440,9 +440,13 @@ class ModwireApplication:
     """Public entry point for extraction, implementation manifests, architecture analysis, and the Modwire CLI."""
 
     architecture: ArchitectureFacade
+    """Facade providing architecture configuration, analysis, and reports."""
     cli: CliFacade
+    """Facade coordinating filesystem access, processes, and cache operations."""
     extraction: ExtractionFacade
+    """Facade providing language registration and code-map extraction."""
     implementation: ImplementationFacade
+    """Facade producing and reading implementation manifests."""
 
     @classmethod
     def create(cls) -> Self:

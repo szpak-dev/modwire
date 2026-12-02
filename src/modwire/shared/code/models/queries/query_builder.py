@@ -1,11 +1,15 @@
 from collections.abc import Callable
 
+from pydantic import Field
+
 from ....values.models.value_model import ValueModel
 
 
 class QueryBuilder[T](ValueModel):
-    items: tuple[T, ...]
-    predicates: tuple[Callable[[T], bool], ...] = ()
+    items: tuple[T, ...] = Field(description="Ordered items available to the query.")
+    predicates: tuple[Callable[[T], bool], ...] = Field(
+        default=(), description="Filters applied together when the query is evaluated."
+    )
 
     def where(self, predicate: Callable[[T], bool]) -> "QueryBuilder[T]":
         return QueryBuilder[T].model_construct(items=self.items, predicates=(*self.predicates, predicate))

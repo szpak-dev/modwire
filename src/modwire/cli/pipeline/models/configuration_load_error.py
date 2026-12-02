@@ -4,7 +4,11 @@ from .pipeline_violation import PipelineViolation
 
 
 class ConfigurationLoadError(PipelineError):
-    """Report an architecture-configuration resource that cannot be loaded."""
+    """Report an architecture-configuration resource that cannot be loaded.
+
+    :ivar subject: Value or identity that violates the reported invariant.
+    :ivar violation: Typed invariant identifying the failure.
+    """
 
     code = ModwireErrorCode.CONFIGURATION_LOAD
 

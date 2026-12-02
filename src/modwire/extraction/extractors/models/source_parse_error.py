@@ -3,7 +3,14 @@ from .extractor_error import ExtractorError
 
 
 class SourceParseError(ExtractorError):
-    """Report source text rejected by an extractor's parser."""
+    """Report source text rejected by an extractor's parser.
+
+    :ivar column: Column reported by the source parser.
+    :ivar diagnostic: Diagnostic text reported by the extractor or parser.
+    :ivar language: Source language being processed.
+    :ivar line: Line reported by the source parser.
+    :ivar path: Path involved in the failure.
+    """
 
     code = ModwireErrorCode.SOURCE_PARSE
 

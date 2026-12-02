@@ -4,7 +4,11 @@ from .manifest_format import ManifestFormat
 
 
 class UnsupportedManifestFormatError(ImplementationManifestError):
-    """Report an implementation-manifest format with no matching serializer."""
+    """Report an implementation-manifest format with no matching serializer.
+
+    :ivar format: Manifest format requested by the caller.
+    :ivar supported_formats: Manifest formats registered in this application.
+    """
 
     code = ModwireErrorCode.UNSUPPORTED_MANIFEST_FORMAT
 

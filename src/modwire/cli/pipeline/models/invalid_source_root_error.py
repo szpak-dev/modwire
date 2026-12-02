@@ -3,7 +3,10 @@ from ....shared.failures.models.modwire_error_code import ModwireErrorCode
 
 
 class InvalidSourceRootError(ExtractionError):
-    """Report a requested source root that is not a directory."""
+    """Report a requested source root that is not a directory.
+
+    :ivar root: Requested source root that could not be used.
+    """
 
     code = ModwireErrorCode.INVALID_SOURCE_ROOT
 

@@ -8,5 +8,7 @@ from .source_parameter_binding_kind import SourceParameterBindingKind
 
 
 class SourceNamedParameterBinding(ImmutableCodeValue):
-    kind: Literal[SourceParameterBindingKind.NAMED]
-    name: Annotated[str, StringReference(), Field(min_length=1)]
+    kind: Literal[SourceParameterBindingKind.NAMED] = Field(
+        description="Discriminator identifying the represented variant."
+    )
+    name: Annotated[str, StringReference(), Field(min_length=1)] = Field(description="Name observed in the source.")

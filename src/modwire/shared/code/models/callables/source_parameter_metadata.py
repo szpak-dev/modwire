@@ -21,13 +21,13 @@ class SourceParameterMetadata(ImmutableCodeValue):
         SourceParameterKind.VARIADIC_NAMED,
         SourceParameterKind.BLOCK,
         SourceParameterKind.FORWARDING,
-    ]
+    ] = Field(description="Discriminator identifying the represented variant.")
     binding: Annotated[
         SourceNamedParameterBinding | SourcePatternParameterBinding | SourceAnonymousParameterBinding,
         Field(discriminator="kind"),
-    ]
+    ] = Field(description="Observed parameter binding form.")
     default: Annotated[
         SourceNoParameterDefault | SourceAuthoredParameterDefault, Field(discriminator="kind"), ValueReference()
-    ]
-    is_optional: bool
-    is_by_reference: bool
+    ] = Field(description="Observed default value or explicit absence state.")
+    is_optional: bool = Field(description="Whether the language permits this member or parameter to be omitted.")
+    is_by_reference: bool = Field(description="Whether the parameter passes its argument by reference.")

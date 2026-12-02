@@ -3,7 +3,12 @@ from ....shared.failures.models.modwire_error_code import ModwireErrorCode
 
 
 class ExtractorExecutionError(ExtractorError):
-    """Report a native extractor process that exited unsuccessfully."""
+    """Report a native extractor process that exited unsuccessfully.
+
+    :ivar diagnostic: Diagnostic text reported by the extractor or parser.
+    :ivar exit_code: Exit status returned by the extractor process.
+    :ivar language: Source language being processed.
+    """
 
     code = ModwireErrorCode.EXTRACTOR_EXECUTION
 

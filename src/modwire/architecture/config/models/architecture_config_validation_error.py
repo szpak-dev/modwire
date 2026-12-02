@@ -4,6 +4,12 @@ from .architecture_config_violation import ArchitectureConfigViolation
 
 
 class ArchitectureConfigValidationError(ArchitectureConfigError):
+    """Expected failure reported by Modwire.
+
+    :ivar subject: Value or identity that violates the reported invariant.
+    :ivar violation: Typed invariant identifying the failure.
+    """
+
     code = ModwireErrorCode.ARCHITECTURE_CONFIG_VALIDATION
 
     def __init__(self, violation: ArchitectureConfigViolation, subject: str) -> None:

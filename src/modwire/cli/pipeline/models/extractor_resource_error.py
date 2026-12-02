@@ -3,7 +3,11 @@ from ....shared.failures.models.modwire_error_code import ModwireErrorCode
 
 
 class ExtractorResourceError(ExtractorError):
-    """Report a missing or unreadable packaged extractor resource."""
+    """Report a missing or unreadable packaged extractor resource.
+
+    :ivar language: Source language being processed.
+    :ivar resource: Packaged extractor resource that could not be accessed.
+    """
 
     code = ModwireErrorCode.EXTRACTOR_RESOURCE
 

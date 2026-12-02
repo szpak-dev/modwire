@@ -15,10 +15,14 @@ from ....shared.values.models.value_model import ValueModel
 
 
 class ManifestCallable(ValueModel):
-    symbol_id: DeclarationIdentity
-    callable_kind: SourceCallableKind
-    role: SourceCallableRole
-    overload: Annotated[SourceStandaloneCallable | SourceOverloadGroupIdentity, Field(discriminator="membership_kind")]
-    owner: Annotated[SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind")]
-    placement: SourcePlacement
-    name: str
+    symbol_id: DeclarationIdentity = Field(description="Identity of the callable symbol.")
+    callable_kind: SourceCallableKind = Field(description="Language-neutral callable category.")
+    role: SourceCallableRole = Field(description="Role of this observation in its owning declaration.")
+    overload: Annotated[
+        SourceStandaloneCallable | SourceOverloadGroupIdentity, Field(discriminator="membership_kind")
+    ] = Field(description="Standalone state or exact overload-group identity.")
+    owner: Annotated[SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind")] = (
+        Field(description="Observed owning scope or declaration resolution state.")
+    )
+    placement: SourcePlacement = Field(description="Lexical scope and namespace membership of this observation.")
+    name: str = Field(description="Name observed in the source.")

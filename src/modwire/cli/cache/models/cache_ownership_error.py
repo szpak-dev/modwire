@@ -3,7 +3,11 @@ from .cache_error import CacheError
 
 
 class CacheOwnershipError(CacheError):
-    """Report a cache path that cannot be safely used by Modwire."""
+    """Report a cache path that cannot be safely used by Modwire.
+
+    :ivar path: Path involved in the failure.
+    :ivar reason: Explanation of why the operation was rejected.
+    """
 
     code = ModwireErrorCode.CACHE_OWNERSHIP
 

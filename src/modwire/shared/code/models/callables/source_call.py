@@ -13,14 +13,22 @@ from .source_call_resolution import SourceCallResolution
 
 @dataclass(slots=True, kw_only=True, config=ValueModel.model_config)
 class SourceCall:
-    source_callable_id: Annotated[DeclarationIdentity, ValueReference()]
-    ordinal: int = Field(strict=True, ge=1)
-    target_callable_id: Annotated[DeclarationIdentity, ValueReference()] | None
-    source_id: Annotated[FileId, StringReference()]
-    line: int
-    expression: str
-    resolution: SourceCallResolution
-    target_name: str
+    """Observed call and its target resolution evidence."""
+
+    source_callable_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of the callable containing the call."
+    )
+    ordinal: int = Field(
+        strict=True, ge=1, description="One-based occurrence ordinal within the owning source inventory."
+    )
+    target_callable_id: Annotated[DeclarationIdentity, ValueReference()] | None = Field(
+        description="Resolved target callable identity, or None when unresolved."
+    )
+    source_id: Annotated[FileId, StringReference()] = Field(description="Canonical identity of the source file.")
+    line: int = Field(description="Source line reported for this observation.")
+    expression: str = Field(description="Source expression retained for this observation.")
+    resolution: SourceCallResolution = Field(description="Resolution state of the observed dependency or call.")
+    target_name: str = Field(description="Observed name of the called target.")
 
     def identity(self) -> str:
         return f"{self.source_callable_id.canonical()}::call:{self.ordinal}"

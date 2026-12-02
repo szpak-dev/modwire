@@ -9,7 +9,11 @@ from .source_scope_kind import SourceScopeKind
 
 
 class SourceBlockScope(ImmutableCodeValue):
-    kind: Literal[SourceScopeKind.BLOCK] = SourceScopeKind.BLOCK
-    container: SourceFileScope | SourceDeclarationScope = Field(discriminator="kind")
-    start_utf8_offset: int = Field(ge=0)
-    end_utf8_offset: int = Field(ge=0)
+    kind: Literal[SourceScopeKind.BLOCK] = Field(
+        default=SourceScopeKind.BLOCK, description="Discriminator identifying the represented variant."
+    )
+    container: SourceFileScope | SourceDeclarationScope = Field(
+        discriminator="kind", description="File or declaration scope containing this lexical block."
+    )
+    start_utf8_offset: int = Field(ge=0, description="Zero-based inclusive UTF-8 byte offset where the block begins.")
+    end_utf8_offset: int = Field(ge=0, description="Zero-based exclusive UTF-8 byte offset where the block ends.")

@@ -13,12 +13,14 @@ from ....shared.values.models.value_model import ValueModel
 
 
 class ManifestSymbol(ValueModel):
-    id: DeclarationIdentity
-    qualified_name: str
-    kind: SourceSymbolKind
-    visibility: SourceVisibility
-    visibility_origin: SourceVisibilityOrigin
+    id: DeclarationIdentity = Field(description="Stable identity of this record.")
+    qualified_name: str = Field(description="Qualified name within the source language and lexical scope.")
+    kind: SourceSymbolKind = Field(description="Discriminator identifying the represented variant.")
+    visibility: SourceVisibility = Field(description="Declared or language-default visibility.")
+    visibility_origin: SourceVisibilityOrigin = Field(
+        description="Evidence establishing the declared or language-default visibility."
+    )
     visibility_convention: Annotated[
         SourceConventionalVisibility | SourceNoVisibilityConvention, Field(discriminator="kind")
-    ]
-    modifiers: tuple[SourceModifierKind, ...]
+    ] = Field(description="Visibility implied by naming conventions, with an explicit absence state.")
+    modifiers: tuple[SourceModifierKind, ...] = Field(description="Observed declaration modifiers.")

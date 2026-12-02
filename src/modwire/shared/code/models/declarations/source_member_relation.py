@@ -11,6 +11,10 @@ from .source_unresolved_target import SourceUnresolvedTarget
 
 
 class SourceMemberRelation(ImmutableCodeValue):
-    source_declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    kind: SourceMemberRelationKind
-    target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()]
+    source_declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of the declaration from which the relation originates."
+    )
+    kind: SourceMemberRelationKind = Field(description="Discriminator identifying the represented variant.")
+    target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()] = (
+        Field(description="Observed target or its explicit resolution state.")
+    )

@@ -9,6 +9,12 @@ from .source_unsupported_parameter_metadata import SourceUnsupportedParameterMet
 
 
 class SourceUnsupportedParameter(SourceUnsupportedParameterMetadata):
-    syntax: Annotated[str, StringReference(), Field(min_length=1)]
-    location: Annotated[InventorySourceLocation | SourceWholePayloadSlotLocation, Field(discriminator="kind")]
-    reason: Annotated[str, StringReference(), Field(min_length=1)]
+    syntax: Annotated[str, StringReference(), Field(min_length=1)] = Field(
+        description="Authored syntax associated with this observation."
+    )
+    location: Annotated[InventorySourceLocation | SourceWholePayloadSlotLocation, Field(discriminator="kind")] = Field(
+        description="Source span or scope to which the limitation applies."
+    )
+    reason: Annotated[str, StringReference(), Field(min_length=1)] = Field(
+        description="Reason for the reported limitation or unresolved state."
+    )

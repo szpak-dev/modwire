@@ -3,7 +3,11 @@ from .extraction_error import ExtractionError
 
 
 class UnsupportedParserError(ExtractionError):
-    """Report a language for which no in-process source parser is registered."""
+    """Report a language for which no in-process source parser is registered.
+
+    :ivar language: Source language being processed.
+    :ivar supported_languages: Language identifiers supported by this operation.
+    """
 
     code = ModwireErrorCode.UNSUPPORTED_PARSER
 

@@ -1,6 +1,6 @@
 from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ....shared.code.models.callables.source_call import SourceCall
 from ....shared.code.models.callables.source_callable_alias import SourceCallableAlias
@@ -24,22 +24,32 @@ from .manifest_symbol import ManifestSymbol
 class ImplementationManifest(ValueModel):
     """A versioned, language-neutral statement of observed implementation facts and provenance."""
 
-    schema_version: Literal[12] = 12
-    producer: CodeMapProducer
-    source_manifest: SourceManifest
-    namespaces: tuple[ManifestNamespace, ...]
-    symbols: tuple[ManifestSymbol, ...]
-    callables: tuple[ManifestCallable, ...]
-    signatures: tuple[ManifestSignature, ...]
-    callable_aliases: tuple[SourceCallableAlias, ...]
-    member_relations: tuple[SourceMemberRelation, ...]
-    parameters: tuple[ManifestParameter, ...]
-    attributes: tuple[ManifestAttribute, ...]
-    annotations: tuple[ManifestAnnotation, ...]
-    calls: tuple[SourceCall, ...]
-    declaration_relations: tuple[ManifestDeclarationRelation, ...]
-    dependencies: tuple[ManifestDependency, ...]
-    spans: tuple[ManifestSpan, ...]
+    schema_version: Literal[12] = Field(default=12, description="Version of the published document schema.")
+    producer: CodeMapProducer = Field(
+        description="Modwire and extractor provenance with declared observation capabilities."
+    )
+    source_manifest: SourceManifest = Field(description="Canonical source inventory and its content identity.")
+    namespaces: tuple[ManifestNamespace, ...] = Field(description="Observed namespaces in this inventory.")
+    symbols: tuple[ManifestSymbol, ...] = Field(description="Observed symbols in this inventory.")
+    callables: tuple[ManifestCallable, ...] = Field(description="Observed callables in this inventory.")
+    signatures: tuple[ManifestSignature, ...] = Field(description="Observed signatures in this inventory.")
+    callable_aliases: tuple[SourceCallableAlias, ...] = Field(
+        description="Observed callable aliases in this inventory."
+    )
+    member_relations: tuple[SourceMemberRelation, ...] = Field(
+        description="Observed member relations in this inventory."
+    )
+    parameters: tuple[ManifestParameter, ...] = Field(
+        description="Parameters in source order, including explicit unsupported observations."
+    )
+    attributes: tuple[ManifestAttribute, ...] = Field(description="Observed attributes in this inventory.")
+    annotations: tuple[ManifestAnnotation, ...] = Field(description="Observed annotations in this inventory.")
+    calls: tuple[SourceCall, ...] = Field(description="Observed calls in this inventory.")
+    declaration_relations: tuple[ManifestDeclarationRelation, ...] = Field(
+        description="Observed declaration relations in this inventory."
+    )
+    dependencies: tuple[ManifestDependency, ...] = Field(description="Observed dependencies in this inventory.")
+    spans: tuple[ManifestSpan, ...] = Field(description="Observed spans in this inventory.")
 
     @model_validator(mode="after")
     def validate_facts(self) -> Self:

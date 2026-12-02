@@ -3,7 +3,11 @@ from ....shared.failures.models.modwire_error_code import ModwireErrorCode
 
 
 class ExtractorUnavailableError(ExtractorError):
-    """Report a required extractor executable that is unavailable on PATH."""
+    """Report a required extractor executable that is unavailable on PATH.
+
+    :ivar executable: Required executable that could not be found or started.
+    :ivar language: Source language being processed.
+    """
 
     code = ModwireErrorCode.EXTRACTOR_UNAVAILABLE
 

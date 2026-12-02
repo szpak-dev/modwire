@@ -12,11 +12,17 @@ from .declaration_family import DeclarationFamily
 
 @dataclass(slots=True, kw_only=True, config=ValueModel.model_config)
 class DeclarationIdentity(ImmutableCodeRecord):
-    source_id: Annotated[FileId, StringReference()]
-    family: DeclarationFamily
-    qualified_name: str = Field(min_length=1)
-    ordinal: int = Field(ge=1)
-    content_digest: Annotated[str, StringReference()] = Field(pattern=r"^[0-9a-f]{64}$")
+    """Identity of a declaration in one exact source capture."""
+
+    source_id: Annotated[FileId, StringReference()] = Field(description="Canonical identity of the source file.")
+    family: DeclarationFamily = Field(description="Category to which this identity or relationship belongs.")
+    qualified_name: str = Field(
+        min_length=1, description="Qualified name within the source language and lexical scope."
+    )
+    ordinal: int = Field(ge=1, description="One-based declaration occurrence ordinal in its source capture.")
+    content_digest: Annotated[str, StringReference()] = Field(
+        pattern=r"^[0-9a-f]{64}$", description="SHA-256 digest of the exact source content."
+    )
 
     def __hash__(self) -> int:
         return hash(self.source_id) ^ self.ordinal

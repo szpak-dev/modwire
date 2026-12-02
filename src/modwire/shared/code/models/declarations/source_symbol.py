@@ -12,12 +12,14 @@ from .source_visibility_origin import SourceVisibilityOrigin
 
 
 class SourceSymbol(ValueModel):
-    name: str
-    visibility: SourceVisibility
-    visibility_origin: SourceVisibilityOrigin
+    name: str = Field(description="Name observed in the source.")
+    visibility: SourceVisibility = Field(description="Declared or language-default visibility.")
+    visibility_origin: SourceVisibilityOrigin = Field(
+        description="Evidence establishing the declared or language-default visibility."
+    )
     visibility_convention: Annotated[
         SourceConventionalVisibility | SourceNoVisibilityConvention, Field(discriminator="kind"), ValueReference()
-    ]
-    modifiers: tuple[SourceModifierKind, ...]
-    line_count: int
-    declaration_annotations: tuple[str, ...]
+    ] = Field(description="Visibility implied by naming conventions, with an explicit absence state.")
+    modifiers: tuple[SourceModifierKind, ...] = Field(description="Observed declaration modifiers.")
+    line_count: int = Field(description="Number of source lines occupied by this item.")
+    declaration_annotations: tuple[str, ...] = Field(description="Authored annotations attached to the declaration.")

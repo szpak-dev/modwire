@@ -3,7 +3,11 @@ from .implementation_manifest_error import ImplementationManifestError
 
 
 class InvalidImplementationManifestError(ImplementationManifestError):
-    """Report a manifest document or serializer that violates its declared format contract."""
+    """Report a manifest document or serializer that violates its declared format contract.
+
+    :ivar format_id: Identifier of the rejected manifest format.
+    :ivar reason: Explanation of why the operation was rejected.
+    """
 
     code = ModwireErrorCode.INVALID_IMPLEMENTATION_MANIFEST
 

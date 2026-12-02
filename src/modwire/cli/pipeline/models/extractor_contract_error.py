@@ -5,7 +5,15 @@ from .extractor_contract_violation import ExtractorContractViolation
 
 
 class ExtractorContractError(ExtractorError):
-    """Report extractor output that violates the registered runtime contract."""
+    """Report extractor output that violates the registered runtime contract.
+
+    :ivar diagnostic: Diagnostic text reported by the extractor or parser.
+    :ivar duplicate_source_ids: Source identities emitted more than once.
+    :ivar language: Source language being processed.
+    :ivar missing_source_ids: Expected source identities absent from extractor output.
+    :ivar unexpected_source_ids: Source identities outside the requested source set.
+    :ivar violation: Typed invariant identifying the failure.
+    """
 
     code = ModwireErrorCode.EXTRACTOR_CONTRACT
 

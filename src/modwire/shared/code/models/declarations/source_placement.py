@@ -15,7 +15,11 @@ from .source_no_namespace import SourceNoNamespace
 
 @dataclass(slots=True, kw_only=True, config=ValueModel.model_config)
 class SourcePlacement(ImmutableCodeRecord):
-    lexical_scope: SourceFileScope | SourceDeclarationScope | SourceBlockScope = Field(discriminator="kind")
+    """Lexical scope and namespace membership of a source observation."""
+
+    lexical_scope: SourceFileScope | SourceDeclarationScope | SourceBlockScope = Field(
+        discriminator="kind", description="File, declaration, or block lexically containing this item."
+    )
     namespace: Annotated[
         Annotated[SourceNoNamespace | SourceNamespaceMembership, Field(discriminator="kind")], ValueReference()
-    ]
+    ] = Field(description="Observed namespace membership or explicit absence state.")

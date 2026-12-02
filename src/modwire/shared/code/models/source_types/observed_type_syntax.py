@@ -8,5 +8,9 @@ from .syntax_kind import SourceTypeSyntaxKind
 
 
 class SourceObservedTypeSyntax(ImmutableCodeValue):
-    kind: Literal[SourceTypeSyntaxKind.OBSERVED]
-    expression: Annotated[str, StringReference(), Field(min_length=1)]
+    kind: Literal[SourceTypeSyntaxKind.OBSERVED] = Field(
+        description="Discriminator identifying the represented variant."
+    )
+    expression: Annotated[str, StringReference(), Field(min_length=1)] = Field(
+        description="Source expression retained for this observation."
+    )
