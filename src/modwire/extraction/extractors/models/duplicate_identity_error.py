@@ -5,7 +5,13 @@ from .extraction_error import ExtractionError
 
 
 class DuplicateIdentityError(ExtractionError):
-    """Report two source files that claim the same extracted identity."""
+    """Report two source files that claim the same extracted identity.
+
+    :ivar duplicate_file_id: Source file claiming an identity already observed.
+    :ivar existing_file_id: Source file that first claimed the identity.
+    :ivar identity: Conflicting identity reported by the extractor.
+    :ivar identity_kind: Category of the conflicting identity.
+    """
 
     code = ModwireErrorCode.DUPLICATE_IDENTITY
 

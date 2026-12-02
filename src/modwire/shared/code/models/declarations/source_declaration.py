@@ -23,11 +23,17 @@ from .source_symbol_kind import SourceSymbolKind
 
 
 class SourceDeclaration(SourceSymbol):
-    declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    kind: SourceSymbolKind
-    placement: Annotated[SourcePlacement, ValueReference()]
-    inventory: Annotated[MemberInventoryCoverage, ValueReference()]
-    type_parameters: tuple[SourceTypeParameter, ...]
+    declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of this declaration in its exact source capture."
+    )
+    kind: SourceSymbolKind = Field(description="Discriminator identifying the represented variant.")
+    placement: Annotated[SourcePlacement, ValueReference()] = Field(
+        description="Lexical scope and namespace membership of this observation."
+    )
+    inventory: Annotated[MemberInventoryCoverage, ValueReference()] = Field(
+        description="Completeness evidence for the observed inventory."
+    )
+    type_parameters: tuple[SourceTypeParameter, ...] = Field(description="Declared type parameters in source order.")
     payload: Annotated[
         SourceOrdinaryDeclarationPayload
         | SourceAliasDeclarationPayload
@@ -35,11 +41,19 @@ class SourceDeclaration(SourceSymbol):
         | SourceSignatureAliasDeclarationPayload,
         Field(discriminator="kind"),
         ValueReference(),
-    ]
-    methods: tuple[SourceClassMethod, ...] = Field(default_factory=tuple)
-    abstract_methods: tuple[SourceClassMethod, ...] = Field(default_factory=tuple)
-    properties: tuple[SourceClassProperty, ...] = Field(default_factory=tuple)
-    signatures: tuple[SourceSignature, ...] = Field(default_factory=tuple)
+    ] = Field(description="Declaration-specific payload selected by its kind.")
+    methods: tuple[SourceClassMethod, ...] = Field(
+        default_factory=tuple, description="Observed methods in this inventory."
+    )
+    abstract_methods: tuple[SourceClassMethod, ...] = Field(
+        default_factory=tuple, description="Observed abstract methods in this inventory."
+    )
+    properties: tuple[SourceClassProperty, ...] = Field(
+        default_factory=tuple, description="Observed properties in this inventory."
+    )
+    signatures: tuple[SourceSignature, ...] = Field(
+        default_factory=tuple, description="Observed signatures in this inventory."
+    )
 
     @model_validator(mode="after")
     def validate_members(self) -> Self:

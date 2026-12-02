@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ....shared.code.models.dependencies.source_dependency_kind import SourceDependencyKind
 from ....shared.code.models.dependencies.source_dependency_resolution import SourceDependencyResolution
@@ -11,12 +11,14 @@ from .manifest_dependency_target_kind import ManifestDependencyTargetKind
 
 
 class ManifestDependency(ValueModel):
-    source_id: str
-    target_kind: ManifestDependencyTargetKind
-    target: str
-    specifier: str
-    resolution: SourceDependencyResolution
-    kind: SourceDependencyKind
+    source_id: str = Field(description="Canonical identity of the source file.")
+    target_kind: ManifestDependencyTargetKind = Field(
+        description="Whether the dependency target is a source file or an external reference."
+    )
+    target: str = Field(description="Target source identity or external reference, interpreted by target_kind.")
+    specifier: str = Field(description="Authored import or dependency specifier.")
+    resolution: SourceDependencyResolution = Field(description="Resolution state of the observed dependency or call.")
+    kind: SourceDependencyKind = Field(description="Discriminator identifying the represented variant.")
 
     @model_validator(mode="after")
     def validate_relation_kind(self) -> Self:

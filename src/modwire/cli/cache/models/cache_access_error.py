@@ -3,7 +3,11 @@ from .cache_error import CacheError
 
 
 class CacheAccessError(CacheError):
-    """Report an operating-system failure while accessing persistent cache state."""
+    """Report an operating-system failure while accessing persistent cache state.
+
+    :ivar operation: Filesystem operation that failed.
+    :ivar path: Path involved in the failure.
+    """
 
     code = ModwireErrorCode.CACHE_ACCESS
 

@@ -9,9 +9,9 @@ from ..failures.code_violation import CodeViolation
 
 
 class SourceArtifact(ValueModel):
-    source_id: str = Field(min_length=1)
-    relative_path: str = Field(min_length=1)
-    content_digest: str = Field(pattern="^[0-9a-f]{64}$")
+    source_id: str = Field(min_length=1, description="Canonical identity of the source file.")
+    relative_path: str = Field(min_length=1, description="Path of the source file relative to the source root.")
+    content_digest: str = Field(pattern="^[0-9a-f]{64}$", description="SHA-256 digest of the exact source content.")
 
     @model_validator(mode="after")
     def validate_relative_path(self) -> Self:

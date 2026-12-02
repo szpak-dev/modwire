@@ -12,9 +12,15 @@ from .source_overload_membership_kind import SourceOverloadMembershipKind
 
 
 class SourceOverloadGroupIdentity(ImmutableCodeValue):
-    membership_kind: Literal[SourceOverloadMembershipKind.GROUP]
-    source_id: Annotated[FileId, StringReference()]
-    content_digest: Annotated[str, StringReference(), Field(pattern=r"^[0-9a-f]{64}$")]
-    placement: Annotated[SourcePlacement, ValueReference()]
-    name: Annotated[str, StringReference(), Field(min_length=1)]
-    callable_kind: SourceCallableKind
+    membership_kind: Literal[SourceOverloadMembershipKind.GROUP] = Field(
+        description="Whether the callable stands alone or belongs to an overload group."
+    )
+    source_id: Annotated[FileId, StringReference()] = Field(description="Canonical identity of the source file.")
+    content_digest: Annotated[str, StringReference(), Field(pattern=r"^[0-9a-f]{64}$")] = Field(
+        description="SHA-256 digest of the exact source content."
+    )
+    placement: Annotated[SourcePlacement, ValueReference()] = Field(
+        description="Lexical scope and namespace membership of this observation."
+    )
+    name: Annotated[str, StringReference(), Field(min_length=1)] = Field(description="Name observed in the source.")
+    callable_kind: SourceCallableKind = Field(description="Language-neutral callable category.")

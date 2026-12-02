@@ -9,7 +9,9 @@ from ....shared.values.models.value_model import ValueModel
 
 
 class ManifestParameter(ValueModel):
-    id: str
-    owner_id: DeclarationIdentity
-    position: int = Field(ge=0)
-    metadata: Annotated[SourceParameterMetadata | SourceUnsupportedParameter, Field(discriminator="kind")]
+    id: str = Field(description="Stable identity of this record.")
+    owner_id: DeclarationIdentity = Field(description="Identity of the declaration owning this record.")
+    position: int = Field(ge=0, description="Zero-based parameter position in the owning signature.")
+    metadata: Annotated[SourceParameterMetadata | SourceUnsupportedParameter, Field(discriminator="kind")] = Field(
+        description="Observed parameter metadata or an explicit unsupported-parameter observation."
+    )

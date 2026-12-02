@@ -8,5 +8,5 @@ from .kind import SourceTypeKind
 
 
 class SourceNamedTypeForm(ImmutableCodeValue):
-    kind: Literal[SourceTypeKind.NAMED]
-    name: Annotated[str, StringReference(), Field(min_length=1)]
+    kind: Literal[SourceTypeKind.NAMED] = Field(description="Discriminator identifying the represented variant.")
+    name: Annotated[str, StringReference(), Field(min_length=1)] = Field(description="Name observed in the source.")

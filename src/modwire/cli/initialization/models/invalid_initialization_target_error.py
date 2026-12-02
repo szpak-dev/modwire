@@ -3,7 +3,11 @@ from .initialization_error import InitializationError
 
 
 class InvalidInitializationTargetError(InitializationError):
-    """Report an initialization target outside the accepted project boundary."""
+    """Report an initialization target outside the accepted project boundary.
+
+    :ivar reason: Explanation of why the operation was rejected.
+    :ivar target: Initialization target that violated the project boundary.
+    """
 
     code = ModwireErrorCode.INVALID_INITIALIZATION_TARGET
 

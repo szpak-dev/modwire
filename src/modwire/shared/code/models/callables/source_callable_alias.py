@@ -16,16 +16,24 @@ from ..failures.code_violation import CodeViolation
 
 
 class SourceCallableAlias(ValueModel):
-    declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    name: Annotated[str, StringReference(), Field(min_length=1)]
-    placement: Annotated[SourcePlacement, ValueReference()]
+    declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of this declaration in its exact source capture."
+    )
+    name: Annotated[str, StringReference(), Field(min_length=1)] = Field(description="Name observed in the source.")
+    placement: Annotated[SourcePlacement, ValueReference()] = Field(
+        description="Lexical scope and namespace membership of this observation."
+    )
     owner: Annotated[
         SourceFileScope | SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()
-    ]
-    target_reference: Annotated[str, StringReference(), Field(min_length=1)]
-    target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()]
-    line_start: int = Field(ge=1)
-    line_end: int = Field(ge=1)
+    ] = Field(description="Observed owning scope or declaration resolution state.")
+    target_reference: Annotated[str, StringReference(), Field(min_length=1)] = Field(
+        description="Authored reference to the target."
+    )
+    target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()] = (
+        Field(description="Observed target or its explicit resolution state.")
+    )
+    line_start: int = Field(ge=1, description="First source line of the observation, counted from one.")
+    line_end: int = Field(ge=1, description="Last source line of the observation, counted from one.")
 
     @model_validator(mode="after")
     def validate_identity(self) -> Self:

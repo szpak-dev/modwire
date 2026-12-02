@@ -17,17 +17,25 @@ from .source_unsupported_parameter import SourceUnsupportedParameter
 
 
 class SourceSignature(ValueModel):
-    declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    owner_declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    kind: SourceSignatureKind
+    declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of this declaration in its exact source capture."
+    )
+    owner_declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of the declaration owning this member."
+    )
+    kind: SourceSignatureKind = Field(description="Discriminator identifying the represented variant.")
     parameters: tuple[
         Annotated[SourceParameter | SourceUnsupportedParameter, Field(discriminator="kind"), ValueReference()], ...
-    ]
-    return_type: Annotated[SourceTypeObservation, ValueReference()]
-    type_parameters: tuple[SourceTypeParameter, ...]
-    line_start: int = Field(ge=1)
-    line_end: int = Field(ge=1)
-    placement: Annotated[SourcePlacement, ValueReference()]
+    ] = Field(description="Parameters in source order, including explicit unsupported observations.")
+    return_type: Annotated[SourceTypeObservation, ValueReference()] = Field(
+        description="Observed return type, including explicit absent or unsupported states."
+    )
+    type_parameters: tuple[SourceTypeParameter, ...] = Field(description="Declared type parameters in source order.")
+    line_start: int = Field(ge=1, description="First source line of the observation, counted from one.")
+    line_end: int = Field(ge=1, description="Last source line of the observation, counted from one.")
+    placement: Annotated[SourcePlacement, ValueReference()] = Field(
+        description="Lexical scope and namespace membership of this observation."
+    )
 
     @model_validator(mode="after")
     def validate_span(self) -> Self:

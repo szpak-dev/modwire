@@ -3,7 +3,11 @@ from ....shared.failures.models.modwire_error_code import ModwireErrorCode
 
 
 class SourceAccessError(ExtractionError):
-    """Report an operating-system failure while reading a source tree."""
+    """Report an operating-system failure while reading a source tree.
+
+    :ivar operation: Filesystem operation that failed.
+    :ivar path: Path involved in the failure.
+    """
 
     code = ModwireErrorCode.SOURCE_ACCESS
 

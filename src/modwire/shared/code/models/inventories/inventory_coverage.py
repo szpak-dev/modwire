@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
@@ -10,8 +10,10 @@ from .inventory_status import InventoryStatus
 
 
 class InventoryCoverage(ImmutableCodeValue):
-    status: InventoryStatus
-    limitations: tuple[InventoryLimitation, ...]
+    status: InventoryStatus = Field(description="Coverage status for the represented inventory or capability.")
+    limitations: tuple[InventoryLimitation, ...] = Field(
+        description="Explicit limitations affecting the completeness of this observation."
+    )
 
     @model_validator(mode="after")
     def validate_state(self) -> Self:

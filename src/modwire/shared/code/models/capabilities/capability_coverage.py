@@ -8,6 +8,6 @@ from .fact_capability import FactCapability
 class CapabilityCoverage(ValueModel):
     """An extractor's explicit support status for one implementation fact family."""
 
-    capability: FactCapability
-    status: CapabilityStatus
-    explanation: str = Field(min_length=1)
+    capability: FactCapability = Field(description="Source-fact family whose observation support is described.")
+    status: CapabilityStatus = Field(description="Coverage status for the represented inventory or capability.")
+    explanation: str = Field(min_length=1, description="Explanation of the declared support and its limitations.")

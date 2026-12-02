@@ -4,6 +4,12 @@ from .extractor_invariant_violation import ExtractorInvariantViolation
 
 
 class ExtractorInvariantError(ExtractorError):
+    """Expected failure reported by Modwire.
+
+    :ivar subject: Value or identity that violates the reported invariant.
+    :ivar violation: Typed invariant identifying the failure.
+    """
+
     code = ModwireErrorCode.EXTRACTOR_INVARIANT
 
     def __init__(self, violation: ExtractorInvariantViolation, subject: str) -> None:

@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ..declarations.source_symbol_kind import SourceSymbolKind
 from ..failures.code_validation_error import CodeValidationError
@@ -12,10 +12,14 @@ from .source_callable_kind import SourceCallableKind
 
 
 class SourceCallableValue(SourceCallable):
-    kind: SourceCallableKind = SourceCallableKind.CALLABLE_VALUE
-    declaration_kind: SourceValueDeclarationKind
-    value_kind: SourceSymbolKind = SourceSymbolKind.VALUE_CALLABLE
-    scope: SourceValueScope
+    kind: SourceCallableKind = Field(
+        default=SourceCallableKind.CALLABLE_VALUE, description="Discriminator identifying the represented variant."
+    )
+    declaration_kind: SourceValueDeclarationKind = Field(description="Source-language form used to declare this value.")
+    value_kind: SourceSymbolKind = Field(
+        default=SourceSymbolKind.VALUE_CALLABLE, description="Language-neutral category of the declared value."
+    )
+    scope: SourceValueScope = Field(description="Scope category of the value declaration.")
 
     @model_validator(mode="after")
     def validate_kind(self) -> Self:

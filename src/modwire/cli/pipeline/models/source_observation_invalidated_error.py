@@ -4,7 +4,12 @@ from ....shared.failures.models.modwire_error_code import ModwireErrorCode
 
 
 class SourceObservationInvalidatedError(ExtractionError):
-    """Report exact source identities that changed after their observation."""
+    """Report exact source identities that changed after their observation.
+
+    :ivar added: Source identities added since the supplied observation.
+    :ivar changed: Source identities whose content changed since the supplied observation.
+    :ivar removed: Source identities removed since the supplied observation.
+    """
 
     code = ModwireErrorCode.SOURCE_OBSERVATION_INVALIDATED
 

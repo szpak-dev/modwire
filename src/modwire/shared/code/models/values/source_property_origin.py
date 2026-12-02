@@ -11,10 +11,12 @@ from .source_property_origin_kind import SourcePropertyOriginKind
 
 
 class SourcePropertyOrigin(ImmutableCodeValue):
-    kind: SourcePropertyOriginKind
-    placement: Annotated[SourcePlacement, ValueReference()]
-    line_start: int = Field(ge=1)
-    line_end: int = Field(ge=1)
+    kind: SourcePropertyOriginKind = Field(description="Discriminator identifying the represented variant.")
+    placement: Annotated[SourcePlacement, ValueReference()] = Field(
+        description="Lexical scope and namespace membership of this observation."
+    )
+    line_start: int = Field(ge=1, description="First source line of the observation, counted from one.")
+    line_end: int = Field(ge=1, description="Last source line of the observation, counted from one.")
 
     @model_validator(mode="after")
     def validate_span(self) -> Self:

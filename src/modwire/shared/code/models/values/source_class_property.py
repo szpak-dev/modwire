@@ -23,21 +23,37 @@ from .source_property_origin import SourcePropertyOrigin
 
 @dataclass(slots=True, kw_only=True, config=ValueModel.model_config)
 class SourceClassProperty:
-    declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    owner_declaration_id: Annotated[DeclarationIdentity, ValueReference()]
-    name: str
-    is_optional: bool
-    type: Annotated[SourceTypeObservation, ValueReference()]
-    visibility: SourceVisibility
-    visibility_origin: SourceVisibilityOrigin
+    """Observed member property with type, visibility, and assignment evidence."""
+
+    declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of this declaration in its exact source capture."
+    )
+    owner_declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
+        description="Identity of the declaration owning this member."
+    )
+    name: str = Field(description="Name observed in the source.")
+    is_optional: bool = Field(description="Whether the language permits this member or parameter to be omitted.")
+    type: Annotated[SourceTypeObservation, ValueReference()] = Field(
+        description="Observed type with explicit absence and unsupported states."
+    )
+    visibility: SourceVisibility = Field(description="Declared or language-default visibility.")
+    visibility_origin: SourceVisibilityOrigin = Field(
+        description="Evidence establishing the declared or language-default visibility."
+    )
     visibility_convention: Annotated[
         SourceConventionalVisibility | SourceNoVisibilityConvention, Field(discriminator="kind"), ValueReference()
-    ]
-    modifiers: tuple[SourceModifierKind, ...]
-    origins: tuple[SourcePropertyOrigin, ...] = Field(min_length=1)
-    member_kind: SourceMemberKind
-    placement: Annotated[SourcePlacement, ValueReference()]
-    assigned_values: tuple[Annotated[SourceAssignedValue, ValueReference()], ...] = Field(min_length=1)
+    ] = Field(description="Visibility implied by naming conventions, with an explicit absence state.")
+    modifiers: tuple[SourceModifierKind, ...] = Field(description="Observed declaration modifiers.")
+    origins: tuple[SourcePropertyOrigin, ...] = Field(
+        min_length=1, description="Source observations contributing to this property."
+    )
+    member_kind: SourceMemberKind = Field(description="Language-neutral member category.")
+    placement: Annotated[SourcePlacement, ValueReference()] = Field(
+        description="Lexical scope and namespace membership of this observation."
+    )
+    assigned_values: tuple[Annotated[SourceAssignedValue, ValueReference()], ...] = Field(
+        min_length=1, description="Observed assigned values and their explicit value states."
+    )
 
     @model_validator(mode="after")
     def validate_identity(self) -> Self:

@@ -11,7 +11,13 @@ from .whole_payload_slot_location import SourceWholePayloadSlotLocation
 
 
 class SourceTypeLimitation(ImmutableCodeValue):
-    node_path: tuple[Annotated[int, Field(ge=0)], ...]
-    reason: SourceTypeLimitationKind
-    location: Annotated[InventorySourceLocation | SourceWholePayloadSlotLocation, Field(discriminator="kind")]
-    syntax: Annotated[SourceObservedTypeSyntax | SourceUnavailableTypeSyntax, Field(discriminator="kind")]
+    node_path: tuple[Annotated[int, Field(ge=0)], ...] = Field(
+        description="Zero-based child indexes locating the affected node from the type root."
+    )
+    reason: SourceTypeLimitationKind = Field(description="Reason for the reported limitation or unresolved state.")
+    location: Annotated[InventorySourceLocation | SourceWholePayloadSlotLocation, Field(discriminator="kind")] = Field(
+        description="Source span or scope to which the limitation applies."
+    )
+    syntax: Annotated[SourceObservedTypeSyntax | SourceUnavailableTypeSyntax, Field(discriminator="kind")] = Field(
+        description="Authored syntax associated with this observation."
+    )

@@ -8,5 +8,7 @@ from .source_default_kind import SourceDefaultKind
 
 
 class SourceAuthoredParameterDefault(ImmutableCodeValue):
-    kind: Literal[SourceDefaultKind.AUTHORED]
-    expression: Annotated[str, StringReference(), Field(min_length=1)]
+    kind: Literal[SourceDefaultKind.AUTHORED] = Field(description="Discriminator identifying the represented variant.")
+    expression: Annotated[str, StringReference(), Field(min_length=1)] = Field(
+        description="Source expression retained for this observation."
+    )

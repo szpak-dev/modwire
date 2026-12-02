@@ -1,6 +1,6 @@
 from typing import ClassVar, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ....values.models.value_model import ValueModel
 from ..callables.source_call_resolution import SourceCallResolution
@@ -22,10 +22,13 @@ from .code_map_producer import CodeMapProducer
 
 class CodeMap(ValueModel):
     schema_version: ClassVar[int] = 15
-    language: str
-    producer: CodeMapProducer
-    extraction: SourceExtraction
-    dependency_graph: DependencyGraph
+    """Version of the published document schema."""
+    language: str = Field(description="Source language identifier.")
+    producer: CodeMapProducer = Field(
+        description="Modwire and extractor provenance with declared observation capabilities."
+    )
+    extraction: SourceExtraction = Field(description="Extracted source facts, inventory, and scan metrics.")
+    dependency_graph: DependencyGraph = Field(description="Tracked source dependencies and their resolution evidence.")
 
     @model_validator(mode="after")
     def validate_document(self) -> Self:

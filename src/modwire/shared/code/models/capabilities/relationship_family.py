@@ -14,6 +14,8 @@ class RelationshipFamily(StrEnum):
 
     @property
     def evidence_requirements(self) -> tuple[FactCapability, ...]:
+        """Fact capabilities required to interpret this relationship family."""
+
         if self is RelationshipFamily.DECLARATION:
             return (
                 FactCapability.SYMBOLS,

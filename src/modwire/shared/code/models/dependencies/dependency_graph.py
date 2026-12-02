@@ -11,8 +11,10 @@ from .source_dependency_resolution import SourceDependencyResolution
 
 
 class DependencyGraph(ValueModel):
-    nodes: dict[FileId, Node] = Field(default_factory=dict[FileId, Node])
-    edges: list[Edge] = Field(default_factory=list[Edge])
+    nodes: dict[FileId, Node] = Field(
+        default_factory=dict[FileId, Node], description="Dependency nodes indexed by canonical file identity."
+    )
+    edges: list[Edge] = Field(default_factory=list[Edge], description="Observed directed dependency edges.")
     _outgoing_by_node: dict[FileId, list[Edge]] = PrivateAttr(default_factory=dict[FileId, list[Edge]])
     _incoming_by_node: dict[FileId, list[Edge]] = PrivateAttr(default_factory=dict[FileId, list[Edge]])
 

@@ -18,20 +18,26 @@ from .implementation_manifest_violation import ImplementationManifestViolation
 
 
 class ManifestAttribute(ValueModel):
-    id: DeclarationIdentity
-    owner_symbol_id: DeclarationIdentity
-    name: str
-    is_optional: bool
-    visibility: SourceVisibility
-    member_kind: SourceMemberKind
-    assigned_values: tuple[SourceAssignedValue, ...] = Field(min_length=1)
+    id: DeclarationIdentity = Field(description="Stable identity of this record.")
+    owner_symbol_id: DeclarationIdentity = Field(description="Identity of the symbol owning this attribute.")
+    name: str = Field(description="Name observed in the source.")
+    is_optional: bool = Field(description="Whether the language permits this member or parameter to be omitted.")
+    visibility: SourceVisibility = Field(description="Declared or language-default visibility.")
+    member_kind: SourceMemberKind = Field(description="Language-neutral member category.")
+    assigned_values: tuple[SourceAssignedValue, ...] = Field(
+        min_length=1, description="Observed assigned values and their explicit value states."
+    )
 
-    visibility_origin: SourceVisibilityOrigin
+    visibility_origin: SourceVisibilityOrigin = Field(
+        description="Evidence establishing the declared or language-default visibility."
+    )
     visibility_convention: Annotated[
         SourceConventionalVisibility | SourceNoVisibilityConvention, Field(discriminator="kind")
-    ]
-    modifiers: tuple[SourceModifierKind, ...]
-    origins: tuple[SourcePropertyOrigin, ...] = Field(min_length=1)
+    ] = Field(description="Visibility implied by naming conventions, with an explicit absence state.")
+    modifiers: tuple[SourceModifierKind, ...] = Field(description="Observed declaration modifiers.")
+    origins: tuple[SourcePropertyOrigin, ...] = Field(
+        min_length=1, description="Source observations contributing to this property."
+    )
 
     @model_validator(mode="after")
     def validate_identity(self) -> Self:

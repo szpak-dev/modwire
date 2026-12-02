@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ....shared.values.models.value_model import ValueModel
 from .cache_outcome import CacheOutcome
@@ -12,8 +12,8 @@ from .cache_violation import CacheViolation
 class CachedResult[Result](ValueModel):
     """A cached operation value together with one outcome per applicable stage."""
 
-    value: Result
-    outcomes: tuple[CacheOutcome, ...]
+    value: Result = Field(description="Value carried by this result.")
+    outcomes: tuple[CacheOutcome, ...] = Field(description="One diagnostic outcome per applicable cache stage.")
 
     @model_validator(mode="after")
     def validate_document(self) -> Self:

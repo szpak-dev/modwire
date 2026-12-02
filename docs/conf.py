@@ -1,12 +1,17 @@
+import sys
 from importlib import import_module
+from pathlib import Path
 
 from sphinx.errors import ConfigError
+
+sys.path.insert(0, str(Path(__file__).parent))
 
 project = "Modwire"
 
 extensions = [
     "myst_parser",
     "sphinx.ext.autodoc",
+    "public_api",
     "sphinx.ext.intersphinx",
     "sphinx_external_toc",
 ]
@@ -38,3 +43,5 @@ if len(exports) != len(set(exports)):
 missing_exports = tuple(name for name in exports if not hasattr(public_api, name))
 if missing_exports:
     raise ConfigError(f"modwire.application.__all__ contains unresolved names: {missing_exports!r}")
+
+intersphinx_mapping = {"python": ("https://docs.python.org/3", None)}

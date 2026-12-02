@@ -4,6 +4,12 @@ from .pipeline_violation import PipelineViolation
 
 
 class PipelineValidationError(PipelineError):
+    """Expected failure reported by Modwire.
+
+    :ivar subject: Value or identity that violates the reported invariant.
+    :ivar violation: Typed invariant identifying the failure.
+    """
+
     code = ModwireErrorCode.PIPELINE_VALIDATION
 
     def __init__(self, violation: PipelineViolation, subject: str) -> None:

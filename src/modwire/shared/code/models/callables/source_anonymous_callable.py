@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
@@ -9,7 +9,9 @@ from .source_callable_kind import SourceCallableKind
 
 
 class SourceAnonymousCallable(SourceCallable):
-    kind: SourceCallableKind = SourceCallableKind.ANONYMOUS
+    kind: SourceCallableKind = Field(
+        default=SourceCallableKind.ANONYMOUS, description="Discriminator identifying the represented variant."
+    )
 
     @model_validator(mode="after")
     def validate_kind(self) -> Self:

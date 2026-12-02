@@ -8,12 +8,14 @@ from .report_metadata import ReportMetadata
 
 
 class ReportNode(ValueModel):
-    report_id: str
-    report_title: str
-    report_description: str = ""
-    report_path: str = ""
-    report_order: int = 100
-    report_children: tuple[type["ReportNode"], ...] = Field(default=(), exclude=True)
+    report_id: str = Field(description="Stable identifier used to select this report.")
+    report_title: str = Field(description="Display title of the report.")
+    report_description: str = Field(default="", description="Description of the report purpose.")
+    report_path: str = Field(default="", description="Path at which the report is nested in rendered output.")
+    report_order: int = Field(default=100, description="Sort position used to order reports.")
+    report_children: tuple[type["ReportNode"], ...] = Field(
+        default=(), exclude=True, description="Child report types declared by this report."
+    )
 
     @computed_field
     @property

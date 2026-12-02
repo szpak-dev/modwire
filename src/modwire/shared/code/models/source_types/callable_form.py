@@ -11,11 +11,13 @@ from .kind import SourceTypeKind
 
 
 class SourceCallableTypeForm(ImmutableCodeValue):
-    kind: Literal[SourceTypeKind.CALLABLE]
-    parameter_mode: SourceCallableTypeParameterMode
+    kind: Literal[SourceTypeKind.CALLABLE] = Field(description="Discriminator identifying the represented variant.")
+    parameter_mode: SourceCallableTypeParameterMode = Field(
+        description="Whether the callable type has a defined parameter list."
+    )
     parameter_metadata: tuple[
         Annotated[
             SourceParameterMetadata | SourceUnsupportedParameterMetadata, Field(discriminator="kind"), ValueReference()
         ],
         ...,
-    ]
+    ] = Field(description="Binding and passing metadata for callable-type parameters in order.")

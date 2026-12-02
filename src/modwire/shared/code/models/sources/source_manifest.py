@@ -10,8 +10,10 @@ from .source_manifest_identity import SourceManifestIdentity
 
 
 class SourceManifest(SourceManifestContent):
-    digest_algorithm: DigestAlgorithm
-    digest: str = Field(pattern="^[0-9a-f]{64}$")
+    digest_algorithm: DigestAlgorithm = Field(
+        description="Algorithm used to compute the canonical source-manifest digest."
+    )
+    digest: str = Field(pattern="^[0-9a-f]{64}$", description="Lowercase hexadecimal digest of the canonical content.")
 
     def identity(self) -> SourceManifestIdentity:
         return SourceManifestIdentity(digest_algorithm=self.digest_algorithm, digest=self.digest)

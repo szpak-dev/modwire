@@ -4,7 +4,11 @@ from .code_violation import CodeViolation
 
 
 class CodeValidationError(CodeError):
-    """Report shared code evidence that violates its typed contract."""
+    """Report shared code evidence that violates its typed contract.
+
+    :ivar subject: Value or identity that violates the reported invariant.
+    :ivar violation: Typed invariant identifying the failure.
+    """
 
     code = ModwireErrorCode.CODE_VALIDATION
 

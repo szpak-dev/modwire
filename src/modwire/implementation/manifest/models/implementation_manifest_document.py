@@ -11,10 +11,10 @@ from .manifest_format import ManifestFormat
 
 
 class ImplementationManifestDocument(ValueModel):
-    format: ManifestFormat
-    payload: str = Field(min_length=1)
-    algorithm: DigestAlgorithm
-    digest: str = Field(pattern="^[0-9a-f]{64}$")
+    format: ManifestFormat = Field(description="Serialization format of the manifest document.")
+    payload: str = Field(min_length=1, description="Serialized manifest content.")
+    algorithm: DigestAlgorithm = Field(description="Digest algorithm applied to the canonical document.")
+    digest: str = Field(pattern="^[0-9a-f]{64}$", description="Lowercase hexadecimal digest of the canonical content.")
 
     def verify_digest(self) -> bool:
         """Return whether the payload matches the declared digest."""

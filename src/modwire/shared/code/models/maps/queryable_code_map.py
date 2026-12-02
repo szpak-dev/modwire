@@ -1,5 +1,7 @@
 from collections.abc import Callable, Iterable
 
+from pydantic import Field
+
 from ....values.models.value_model import ValueModel
 from ..callables.source_call import SourceCall
 from ..callables.source_callable import SourceCallable
@@ -27,10 +29,12 @@ from .code_map import CodeMap
 
 
 class QueryableCodeMap(ValueModel):
-    code_map: CodeMap
+    code_map: CodeMap = Field(description="Code map queried by this wrapper.")
 
     @property
     def cm(self) -> CodeMap:
+        """Underlying code map queried by this wrapper."""
+
         return self.code_map
 
     def query[T](self, items: Iterable[T]) -> QueryBuilder[T]:

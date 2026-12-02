@@ -13,12 +13,16 @@ from .relationship_family import RelationshipFamily
 class RelationshipCoverage(ValueModel):
     """An extractor's semantic and inventory support for one static relationship family."""
 
-    family: RelationshipFamily
-    evidence_requirements: tuple[FactCapability, ...]
-    semantics: CapabilityStatus
-    semantics_explanation: str = Field(min_length=1)
-    inventory: CapabilityStatus
-    inventory_explanation: str = Field(min_length=1)
+    family: RelationshipFamily = Field(description="Category to which this identity or relationship belongs.")
+    evidence_requirements: tuple[FactCapability, ...] = Field(
+        description="Fact capabilities required to interpret this relationship family."
+    )
+    semantics: CapabilityStatus = Field(description="Support for interpreting the relationship meaning.")
+    semantics_explanation: str = Field(
+        min_length=1, description="Explanation of supported relationship semantics and their limits."
+    )
+    inventory: CapabilityStatus = Field(description="Completeness evidence for the observed inventory.")
+    inventory_explanation: str = Field(min_length=1, description="Explanation of relationship inventory coverage.")
 
     @model_validator(mode="after")
     def validate_evidence_requirements(self) -> Self:

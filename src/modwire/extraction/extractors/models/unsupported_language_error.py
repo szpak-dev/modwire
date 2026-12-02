@@ -3,7 +3,11 @@ from .extraction_error import ExtractionError
 
 
 class UnsupportedLanguageError(ExtractionError):
-    """Report a language for which no source extractor is registered."""
+    """Report a language for which no source extractor is registered.
+
+    :ivar language: Source language being processed.
+    :ivar supported_languages: Language identifiers supported by this operation.
+    """
 
     code = ModwireErrorCode.UNSUPPORTED_LANGUAGE
 

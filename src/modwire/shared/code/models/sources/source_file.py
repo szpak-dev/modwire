@@ -41,25 +41,45 @@ from .source_import import SourceImport
 
 
 class SourceFile(ValueModel):
-    file_id: FileId
-    import_identity: ImportIdentity
-    imports: list[SourceImport]
-    exports: list[SourceExport] = Field(default_factory=list[SourceExport])
-    namespaces: tuple[SourceNamespace, ...] = Field(default_factory=tuple)
-    declarations: tuple[SourceDeclaration, ...] = Field(default_factory=tuple)
-    functions: tuple[SourceFunction, ...]
-    values: tuple[SourceValue, ...] = Field(default_factory=tuple)
-    callable_values: tuple[SourceCallableValue, ...] = Field(default_factory=tuple)
-    anonymous_callables: tuple[SourceAnonymousCallable, ...] = Field(default_factory=tuple)
-    calls: tuple[SourceCall, ...] = Field(default_factory=tuple)
-    declaration_relations: tuple[SourceDeclarationRelation, ...] = Field(default_factory=tuple)
-    unresolved_methods: tuple[SourceUnresolvedMethod, ...]
-    callable_aliases: tuple[SourceCallableAlias, ...]
-    member_relations: tuple[SourceMemberRelation, ...]
-    inventory: FileInventoryCoverage
-    line_count: int
-    code_line_count: int
-    public_symbol_count: int
+    file_id: FileId = Field(description="Canonical identity of this source file.")
+    import_identity: ImportIdentity = Field(
+        description="Canonical import identity used to resolve references to this file."
+    )
+    imports: list[SourceImport] = Field(description="Observed imports in this inventory.")
+    exports: list[SourceExport] = Field(
+        default_factory=list[SourceExport], description="Observed exports in this inventory."
+    )
+    namespaces: tuple[SourceNamespace, ...] = Field(
+        default_factory=tuple, description="Observed namespaces in this inventory."
+    )
+    declarations: tuple[SourceDeclaration, ...] = Field(
+        default_factory=tuple, description="Observed declarations in this inventory."
+    )
+    functions: tuple[SourceFunction, ...] = Field(description="Observed functions in this inventory.")
+    values: tuple[SourceValue, ...] = Field(default_factory=tuple, description="Observed values in this inventory.")
+    callable_values: tuple[SourceCallableValue, ...] = Field(
+        default_factory=tuple, description="Observed callable values in this inventory."
+    )
+    anonymous_callables: tuple[SourceAnonymousCallable, ...] = Field(
+        default_factory=tuple, description="Observed anonymous callables in this inventory."
+    )
+    calls: tuple[SourceCall, ...] = Field(default_factory=tuple, description="Observed calls in this inventory.")
+    declaration_relations: tuple[SourceDeclarationRelation, ...] = Field(
+        default_factory=tuple, description="Observed declaration relations in this inventory."
+    )
+    unresolved_methods: tuple[SourceUnresolvedMethod, ...] = Field(
+        description="Observed unresolved methods in this inventory."
+    )
+    callable_aliases: tuple[SourceCallableAlias, ...] = Field(
+        description="Observed callable aliases in this inventory."
+    )
+    member_relations: tuple[SourceMemberRelation, ...] = Field(
+        description="Observed member relations in this inventory."
+    )
+    inventory: FileInventoryCoverage = Field(description="Completeness evidence for the observed inventory.")
+    line_count: int = Field(description="Number of source lines occupied by this item.")
+    code_line_count: int = Field(description="Number of source lines counted as code by the extractor.")
+    public_symbol_count: int = Field(description="Number of public symbols reported by the extractor.")
 
     @model_validator(mode="after")
     def validate_document(self) -> Self:
@@ -130,6 +150,8 @@ class SourceFile(ValueModel):
 
     @cached_property
     def callable_inventory(self) -> tuple[SourceCallable, ...]:
+        """Observed callables ordered by declaration occurrence ordinal."""
+
         callables = (
             *self.functions,
             *(method for declaration in self.declarations for method in declaration.methods),
@@ -156,6 +178,8 @@ class SourceFile(ValueModel):
         | SourceCallableAlias,
         ...,
     ]:
+        """Observed declarations and members carrying lexical placement."""
+
         return (
             *self.declarations,
             *self.namespaces,

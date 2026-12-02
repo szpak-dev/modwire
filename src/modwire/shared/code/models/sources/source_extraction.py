@@ -1,6 +1,6 @@
 from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ....values.models.value_model import ValueModel
 from ..failures.code_validation_error import CodeValidationError
@@ -12,12 +12,16 @@ from .source_manifest import SourceManifest
 
 
 class SourceExtraction(ValueModel):
-    files: dict[FileId, SourceFile]
-    import_identities: dict[ImportIdentity, FileId]
-    manifest: SourceManifest
-    files_found: int
-    files_excluded: int
-    directories_pruned: int
+    files: dict[FileId, SourceFile] = Field(description="Extracted source files indexed by canonical file identity.")
+    import_identities: dict[ImportIdentity, FileId] = Field(
+        description="Lookup from canonical import identities to source file identities."
+    )
+    manifest: SourceManifest = Field(description="Canonical source inventory for this extraction or observation.")
+    files_found: int = Field(description="Number of included source files found by traversal.")
+    files_excluded: int = Field(description="Number of encountered source files excluded directly by policy.")
+    directories_pruned: int = Field(
+        description="Number of directories rejected before descent. Their descendants are unobserved."
+    )
 
     @model_validator(mode="after")
     def validate_document(self) -> Self:

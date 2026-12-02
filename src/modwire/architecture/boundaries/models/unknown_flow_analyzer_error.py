@@ -3,7 +3,11 @@ from .architecture_error import ArchitectureError
 
 
 class UnknownFlowAnalyzerError(ArchitectureError):
-    """Report a configured flow analyzer that is not registered."""
+    """Report a configured flow analyzer that is not registered.
+
+    :ivar analyzer: Requested flow analyzer identifier.
+    :ivar known_analyzers: Registered flow analyzer identifiers.
+    """
 
     code = ModwireErrorCode.UNKNOWN_FLOW_ANALYZER
 

@@ -1,6 +1,6 @@
 from typing import Annotated, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from ....values.models.value_reference import ValueReference
 from ..failures.code_validation_error import CodeValidationError
@@ -11,8 +11,10 @@ from .node import SourceTypeNode
 
 
 class SourceTypeObservation(ImmutableCodeValue):
-    root: Annotated[SourceTypeNode, ValueReference()]
-    limitations: tuple[SourceTypeLimitation, ...]
+    root: Annotated[SourceTypeNode, ValueReference()] = Field(description="Root node of the observed type expression.")
+    limitations: tuple[SourceTypeLimitation, ...] = Field(
+        description="Explicit limitations affecting the completeness of this observation."
+    )
 
     @model_validator(mode="after")
     def validate_limitations(self) -> Self:
