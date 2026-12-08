@@ -1,4 +1,3 @@
-import re
 from dataclasses import dataclass
 
 from wireup import injectable
@@ -11,6 +10,7 @@ from ....shared.code.models.sources.source_file import SourceFile
 from ....shared.code.models.sources.source_import import SourceImport
 from ..domain import ImportResolver
 from .import_identity_index import ImportIdentityIndex
+from .import_identity_normalizer import ImportIdentityNormalizer
 
 
 @injectable(as_type=ImportResolver)
@@ -19,30 +19,35 @@ class SourceImportResolver(ImportResolver):
     def resolve(
         self, files: dict[FileId, SourceFile], identities: dict[FileId, tuple[ImportIdentity, ...]]
     ) -> dict[FileId, SourceFile]:
+        normalizer = ImportIdentityNormalizer()
         modules = ImportIdentityIndex()
         symbols = ImportIdentityIndex()
         for file_id, source_file in files.items():
             for identity in identities[file_id]:
-                modules.add("", self._normalize(identity), file_id)
+                modules.add("", normalizer.normalize(identity), file_id)
             if not source_file.exports:
                 continue
-            module = self._normalize(source_file.import_identity)
+            module = normalizer.normalize(source_file.import_identity)
             parent = module.rsplit("/", 1)[0] if "/" in module else ""
             for exported in source_file.exports:
                 symbols.add(exported.name.casefold(), parent, file_id)
         resolved: dict[FileId, SourceFile] = {}
         for file_id, source_file in files.items():
-            imports = [self._resolve_import(imported, modules, symbols) for imported in source_file.imports]
+            imports = [self.resolve_import(imported, modules, symbols, normalizer) for imported in source_file.imports]
             if all(before is after for before, after in zip(source_file.imports, imports, strict=True)):
                 resolved[file_id] = source_file
             else:
                 resolved[file_id] = source_file.model_copy(update={"imports": imports})
         return resolved
 
-    def _resolve_import(
-        self, imported: SourceImport, modules: ImportIdentityIndex, symbols: ImportIdentityIndex
+    def resolve_import(
+        self,
+        imported: SourceImport,
+        modules: ImportIdentityIndex,
+        symbols: ImportIdentityIndex,
+        normalizer: ImportIdentityNormalizer,
     ) -> SourceImport:
-        candidates = self._candidates(imported, modules, symbols)
+        candidates = self.candidates(imported, modules, symbols, normalizer)
         target_file_id: FileId | None
         if len(candidates) == 1:
             resolution = SourceDependencyResolution.RESOLVED
@@ -63,16 +68,20 @@ class SourceImportResolver(ImportResolver):
             }
         )
 
-    def _candidates(
-        self, imported: SourceImport, modules: ImportIdentityIndex, symbols: ImportIdentityIndex
+    def candidates(
+        self,
+        imported: SourceImport,
+        modules: ImportIdentityIndex,
+        symbols: ImportIdentityIndex,
+        normalizer: ImportIdentityNormalizer,
     ) -> set[FileId]:
-        specifier = self._normalize(imported.normalized_path)
+        specifier = normalizer.normalize(imported.normalized_path)
         candidates = modules.exact("", specifier)
         if candidates:
             return candidates
         if imported.crossing_type is ImportCrossingType.SYMBOL and imported.imported_symbols:
             symbol_names = {symbol.name.casefold() for symbol in imported.imported_symbols}
-            imported_parent = self._normalize(imported.join_key)
+            imported_parent = normalizer.normalize(imported.join_key)
             for symbol_name in symbol_names:
                 candidates.update(symbols.exact(symbol_name, imported_parent))
         if candidates:
@@ -82,10 +91,7 @@ class SourceImportResolver(ImportResolver):
             return candidates
         if imported.crossing_type is ImportCrossingType.SYMBOL and imported.imported_symbols:
             symbol_names = {symbol.name.casefold() for symbol in imported.imported_symbols}
-            imported_parent = self._normalize(imported.join_key)
+            imported_parent = normalizer.normalize(imported.join_key)
             for symbol_name in symbol_names:
                 candidates.update(symbols.suffix(symbol_name, imported_parent))
         return candidates
-
-    def _normalize(self, value: str) -> str:
-        return re.sub("[^a-z0-9/]", "", str(value).replace("\\", "/").strip("/").casefold())

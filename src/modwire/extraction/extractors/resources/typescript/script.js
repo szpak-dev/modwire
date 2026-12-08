@@ -227132,6 +227132,7 @@ class NativeSourceRecord {
     parameter_metadata = new NativeTable(this.references);
     type_nodes = new NativeTable(this.references);
     types = new NativeTable(this.references);
+    property_payloads = new NativeTable(this.references);
     declaration_payloads = new NativeTable(this.references);
     parameters = new NativeTable(this.references);
     tables = {
@@ -227140,7 +227141,7 @@ class NativeSourceRecord {
         assignments: this.assignments, visibility_conventions: this.visibility_conventions,
         callable_memberships: this.callable_memberships, parameter_defaults: this.parameter_defaults,
         parameter_metadata: this.parameter_metadata, type_nodes: this.type_nodes, types: this.types,
-        declaration_payloads: this.declaration_payloads, parameters: this.parameters,
+        declaration_payloads: this.declaration_payloads, property_payloads: this.property_payloads, parameters: this.parameters,
     };
     identity(value) {
         return this.identities.add(value, [value.family, value.qualified_name, value.ordinal]);
@@ -227209,8 +227210,8 @@ class NativeSourceRecord {
                 this.symbol(property);
                 this.identity(property.owner_declaration_id);
                 this.type(property.type);
-                if (property.payload.kind === 'enum_member')
-                    this.type(property.payload.backing_type);
+                const payload = property.payload;
+                this.property_payloads.add(payload, payload.kind === 'enum_member' ? [payload.kind, this.type(payload.backing_type)] : [payload.kind]);
                 for (const origin of property.origins)
                     this.placement(origin.placement);
                 for (const assigned of property.assigned_values)

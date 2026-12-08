@@ -51,6 +51,7 @@ class PythonSemanticCatalog:
     library_references: dict[tuple[str, ast.AST], PythonLibrarySymbol] = field(
         default_factory=dict[tuple[str, ast.AST], PythonLibrarySymbol]
     )
+    enum_classes: dict[ast.ClassDef, bool] = field(default_factory=dict[ast.ClassDef, bool])
     enum_exclusions: dict[ast.ClassDef, tuple[frozenset[str], bool]] = field(
         default_factory=dict[ast.ClassDef, tuple[frozenset[str], bool]]
     )
@@ -95,6 +96,7 @@ class PythonSemanticCatalog:
             wildcard_scopes=self.wildcard_scopes,
             type_observations=self.type_observations,
             library_references=self.library_references,
+            enum_classes=self.enum_classes,
             enum_exclusions=self.enum_exclusions,
             placements=self.placements,
             generic_names=self.generic_names,

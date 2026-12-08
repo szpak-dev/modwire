@@ -37,6 +37,8 @@ from ....shared.code.models.source_types.node import SourceTypeNode
 from ....shared.code.models.source_types.observation import SourceTypeObservation
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.values.source_assigned_value import SourceAssignedValue
+from ....shared.code.models.values.source_enum_member_property_payload import SourceEnumMemberPropertyPayload
+from ....shared.code.models.values.source_ordinary_property_payload import SourceOrdinaryPropertyPayload
 from ..models.extractor_contract_error import ExtractorContractError
 from ..models.extractor_contract_violation import ExtractorContractViolation
 from .indexed_source_record import IndexedSourceRecord
@@ -60,6 +62,7 @@ class IndexedSourceWriter:
             "type_nodes": [],
             "types": [],
             "declaration_payloads": [],
+            "property_payloads": [],
             "parameters": [],
         }
         self.indices: dict[int, int] = {}
@@ -284,6 +287,11 @@ class IndexedSourceWriter:
         | SourceSignatureAliasDeclarationPayload,
     ) -> str:
         return "declaration_payloads"
+
+    @table_name.register(SourceOrdinaryPropertyPayload)
+    @table_name.register(SourceEnumMemberPropertyPayload)
+    def property_payloads_table(self, value: SourceOrdinaryPropertyPayload | SourceEnumMemberPropertyPayload) -> str:
+        return "property_payloads"
 
     @table_name.register(SourceParameter)
     @table_name.register(SourceUnsupportedParameter)

@@ -338,7 +338,7 @@ final class NativeSourceRecord {
     public function __construct(string $sourceId, string $contentDigest) {
         foreach (['texts', 'identities', 'targets', 'coverages', 'member_inventories',
                   'namespaces', 'placements', 'assignments', 'visibility_conventions', 'callable_memberships',
-                  'parameter_defaults', 'parameter_metadata', 'type_nodes', 'types', 'declaration_payloads', 'parameters'] as $name) {
+                  'parameter_defaults', 'parameter_metadata', 'type_nodes', 'types', 'declaration_payloads', 'property_payloads', 'parameters'] as $name) {
             $this->tables[$name] = new NativeValueTable();
         }
         $this->sourceId = $this->value('texts', $sourceId);
@@ -364,7 +364,7 @@ final class NativeSourceRecord {
             'parameters' => serialize([$document['binding'], spl_object_id($document['type']), $document['kind'],
                 spl_object_id($document['default']), $document['is_optional'], $document['is_by_reference']]),
             'assignments', 'parameter_defaults', 'parameter_metadata', 'visibility_conventions',
-            'callable_memberships', 'coverages', 'declaration_payloads' => serialize($document),
+            'callable_memberships', 'coverages', 'declaration_payloads', 'property_payloads' => serialize($document),
             default => throw new PhpExtractorInvariantFailure('Unknown native value table: ' . $table),
         };
         return $this->tables[$table]->add($document, $key);
@@ -640,7 +640,7 @@ function source_property_entry(
     string $name,
     Node $node,
     NativeValueReference $type,
-    array $payload,
+    NativeValueReference $payload,
     bool $isOptional,
     string $visibility,
     string $memberKind,
@@ -802,19 +802,19 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
             if ($member instanceof Stmt\Property) {
                 foreach ($member->props as $property) {
                     $properties[] = source_property_entry($index, $identity, $property->name->toString(), $property,
-                        $index->types->read($member->type), ['kind' => 'ordinary'], type_is_optional($member->type), member_visibility($member), $member->isStatic() ? 'static' : 'instance', $member, 'field', $property->default);
+                        $index->types->read($member->type), $index->record->state('property_payloads', 'kind', 'ordinary'), type_is_optional($member->type), member_visibility($member), $member->isStatic() ? 'static' : 'instance', $member, 'field', $property->default);
                 }
             } elseif ($member instanceof Stmt\ClassMethod) {
                 foreach ($member->params as $parameter) {
                     if ($parameter->flags !== 0 && $parameter->var instanceof Expr\Variable && is_string($parameter->var->name)) {
                         $properties[] = source_property_entry($index, $identity, $parameter->var->name, $parameter,
-                            $index->types->read($parameter->type), ['kind' => 'ordinary'], type_is_optional($parameter->type), parameter_visibility($parameter), 'instance', $parameter, 'promoted_parameter', $parameter->default);
+                            $index->types->read($parameter->type), $index->record->state('property_payloads', 'kind', 'ordinary'), type_is_optional($parameter->type), parameter_visibility($parameter), 'instance', $parameter, 'promoted_parameter', $parameter->default);
                     }
                 }
             } elseif ($member instanceof Stmt\EnumCase && $node instanceof Stmt\Enum_) {
                 $properties[] = source_property_entry($index, $identity, $member->name->toString(), $member,
                     $index->types->named($identity['qualified_name']),
-                    ['kind' => 'enum_member', 'backing_type' => $index->types->read($node->scalarType)],
+                    $index->record->value('property_payloads', ['kind' => 'enum_member', 'backing_type' => $index->types->read($node->scalarType)]),
                     false, 'public', 'static', $member, 'enum_member', $member->expr);
             } elseif ($member instanceof Stmt\TraitUse) {
                 foreach ($member->traits as $trait) $relations[] = ['source_declaration_id' => $identity,

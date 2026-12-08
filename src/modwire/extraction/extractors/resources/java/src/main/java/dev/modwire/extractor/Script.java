@@ -245,12 +245,18 @@ final class NativeSourceRecord {
     final NativeValueTable visibilityConventions = new NativeValueTable("visibility_conventions");
     final NativeValueTable callableMemberships = new NativeValueTable("callable_memberships");
     final NativeValueTable parameterDefaults = new NativeValueTable("parameter_defaults");
+    final NativeValueTable propertyPayloads = new NativeValueTable("property_payloads");
     final NativeValueTable declarationPayloads = new NativeValueTable("declaration_payloads");
     final NativeValueTable parameters = new NativeValueTable("parameters");
     private final Map<JsonElement, Integer> references = new IdentityHashMap<>();
     private final Map<String, JsonObject> namedNodes = new HashMap<>();
     private final Map<String, JsonObject> stateNodes = new HashMap<>();
     private final Map<JsonObject, JsonObject> plainTypes = new IdentityHashMap<>();
+    private final Map<JsonObject, JsonObject> placementValues = new HashMap<>();
+
+    JsonObject placement(JsonObject value) {
+        return placementValues.computeIfAbsent(value, placements::add);
+    }
 
     JsonObject namedNode(String name) {
         return namedNodes.computeIfAbsent(name, key -> {
@@ -291,7 +297,7 @@ final class NativeSourceRecord {
         int offset = 0;
         for (NativeValueTable table : List.of(texts, identities, targets, coverages, memberInventories, namespaces, placements,
                 assignments, visibilityConventions, callableMemberships, parameterDefaults,
-                parameterMetadata, typeNodes, types, declarationPayloads, parameters)) {
+                parameterMetadata, typeNodes, types, declarationPayloads, propertyPayloads, parameters)) {
             Map<JsonElement, Integer> unique = new LinkedHashMap<>();
             int tableOffset = offset;
             for (JsonElement value : table.values) {
@@ -679,9 +685,13 @@ final class JavaSourceExtractor {
         property.addProperty("name", name);
         property.addProperty("is_optional", false);
         property.add("type", annotation);
-        JsonObject payload = tagged(declaration instanceof EnumConstantDeclaration ? "enum_member" : "ordinary");
-        if (declaration instanceof EnumConstantDeclaration) payload.add("backing_type", sourceType(null));
-        property.add("payload", payload);
+        if (declaration instanceof EnumConstantDeclaration) {
+            JsonObject payload = tagged("enum_member");
+            payload.add("backing_type", sourceType(null));
+            property.add("payload", record.propertyPayloads.add(payload));
+        } else {
+            property.add("payload", record.propertyPayloads.state("kind", "ordinary"));
+        }
         symbolMetadata(property, declaration, visibility);
         JsonObject origin = tagged(declaration instanceof Parameter ? "record_component"
             : declaration instanceof EnumConstantDeclaration ? "enum_member"
@@ -1386,7 +1396,7 @@ final class JavaSourceExtractor {
         JsonObject result = new JsonObject();
         result.add("lexical_scope", lexical);
         result.add("namespace", namespaceMembership);
-        return record.placements.add(result);
+        return record.placement(result);
     }
 
     private BlockSpan blockSpan(BlockStmt block) {

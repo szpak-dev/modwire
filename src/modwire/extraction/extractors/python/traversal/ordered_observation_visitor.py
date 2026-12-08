@@ -86,6 +86,20 @@ class OrderedObservationVisitor:
         for child in ast.iter_child_nodes(node):
             self.dispatch.visit(child, depth + 1, context)
 
+    @visit.register(ast.Constant)
+    @visit.register(ast.operator)
+    @visit.register(ast.unaryop)
+    @visit.register(ast.boolop)
+    @visit.register(ast.cmpop)
+    @visit.register(ast.expr_context)
+    def visit_leaf(
+        self,
+        node: ast.Constant | ast.operator | ast.unaryop | ast.boolop | ast.cmpop | ast.expr_context,
+        depth: int,
+        context: PythonTraversalContext,
+    ) -> None:
+        return
+
     @visit.register
     def visit_ClassDef(self, node: ast.ClassDef, depth: int, context: PythonTraversalContext) -> None:
         candidate = PythonClassCandidate(

@@ -43,6 +43,7 @@ class SourceClassProperty:
     payload: Annotated[
         SourceOrdinaryPropertyPayload | SourceEnumMemberPropertyPayload,
         Field(discriminator="kind"),
+        ValueReference(),
     ] = Field(description="Property-specific evidence; enum ownership remains on owner_declaration_id.")
     visibility: SourceVisibility = Field(description="Declared or language-default visibility.")
     visibility_origin: SourceVisibilityOrigin = Field(
@@ -66,8 +67,9 @@ class SourceClassProperty:
     @model_validator(mode="after")
     def validate_payload(self) -> Self:
         enum_member = self.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
-        if any((origin.kind is SourcePropertyOriginKind.ENUM_MEMBER) != enum_member for origin in self.origins):
-            raise CodeValidationError(CodeViolation.INVALID_PROPERTY_PAYLOAD, self.name)
+        for origin in self.origins:
+            if (origin.kind is SourcePropertyOriginKind.ENUM_MEMBER) != enum_member:
+                raise CodeValidationError(CodeViolation.INVALID_PROPERTY_PAYLOAD, self.name)
         return self
 
     @model_validator(mode="after")

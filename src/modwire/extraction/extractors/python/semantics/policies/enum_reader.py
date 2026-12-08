@@ -37,20 +37,22 @@ class PythonEnumReader:
 
     @is_enum.register
     def enum_class(self, scope: ast.ClassDef, context: PythonTypeContext) -> bool:
-        base_context = PythonTypeContext(
-            context.source, context.catalog, context.catalog.binding_scopes[scope], frozenset()
-        ).for_declaration(scope)
-        return any(
-            self.types.library_symbol(base, base_context)
-            in (
-                PythonLibrarySymbol.ENUM,
-                PythonLibrarySymbol.INTEGER_ENUM,
-                PythonLibrarySymbol.STRING_ENUM,
-                PythonLibrarySymbol.FLAG,
-                PythonLibrarySymbol.INTEGER_FLAG,
+        if scope not in context.catalog.enum_classes:
+            base_context = PythonTypeContext(
+                context.source, context.catalog, context.catalog.binding_scopes[scope], frozenset()
+            ).for_declaration(scope)
+            context.catalog.enum_classes[scope] = any(
+                self.types.library_symbol(base, base_context)
+                in (
+                    PythonLibrarySymbol.ENUM,
+                    PythonLibrarySymbol.INTEGER_ENUM,
+                    PythonLibrarySymbol.STRING_ENUM,
+                    PythonLibrarySymbol.FLAG,
+                    PythonLibrarySymbol.INTEGER_FLAG,
+                )
+                for base in scope.bases
             )
-            for base in scope.bases
-        )
+        return context.catalog.enum_classes[scope]
 
     def read_member(
         self,

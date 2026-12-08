@@ -33,6 +33,8 @@ from ....shared.code.models.source_types.node import SourceTypeNode
 from ....shared.code.models.source_types.observation import SourceTypeObservation
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.values.source_assigned_value import SourceAssignedValue
+from ....shared.code.models.values.source_enum_member_property_payload import SourceEnumMemberPropertyPayload
+from ....shared.code.models.values.source_ordinary_property_payload import SourceOrdinaryPropertyPayload
 from ....shared.values.models.value_model import ValueModel
 from ....shared.values.models.value_table import ValueTable
 
@@ -92,6 +94,10 @@ class IndexedSourceRecord(ValueModel):
                 | SourceSignatureAliasDeclarationPayload
             ]().retain
         ),
+    ]
+    property_payloads: Annotated[
+        list[Annotated[SourceOrdinaryPropertyPayload | SourceEnumMemberPropertyPayload, Field(discriminator="kind")]],
+        AfterValidator(ValueTable[SourceOrdinaryPropertyPayload | SourceEnumMemberPropertyPayload]().retain),
     ]
     parameters: Annotated[
         list[Annotated[SourceParameter | SourceUnsupportedParameter, Field(discriminator="kind")]],
