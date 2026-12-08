@@ -52,6 +52,11 @@ fixtures:
     - ruby_ownership/src/member_context.rb
     - ruby_ownership/src/receiver_context.rb
     - ruby_ownership/src/generated_receiver.rb
+  tuple_enum:
+    root: tests/fixtures/code_map/tuple_enum/ruby
+    sources:
+    - src/example.rb
+
 capabilities:
   sources:
     status: supported

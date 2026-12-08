@@ -103,12 +103,18 @@ class AssignedClassPropertyRule(PythonPropertyRule):
         placement: SourcePlacement,
         context: PythonTypeContext,
     ) -> SourceClassProperty:
-        evidence = self.enums.read_member(candidate, self.types.read(None, context), member_kind, context)
+        evidence = self.enums.read_member(
+            candidate,
+            self.types.read(None, context),
+            member_kind,
+            self.value_is_none_dispatch(statement.value),
+            context,
+        )
         return self.build(
             candidate=candidate,
             declaration_id=declaration_id,
             owner_declaration_id=owner_declaration_id,
-            is_optional=self.value_is_none_dispatch(statement.value),
+            is_optional=evidence.is_optional,
             type=evidence.type,
             payload=evidence.payload,
             visibility=self.visibility.classify(candidate.name),

@@ -337,3 +337,11 @@ scenarios:
   mappings:
   - authored: php/src/Example.php
     canonical: php/src/Example.php
+
+- scenario: tuple-enum
+  fixture:
+    kind: capability
+    role: tuple_enum
+  mappings:
+  - authored: src/Example.php
+    canonical: php/src/Example.php

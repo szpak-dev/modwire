@@ -7,3 +7,4 @@ class FixtureRole(StrEnum):
     TYPES = "types"
     PARAMETERS = "parameters"
     STRUCTURAL = "structural"
+    TUPLE_ENUM = "tuple_enum"

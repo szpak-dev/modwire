@@ -62,6 +62,11 @@ bindings, unbound expected facts, and unreferenced data files are rejected. The 
 fixtures remain authored language programs; the catalog defines their expected public
 observations.
 
+The [tuple and enum scenario](../../language-capabilities/scenarios/tuple-enum/scenario.yaml)
+declares applicability for all five languages. Its native fixtures compare tuple
+modes and nested type evidence, enum ownership and backing types, and ordinary
+property evidence against authored expectations.
+
 Duplicate object fields are rejected in both YAML contracts and JSON source observations.
 
 The index declares complete fixture collections and their non-source resources.

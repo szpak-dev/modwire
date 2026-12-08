@@ -181,6 +181,7 @@ producers:
       inventory: unsupported
       inventory_explanation: The common fixture projection does not publish relationship inventory claims.
 scenarios:
+  tuple-enum: language-capabilities/scenarios/tuple-enum/scenario.yaml
   structural: language-capabilities/scenarios/structural/scenario.yaml
   reference-shop: language-capabilities/scenarios/reference-shop/scenario.yaml
   extensions: language-capabilities/scenarios/extensions/scenario.yaml
@@ -256,15 +257,15 @@ obligations:
     priority: 2
     languages:
       python: {applicable: true, reason: Python source forms and native observations; no application execution
-          or import-based type equivalence., evidence: [structural]}
+          or import-based type equivalence., evidence: [structural, tuple-enum]}
       typescript: {applicable: true, reason: TypeScript source forms and native observations; authored
-          signatures remain distinct from their implementations., evidence: [structural]}
+          signatures remain distinct from their implementations., evidence: [structural, tuple-enum]}
       php: {applicable: true, reason: PHP source forms and native observations; promoted/anonymous constructs
-          retain their own evidence scope., evidence: [structural]}
+          retain their own evidence scope., evidence: [structural, tuple-enum]}
       java: {applicable: true, reason: Java source forms and native observations; authored components remain
-          distinct from generated members., evidence: [structural]}
+          distinct from generated members., evidence: [structural, tuple-enum]}
       ruby: {applicable: true, reason: Ruby source forms and native observations; runtime metaprogramming is
-          outside static inventory completeness., evidence: [structural]}
+          outside static inventory completeness., evidence: [structural, tuple-enum]}
   C05:
     meaning: Authored callable inventories, overloads, and call/construct/index signature forms.
     priority: 2
@@ -300,15 +301,15 @@ obligations:
     priority: 2
     languages:
       python: {applicable: true, reason: Python source forms and native observations; no application execution
-          or import-based type equivalence., evidence: [structural]}
+          or import-based type equivalence., evidence: [structural, tuple-enum]}
       typescript: {applicable: true, reason: TypeScript source forms and native observations; authored
-          signatures remain distinct from their implementations., evidence: [structural]}
+          signatures remain distinct from their implementations., evidence: [structural, tuple-enum]}
       php: {applicable: true, reason: PHP source forms and native observations; promoted/anonymous constructs
-          retain their own evidence scope., evidence: [structural]}
+          retain their own evidence scope., evidence: [structural, tuple-enum]}
       java: {applicable: true, reason: Java source forms and native observations; authored components remain
-          distinct from generated members., evidence: [structural]}
+          distinct from generated members., evidence: [structural, tuple-enum]}
       ruby: {applicable: true, reason: Ruby source forms and native observations; runtime metaprogramming is
-          outside static inventory completeness., evidence: [structural]}
+          outside static inventory completeness., evidence: [structural, tuple-enum]}
   C08:
     meaning: Alias targets and generic declaration parameters/bounds, separately from use-site type arguments.
     priority: 2

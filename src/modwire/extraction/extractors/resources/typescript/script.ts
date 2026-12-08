@@ -231,6 +231,7 @@ class TypeScriptExtractor {
     readonly callableNodes = new Map<CallableNode, CallableKind>();
     readonly declarationNodes = new Map<DeclarationNode, string>();
     readonly aliasTypes = new Map<ts.TypeAliasDeclaration, ts.TypeNode>();
+    readonly enumBackingTypes = new Map<ts.EnumMember, SourceType>();
     readonly declarations = new Map<ts.Node, Declaration>();
     readonly callables = new Map<Identity, Callable>();
     readonly inventory: FileInventory;
@@ -620,18 +621,26 @@ class TypeScriptExtractor {
         return ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts.NodeFlags.Const) !== 0 ? 'constant' : 'assignment';
     }
     enumBackingType(node: ts.EnumMember): SourceType {
+        const cached = this.enumBackingTypes.get(node);
+        if (cached !== undefined) return cached;
+        let previous = this.namedType('number');
+        for (const member of node.parent.members) {
+            previous = this.readEnumBackingType(member, previous);
+            this.enumBackingTypes.set(member, previous);
+        }
+        const observed = this.enumBackingTypes.get(node);
+        if (observed === undefined) throw new SourceInvariantFailure('Enum member is absent from its declaration.');
+        return observed;
+    }
+    readEnumBackingType(node: ts.EnumMember, previous: SourceType): SourceType {
         const value = node.initializer;
         if (value !== undefined) {
             if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) return this.namedType('string');
             if (ts.isNumericLiteral(value) || (ts.isPrefixUnaryExpression(value)
                 && (value.operator === ts.SyntaxKind.PlusToken || value.operator === ts.SyntaxKind.MinusToken)
                 && ts.isNumericLiteral(value.operand))) return this.namedType('number');
-        } else {
-            const index = node.parent.members.indexOf(node);
-            const previous = node.parent.members[index - 1];
-            if (previous === undefined) return this.namedType('number');
-            const backing = this.enumBackingType(previous);
-            if (backing.root.form.kind === 'named' && backing.root.form.name === 'number') return backing;
+        } else if (previous.root.form.kind === 'named' && previous.root.form.name === 'number') {
+            return previous;
         }
         const limitations: TypeLimitation[] = [];
         return { root: this.unsupportedType(value === undefined ? node : value, [], limitations), limitations };

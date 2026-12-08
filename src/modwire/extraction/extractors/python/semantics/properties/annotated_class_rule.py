@@ -110,13 +110,17 @@ class AnnotatedClassPropertyRule(PythonPropertyRule):
             assigned = self.assigned_values.read_expression(statement.value)
             value_is_none = self.value_is_none_dispatch(statement.value)
         evidence = self.enums.read_member(
-            candidate, self.types.read(statement.annotation, context), member_kind, context
+            candidate,
+            self.types.read(statement.annotation, context),
+            member_kind,
+            self.annotation_is_optional_dispatch(statement.annotation, context) or value_is_none,
+            context,
         )
         return self.build(
             candidate=candidate,
             declaration_id=declaration_id,
             owner_declaration_id=owner_declaration_id,
-            is_optional=self.annotation_is_optional_dispatch(statement.annotation, context) or value_is_none,
+            is_optional=evidence.is_optional,
             type=evidence.type,
             payload=evidence.payload,
             visibility=self.visibility.classify(candidate.name),

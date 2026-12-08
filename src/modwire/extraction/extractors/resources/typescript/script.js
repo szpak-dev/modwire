@@ -227310,6 +227310,7 @@ class TypeScriptExtractor {
     callableNodes = new Map();
     declarationNodes = new Map();
     aliasTypes = new Map();
+    enumBackingTypes = new Map();
     declarations = new Map();
     callables = new Map();
     inventory;
@@ -227770,6 +227771,20 @@ class TypeScriptExtractor {
         return ts_morph_1.ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts_morph_1.ts.NodeFlags.Const) !== 0 ? 'constant' : 'assignment';
     }
     enumBackingType(node) {
+        const cached = this.enumBackingTypes.get(node);
+        if (cached !== undefined)
+            return cached;
+        let previous = this.namedType('number');
+        for (const member of node.parent.members) {
+            previous = this.readEnumBackingType(member, previous);
+            this.enumBackingTypes.set(member, previous);
+        }
+        const observed = this.enumBackingTypes.get(node);
+        if (observed === undefined)
+            throw new SourceInvariantFailure('Enum member is absent from its declaration.');
+        return observed;
+    }
+    readEnumBackingType(node, previous) {
         const value = node.initializer;
         if (value !== undefined) {
             if (ts_morph_1.ts.isStringLiteral(value) || ts_morph_1.ts.isNoSubstitutionTemplateLiteral(value))
@@ -227779,14 +227794,8 @@ class TypeScriptExtractor {
                 && ts_morph_1.ts.isNumericLiteral(value.operand)))
                 return this.namedType('number');
         }
-        else {
-            const index = node.parent.members.indexOf(node);
-            const previous = node.parent.members[index - 1];
-            if (previous === undefined)
-                return this.namedType('number');
-            const backing = this.enumBackingType(previous);
-            if (backing.root.form.kind === 'named' && backing.root.form.name === 'number')
-                return backing;
+        else if (previous.root.form.kind === 'named' && previous.root.form.name === 'number') {
+            return previous;
         }
         const limitations = [];
         return { root: this.unsupportedType(value === undefined ? node : value, [], limitations), limitations };

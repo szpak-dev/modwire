@@ -35,6 +35,11 @@ fixtures:
     sources:
     - python/src/example.py
     - python/src/receiver_context.py
+  tuple_enum:
+    root: tests/fixtures/code_map/tuple_enum/python
+    sources:
+    - src/example.py
+
 capabilities:
   sources:
     status: supported

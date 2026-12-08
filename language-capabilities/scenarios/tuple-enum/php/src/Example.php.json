@@ -1,0 +1,667 @@
+{
+  "declarations": [
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleValues",
+      "declaration_kind": "enum"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleIntegers",
+      "declaration_kind": "enum"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleUnits",
+      "declaration_kind": "enum"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleOrdinary",
+      "declaration_kind": "class"
+    }
+  ],
+  "callables": [],
+  "attributes": [
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_STRING",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleIntegers",
+      "name": "EXAMPLE_INTEGER",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleUnits",
+      "name": "EXAMPLE_VALUE",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleOrdinary",
+      "name": "example_value",
+      "member_kind": "instance"
+    }
+  ],
+  "property_types": [
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_STRING",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "string"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleIntegers",
+      "name": "EXAMPLE_INTEGER",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleIntegers"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "int"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleUnits",
+      "name": "EXAMPLE_VALUE",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleUnits"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "absent"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleOrdinary",
+      "name": "example_value",
+      "is_optional": true,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "nullable"
+          },
+          "children": [
+            {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            }
+          ]
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "field"
+      ]
+    }
+  ],
+  "namespaces": [],
+  "signatures": {},
+  "spans": [],
+  "owners": [
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_STRING",
+        "ordinal": 40,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 7,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleIntegers.EXAMPLE_INTEGER",
+        "ordinal": 107,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleIntegers",
+        "ordinal": 75,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleUnits.EXAMPLE_VALUE",
+        "ordinal": 159,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleUnits",
+        "ordinal": 135,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleOrdinary.example_value",
+        "ordinal": 224,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 181,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      }
+    ]
+  ],
+  "unresolved_methods": [],
+  "parameters": {},
+  "returns": {},
+  "placements": [
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 7,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleIntegers",
+        "ordinal": 75,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleUnits",
+        "ordinal": 135,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 181,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_STRING",
+        "ordinal": 40,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 7,
+            "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleIntegers.EXAMPLE_INTEGER",
+        "ordinal": 107,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleIntegers",
+            "ordinal": 75,
+            "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleUnits.EXAMPLE_VALUE",
+        "ordinal": 159,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleUnits",
+            "ordinal": 135,
+            "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleOrdinary.example_value",
+        "ordinal": 224,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 181,
+            "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ]
+  ],
+  "exports": [
+    {
+      "name": "ExampleValues",
+      "local_name": "ExampleValues",
+      "kind": "type",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 7,
+            "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExampleIntegers",
+      "local_name": "ExampleIntegers",
+      "kind": "type",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleIntegers",
+            "ordinal": 75,
+            "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExampleUnits",
+      "local_name": "ExampleUnits",
+      "kind": "type",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleUnits",
+            "ordinal": 135,
+            "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExampleOrdinary",
+      "local_name": "ExampleOrdinary",
+      "kind": "class",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 181,
+            "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+          }
+        ]
+      }
+    }
+  ],
+  "relations": [],
+  "inventory": {
+    "declarations": {
+      "status": "complete",
+      "limitations": []
+    },
+    "functions": {
+      "status": "complete",
+      "limitations": []
+    },
+    "values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "anonymous_callables": {
+      "status": "complete",
+      "limitations": []
+    },
+    "namespaces": {
+      "status": "complete",
+      "limitations": []
+    },
+    "exports": {
+      "status": "complete",
+      "limitations": []
+    },
+    "unresolved_methods": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
+    }
+  },
+  "member_inventories": [
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 7,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleIntegers",
+        "ordinal": 75,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleUnits",
+        "ordinal": 135,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 181,
+        "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ]
+  ],
+  "gaps": {}
+}

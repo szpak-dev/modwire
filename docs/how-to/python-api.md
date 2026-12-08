@@ -33,6 +33,8 @@ Its `type` names that enum. Read `payload.backing_type` for the separately obser
 backing type and `assigned_values` for authored value evidence. An absent backing
 type means none applies; an unsupported backing type carries a limitation. Ordinary
 strings, integers, and constants do not acquire enum membership from their values.
+Python enum members remain non-optional even when their backing value is `None`
+or their authored backing annotation is nullable.
 
 These are `CodeMap` contracts. The implementation manifest remains its documented
 projection of source facts, rather than a replacement for the complete type trees.

@@ -659,3 +659,84 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
                 self.contract.project_reference(self.application, actual, projection)
                 == self.contract.matrix.reference_code_map
             ), language.value
+
+    @pytest.mark.parametrize("language", ("python", "typescript", "php", "java", "ruby"))
+    def test_tuple_enum_native_matrix_matches_independent_expectations(self, language: str) -> None:
+        binding = next(
+            binding
+            for candidate, binding in self.contract.scenario_bindings()
+            if candidate.value == language and binding.scenario == ScenarioId("tuple-enum")
+        )
+        observed = self.application.generate_map(
+            language, self.contract.binding_root(binding), self.contract.binding_policy(binding)
+        )
+        results = self.contract.evaluate_binding(self.application, LanguageId(language), observed, binding)
+        assert results
+        assert not [(item.subject, item.expected, item.actual) for item in results if not item.satisfied]
+        expected = self.contract.matrix.catalog.expected[binding.scenario].root
+        assert expected.kind is ScenarioKind.SOURCE_FACTS
+        assert all(
+            source.property_types and len(source.property_types) == len(source.attributes)
+            for source in expected.sources.values()
+        )
+        for feature, supported in (
+            ("fixed_tuples", {"python", "typescript"}),
+            ("repeated_tuples", {"python", "typescript"}),
+            ("enum_members", {"python", "typescript", "php", "java"}),
+        ):
+            applicability = expected.features[Identifier(feature)][LanguageId(language)]
+            assert applicability.applicable == (language in supported)
+            assert applicability.reason
+            assert applicability.evidence == ((binding.scenario,) if language in supported else ())
+
+    @pytest.mark.parametrize(
+        "language, original, changed, subject",
+        (
+            ("python", "EXAMPLE_NONE = None", "EXAMPLE_NONE = 1", "EXAMPLE_NONE:type evidence"),
+            ("python", "tuple[int, str]", "tuple[int, ...]", "example_fixed"),
+            ("typescript", "EXAMPLE_STRING = 'example'", "EXAMPLE_STRING = 1", "EXAMPLE_STRING:type evidence"),
+            ("typescript", "[number, string]", "[...number[]]", "example_fixed"),
+        ),
+    )
+    def test_tuple_enum_matrix_rejects_source_semantic_changes_and_recovers(
+        self, language: str, original: str, changed: str, subject: str
+    ) -> None:
+        binding = next(
+            binding
+            for candidate, binding in self.contract.scenario_bindings()
+            if candidate.value == language and binding.scenario == ScenarioId("tuple-enum")
+        )
+        root = self.workspace / "example"
+        shutil.copytree(self.contract.binding_root(binding), root)
+        source = root / binding.fixture.sources[0].value
+        content = source.read_text()
+        assert original in content
+        source.write_text(content.replace(original, changed))
+        observed = self.application.generate_map(language, root, self.contract.binding_policy(binding))
+        results = self.contract.evaluate_binding(self.application, LanguageId(language), observed, binding)
+        assert any(subject in item.subject and not item.satisfied for item in results)
+        source.write_text(content)
+        recovered = self.application.generate_map(language, root, self.contract.binding_policy(binding))
+        assert all(
+            item.satisfied
+            for item in self.contract.evaluate_binding(self.application, LanguageId(language), recovered, binding)
+        )
+
+    def test_tuple_enum_features_require_every_language_and_bound_evidence(self) -> None:
+        self.copy_contract_documents()
+        path = self.workspace / "language-capabilities/scenarios/tuple-enum/scenario.yaml"
+        original = path.read_text()
+        for attack in ("missing_language", "unrelated_evidence", "inapplicable_evidence"):
+            document = json.loads(original)
+            languages = document["features"]["enum_members"]
+            if attack == "missing_language":
+                del languages["ruby"]
+            elif attack == "unrelated_evidence":
+                languages["python"]["evidence"] = ["structural"]
+            else:
+                languages["ruby"]["evidence"] = ["tuple-enum"]
+            path.write_text(json.dumps(document))
+            with pytest.raises(FixtureContractError):
+                PolyglotFixtureContract(self.workspace)
+            path.write_text(original)
+            PolyglotFixtureContract(self.workspace)

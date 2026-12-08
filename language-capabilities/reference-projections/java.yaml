@@ -337,3 +337,11 @@ scenarios:
   mappings:
   - authored: java/src/Example.java
     canonical: java/src/Example.java
+
+- scenario: tuple-enum
+  fixture:
+    kind: capability
+    role: tuple_enum
+  mappings:
+  - authored: src/Example.java
+    canonical: java/src/Example.java

@@ -1,0 +1,973 @@
+{
+  "declarations": [
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleValues",
+      "declaration_kind": "enum"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleOrdinary",
+      "declaration_kind": "class"
+    }
+  ],
+  "callables": [
+    {
+      "kind": "callable",
+      "qualified_name": "example_empty",
+      "callable_kind": "function"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "example_fixed",
+      "callable_kind": "function"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "example_repeated",
+      "callable_kind": "function"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "example_nested",
+      "callable_kind": "function"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "example_unsupported",
+      "callable_kind": "function"
+    }
+  ],
+  "attributes": [
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_ZERO",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_ONE",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_STRING",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_RESET",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_NEXT",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_UNSUPPORTED",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleOrdinary",
+      "name": "example_value",
+      "member_kind": "instance"
+    }
+  ],
+  "property_types": [
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_ZERO",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "number"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_ONE",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "number"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_STRING",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "string"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_RESET",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "number"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_NEXT",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "number"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_UNSUPPORTED",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "unsupported"
+            },
+            "children": []
+          },
+          "limitations": [
+            {
+              "node_path": [],
+              "reason": "unsupported_syntax",
+              "location": {
+                "kind": "source",
+                "start_line": 5,
+                "end_line": 5
+              },
+              "syntax": {
+                "kind": "observed",
+                "expression": "Number('1')"
+              }
+            }
+          ]
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleOrdinary",
+      "name": "example_value",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "union"
+          },
+          "children": [
+            {
+              "form": {
+                "kind": "named",
+                "name": "string"
+              },
+              "children": []
+            },
+            {
+              "form": {
+                "kind": "named",
+                "name": "null"
+              },
+              "children": []
+            }
+          ]
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "field"
+      ]
+    }
+  ],
+  "namespaces": [],
+  "signatures": {},
+  "spans": [],
+  "owners": [
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_ZERO",
+        "ordinal": 26,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 1,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_ONE",
+        "ordinal": 44,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 1,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_STRING",
+        "ordinal": 61,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 1,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_UNSUPPORTED",
+        "ordinal": 93,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 1,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_RESET",
+        "ordinal": 132,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 1,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_NEXT",
+        "ordinal": 155,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 1,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleOrdinary.example_value",
+        "ordinal": 199,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 171,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      }
+    ]
+  ],
+  "unresolved_methods": [],
+  "parameters": {},
+  "returns": {
+    "example_empty": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "fixed"
+        },
+        "children": []
+      },
+      "limitations": []
+    },
+    "example_fixed": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "fixed"
+        },
+        "children": [
+          {
+            "form": {
+              "kind": "named",
+              "name": "number"
+            },
+            "children": []
+          },
+          {
+            "form": {
+              "kind": "named",
+              "name": "string"
+            },
+            "children": []
+          }
+        ]
+      },
+      "limitations": []
+    },
+    "example_repeated": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "repeated"
+        },
+        "children": [
+          {
+            "form": {
+              "kind": "named",
+              "name": "number"
+            },
+            "children": []
+          }
+        ]
+      },
+      "limitations": []
+    },
+    "example_nested": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "fixed"
+        },
+        "children": [
+          {
+            "form": {
+              "kind": "tuple",
+              "element_mode": "repeated"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "string"
+                },
+                "children": []
+              }
+            ]
+          },
+          {
+            "form": {
+              "kind": "tuple",
+              "element_mode": "fixed"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "number"
+                },
+                "children": []
+              },
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "string"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": []
+    },
+    "example_unsupported": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "fixed"
+        },
+        "children": [
+          {
+            "form": {
+              "kind": "named",
+              "name": "number"
+            },
+            "children": []
+          },
+          {
+            "form": {
+              "kind": "unsupported"
+            },
+            "children": []
+          }
+        ]
+      },
+      "limitations": [
+        {
+          "node_path": [
+            1
+          ],
+          "reason": "unsupported_syntax",
+          "location": {
+            "kind": "source",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "syntax": {
+            "kind": "observed",
+            "expression": "typeof exampleMissing"
+          }
+        }
+      ]
+    }
+  },
+  "placements": [
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 1,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 171,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "function",
+        "qualified_name": "example_empty",
+        "ordinal": 238,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "function",
+        "qualified_name": "example_fixed",
+        "ordinal": 280,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "function",
+        "qualified_name": "example_repeated",
+        "ordinal": 336,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "function",
+        "qualified_name": "example_nested",
+        "ordinal": 392,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "function",
+        "qualified_name": "example_unsupported",
+        "ordinal": 466,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_ZERO",
+        "ordinal": 26,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 1,
+            "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_ONE",
+        "ordinal": 44,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 1,
+            "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_STRING",
+        "ordinal": 61,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 1,
+            "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_UNSUPPORTED",
+        "ordinal": 93,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 1,
+            "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_RESET",
+        "ordinal": 132,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 1,
+            "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_NEXT",
+        "ordinal": 155,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 1,
+            "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleOrdinary.example_value",
+        "ordinal": 199,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 171,
+            "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ]
+  ],
+  "exports": [],
+  "relations": [],
+  "inventory": {
+    "declarations": {
+      "status": "complete",
+      "limitations": []
+    },
+    "functions": {
+      "status": "complete",
+      "limitations": []
+    },
+    "values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "anonymous_callables": {
+      "status": "complete",
+      "limitations": []
+    },
+    "namespaces": {
+      "status": "complete",
+      "limitations": []
+    },
+    "exports": {
+      "status": "complete",
+      "limitations": []
+    },
+    "unresolved_methods": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
+    }
+  },
+  "member_inventories": [
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 1,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "complete",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 171,
+        "content_digest": "933854c88737120ce05b7c1f585264e45da3ac77ca5c04fcf92992710270d203"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "complete",
+          "limitations": []
+        }
+      }
+    ]
+  ],
+  "gaps": {}
+}

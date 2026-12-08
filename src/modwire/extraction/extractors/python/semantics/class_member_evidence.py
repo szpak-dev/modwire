@@ -10,6 +10,7 @@ from .....shared.code.models.values.source_property_origin_kind import SourcePro
 @dataclass(frozen=True)
 class PythonClassMemberEvidence:
     type: SourceTypeObservation
+    is_optional: bool
     origin_kind: SourcePropertyOriginKind
     member_kind: SourceMemberKind
     payload: SourceOrdinaryPropertyPayload | SourceEnumMemberPropertyPayload

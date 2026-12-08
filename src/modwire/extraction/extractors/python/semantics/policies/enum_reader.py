@@ -59,11 +59,13 @@ class PythonEnumReader:
         candidate: PythonPropertyCandidate,
         ordinary_type: SourceTypeObservation,
         member_kind: SourceMemberKind,
+        ordinary_optional: bool,
         context: PythonTypeContext,
     ) -> PythonClassMemberEvidence:
         if self.enum_member(candidate.binding_scope, candidate, context):
             return PythonClassMemberEvidence(
                 type=self.owner_type(candidate.binding_scope, context),
+                is_optional=False,
                 origin_kind=SourcePropertyOriginKind.ENUM_MEMBER,
                 member_kind=SourceMemberKind.STATIC,
                 payload=SourceEnumMemberPropertyPayload(
@@ -73,6 +75,7 @@ class PythonEnumReader:
             )
         return PythonClassMemberEvidence(
             type=ordinary_type,
+            is_optional=ordinary_optional,
             origin_kind=SourcePropertyOriginKind.FIELD,
             member_kind=member_kind,
             payload=SourceOrdinaryPropertyPayload(kind=SourcePropertyPayloadKind.ORDINARY),

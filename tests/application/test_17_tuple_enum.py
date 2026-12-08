@@ -4,9 +4,11 @@ import pytest
 from pydantic import ValidationError
 
 from modwire.application import (
+    CacheStage,
     CodeMap,
     CodeValidationError,
     CodeViolation,
+    ModwireApplication,
     SourceClassProperty,
     SourceOrdinaryPropertyPayload,
     SourcePropertyPayloadKind,
@@ -257,3 +259,91 @@ class TestTupleEnumBoundaries(ApplicationTestCase):
         original = self.example_map(language)
         assert CodeMap.model_validate_json(original.to_json()) == original
         assert self.example_map(language) == original
+
+    def test_python_nullable_enum_backing_does_not_make_members_optional(self) -> None:
+        root = self.repository / "tests/fixtures/code_map/tuple_enum/python"
+        code_map = self.application.generate_map("python", root, self.scan_policy())
+        members = self.example_properties(code_map, "ExampleValues")
+        assert {item.name for item in members} == {"EXAMPLE_NONE", "EXAMPLE_STRING", "EXAMPLE_INTEGER"}
+        assert all(
+            item.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER and not item.is_optional for item in members
+        )
+        ordinary = self.example_properties(code_map, "ExampleOrdinary")
+        assert ordinary[0].is_optional
+        config = self.application.configure({"shape": {"realms": [{"name": "example", "match": "*"}]}})
+        queryable = self.application.generate_queryable_map("python", root, self.scan_policy())
+        report = next(
+            item
+            for item in self.application.analyze(queryable, config)
+            if item.metadata.id == "architecture.violations.shape"
+        )
+        serialized = report.model_dump_json()
+        assert serialized.count('"rule_name":"allow_optional_class_properties"') == 1
+        assert "EXAMPLE_NONE" not in serialized and "EXAMPLE_STRING" not in serialized
+
+    @pytest.mark.parametrize("language", ("python", "typescript", "php", "java", "ruby"))
+    def test_cold_and_reopened_warm_cache_preserve_tuple_and_enum_evidence(self, language: str) -> None:
+        root = self.repository / "tests/fixtures/code_map/tuple_enum" / language
+        uncached = self.application.generate_map(language, root, self.scan_policy())
+        options = self.cache_options("example-tuple-enum")
+        cold = self.application.generate_map_cached_with_diagnostics(language, root, self.scan_policy(), options)
+        warm = ModwireApplication.create().generate_map_cached_with_diagnostics(
+            language, root, self.scan_policy(), options
+        )
+        assert cold.value == uncached == warm.value
+        assert cold.outcome(CacheStage.CODE_MAP).misses == 1
+        assert cold.outcome(CacheStage.CODE_MAP).stored == 1
+        assert warm.outcome(CacheStage.CODE_MAP).hits == 1
+        assert warm.outcome(CacheStage.CODE_MAP).computed == 0
+        assert CodeMap.model_validate_json(warm.value.to_json()) == uncached
+
+    def test_large_implicit_typescript_enum_preserves_every_member(self) -> None:
+        count = 10_000
+        names = tuple(f"EXAMPLE_{index}" for index in range(count))
+        self.write_files({"example.ts": "enum ExampleValues {" + ",".join(names) + "}"})
+        code_map = self.application.generate_map("typescript", self.workspace, self.scan_policy())
+        members = self.example_properties(code_map, "ExampleValues")
+        assert tuple(item.name for item in members) == names
+        for member in members:
+            assert member.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+            assert member.payload.backing_type.root.form.kind is SourceTypeKind.NAMED
+            assert member.payload.backing_type.root.form.name == "number"
+            assert not member.payload.backing_type.limitations
+
+    def test_typescript_implicit_enum_backing_keeps_local_uncertainty_and_numeric_resets(self) -> None:
+        self.write_files(
+            {
+                "example.ts": (
+                    "enum ExampleValues {\n"
+                    "EXAMPLE_STRING = 'example',\n"
+                    "EXAMPLE_AFTER_STRING,\n"
+                    "EXAMPLE_DYNAMIC = Number('1'),\n"
+                    "EXAMPLE_AFTER_DYNAMIC,\n"
+                    "EXAMPLE_RESET = -4,\n"
+                    "EXAMPLE_NEXT\n"
+                    "}\n"
+                    "enum ExampleOther { EXAMPLE_FIRST, EXAMPLE_SECOND }\n"
+                )
+            }
+        )
+        code_map = self.application.generate_map("typescript", self.workspace, self.scan_policy())
+        members = {item.name: item for item in self.example_properties(code_map, "ExampleValues")}
+        for name in ("EXAMPLE_AFTER_STRING", "EXAMPLE_AFTER_DYNAMIC"):
+            member = members[name]
+            assert member.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+            backing = member.payload.backing_type
+            assert backing.root.form.kind is SourceTypeKind.UNSUPPORTED
+            assert len(backing.limitations) == 1
+            assert backing.limitations[0].node_path == ()
+            assert backing.limitations[0].syntax.kind is SourceTypeSyntaxKind.OBSERVED
+            assert backing.limitations[0].syntax.expression == name
+        for member in (
+            members["EXAMPLE_RESET"],
+            members["EXAMPLE_NEXT"],
+            *self.example_properties(code_map, "ExampleOther"),
+        ):
+            assert member.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+            backing = member.payload.backing_type
+            assert backing.root.form.kind is SourceTypeKind.NAMED
+            assert backing.root.form.name == "number"
+            assert not backing.limitations

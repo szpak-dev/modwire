@@ -22,3 +22,4 @@ sources:
   typescript_exports/src/export_equals.ts: language-capabilities/scenarios/structural/typescript_exports/src/export_equals.ts.json
   ruby_ownership/src/generated_receiver.rb: language-capabilities/scenarios/structural/ruby_ownership/src/generated_receiver.rb.json
   typescript_exports/src/wrapped_namespace.ts: language-capabilities/scenarios/structural/typescript_exports/src/wrapped_namespace.ts.json
+features: {}

@@ -15,6 +15,7 @@ class LanguageFixtureInventory(FixtureModel):
     types: FixtureSourceSet
     parameters: FixtureSourceSet
     structural: FixtureSourceSet
+    tuple_enum: FixtureSourceSet
 
     @model_validator(mode="after")
     def validate_suffixes(self) -> Self:
@@ -29,4 +30,5 @@ class LanguageFixtureInventory(FixtureModel):
             FixtureRole.TYPES: self.types,
             FixtureRole.PARAMETERS: self.parameters,
             FixtureRole.STRUCTURAL: self.structural,
+            FixtureRole.TUPLE_ENUM: self.tuple_enum,
         }
