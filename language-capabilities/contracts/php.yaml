@@ -34,6 +34,11 @@ fixtures:
     root: tests/fixtures/structural_fidelity
     sources:
     - php/src/Example.php
+  tuple_enum:
+    root: tests/fixtures/code_map/tuple_enum/php
+    sources:
+    - src/Example.php
+
 capabilities:
   sources:
     status: supported

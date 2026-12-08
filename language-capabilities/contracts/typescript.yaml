@@ -47,6 +47,11 @@ fixtures:
     - typescript_exports/src/wrapped_callable.ts
     - typescript_exports/src/wrapped_identifier.ts
     - typescript_exports/src/wrapped_namespace.ts
+  tuple_enum:
+    root: tests/fixtures/code_map/tuple_enum/typescript
+    sources:
+    - src/example.ts
+
 capabilities:
   sources:
     status: supported

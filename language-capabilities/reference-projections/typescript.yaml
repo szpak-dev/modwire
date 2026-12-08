@@ -357,3 +357,11 @@ scenarios:
     canonical: typescript_exports/src/wrapped_identifier.ts
   - authored: typescript_exports/src/wrapped_namespace.ts
     canonical: typescript_exports/src/wrapped_namespace.ts
+
+- scenario: tuple-enum
+  fixture:
+    kind: capability
+    role: tuple_enum
+  mappings:
+  - authored: src/example.ts
+    canonical: typescript/src/example.ts

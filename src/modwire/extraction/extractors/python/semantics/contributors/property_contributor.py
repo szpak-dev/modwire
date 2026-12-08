@@ -21,6 +21,7 @@ from ......shared.code.models.values.source_class_property import SourceClassPro
 from ......shared.code.models.values.source_member_kind import SourceMemberKind
 from ......shared.code.models.values.source_property_origin import SourcePropertyOrigin
 from ......shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
+from ......shared.code.models.values.source_property_payload_kind import SourcePropertyPayloadKind
 from ...observations.property_candidate import PythonPropertyCandidate
 from ...observations.source_context import PythonSourceContext
 from ...observations.source_observation import PythonSourceObservation
@@ -61,7 +62,9 @@ class PropertySemanticContributor(PythonSemanticContributor):
     def contribute(
         self, observation: PythonSourceObservation, catalog: PythonSemanticCatalog, context: PythonSourceContext
     ) -> PythonSemanticContribution:
-        by_class: dict[DeclarationIdentity, dict[tuple[str, SourceMemberKind], SourceClassProperty]] = {}
+        by_class: dict[
+            DeclarationIdentity, dict[tuple[str, SourceMemberKind, SourcePropertyPayloadKind], SourceClassProperty]
+        ] = {}
         member_relations: list[SourceMemberRelation] = []
         active_properties: dict[tuple[ast.AST, str], DeclarationIdentity] = {}
         class_ids = {catalog.scope_identities[item.node] for item in observation.classes}
@@ -96,8 +99,8 @@ class PropertySemanticContributor(PythonSemanticContributor):
             if owner_id not in by_class:
                 by_class[owner_id] = {}
             properties = by_class[owner_id]
-            key = (candidate.name, kind)
             if role is PythonLibrarySymbol.PROPERTY_SETTER:
+                key = (candidate.name, kind, SourcePropertyPayloadKind.ORDINARY)
                 current = properties[key]
                 properties[key] = replace(
                     current,
@@ -126,6 +129,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
             incoming = self.properties.classify(
                 candidate, identity, owner_id, kind, catalog.placement(candidate.binding_scope), annotation_context
             )
+            key = (incoming.name, incoming.member_kind, incoming.payload.kind)
             properties[key] = self.merge(properties[key], incoming) if key in properties else incoming
             if role in (PythonLibrarySymbol.BUILTIN_PROPERTY, PythonLibrarySymbol.PROPERTY_GETTER):
                 active_properties[binding] = catalog.scope_identities[candidate.statement]
@@ -255,6 +259,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
             owner_declaration_id=current.owner_declaration_id,
             name=current.name,
             is_optional=current.is_optional or incoming.is_optional,
+            payload=current.payload,
             type=current.type if current.type.root.form.kind is not SourceTypeKind.ABSENT else incoming.type,
             visibility=current.visibility,
             visibility_origin=current.visibility_origin,

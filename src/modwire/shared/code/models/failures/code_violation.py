@@ -71,6 +71,7 @@ class CodeViolation(StrEnum):
     MISSING_TYPE_LIMITATION = "missing_type_limitation"
     INVALID_TYPE_PARAMETER_BOUNDS = "invalid_type_parameter_bounds"
     INVALID_SIGNATURE = "invalid_signature"
+    INVALID_PROPERTY_PAYLOAD = "invalid_property_payload"
     INVALID_PROPERTY_ORIGIN = "invalid_property_origin"
     INVALID_DECLARATION_PAYLOAD = "invalid_declaration_payload"
     INVALID_MEMBER_RELATION = "invalid_member_relation"

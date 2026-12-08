@@ -23,6 +23,12 @@ configuration.
 Callers choose a cache directory, namespace, and capacity. They do not choose cache
 keys or provide source hashes.
 
+CodeMap schema 16 requires tuple element modes and property payloads. Its producer
+descriptors and cache identity separate these observations from schema 15 data.
+Re-extract source when migrating; an omitted mode or payload is invalid and has no
+compatibility default. Enum member types now express their nominal enum, while
+the enum payload carries backing-type evidence separately.
+
 ## Reuse is observable
 
 Diagnostic API variants return `CachedResult` values. Each result includes a

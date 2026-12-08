@@ -26,12 +26,14 @@ from ..contracts.scenarios.observations.exact_span import ExactSpanObservation
 from ..contracts.scenarios.observations.namespace import NamespaceObservation
 from ..values.names.identifier import Identifier
 from ..values.names.qualified_name import QualifiedName
+from .property_type import PropertyTypeExpectation
 
 
 class SourceFactExpectation(FixtureModel):
     declarations: tuple[DeclarationObservation, ...]
     callables: tuple[CallableObservation, ...]
     attributes: tuple[AttributeObservation, ...]
+    property_types: tuple[PropertyTypeExpectation, ...]
     namespaces: tuple[NamespaceObservation, ...]
     signatures: dict[QualifiedName, tuple[SourceSignature, ...]]
     spans: tuple[ExactSpanObservation, ...]
@@ -53,6 +55,10 @@ class SourceFactExpectation(FixtureModel):
         selected = {name.value for name in (*self.parameters, *self.returns)}
         if not selected <= callables:
             raise ScenarioContractError(ScenarioViolation.UNKNOWN_EVIDENCE, "selected callable")
+        attributes = {(item.owner, item.name) for item in self.attributes}
+        selected_properties = tuple((item.owner, item.name) for item in self.property_types)
+        if len(set(selected_properties)) != len(selected_properties) or not set(selected_properties) <= attributes:
+            raise ScenarioContractError(ScenarioViolation.UNKNOWN_EVIDENCE, "selected property")
         members = {
             identity
             for identity, _ in self.placements

@@ -355,3 +355,11 @@ scenarios:
     canonical: ruby_ownership/src/receiver_context.rb
   - authored: ruby_ownership/src/generated_receiver.rb
     canonical: ruby_ownership/src/generated_receiver.rb
+
+- scenario: tuple-enum
+  fixture:
+    kind: capability
+    role: tuple_enum
+  mappings:
+  - authored: src/example.rb
+    canonical: ruby/src/example.rb

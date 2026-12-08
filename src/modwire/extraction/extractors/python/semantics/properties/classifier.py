@@ -16,7 +16,9 @@ from ......shared.code.models.declarations.source_visibility_origin import Sourc
 from ......shared.code.models.source_types.observation import SourceTypeObservation
 from ......shared.code.models.values.source_assigned_value import SourceAssignedValue
 from ......shared.code.models.values.source_class_property import SourceClassProperty
+from ......shared.code.models.values.source_enum_member_property_payload import SourceEnumMemberPropertyPayload
 from ......shared.code.models.values.source_member_kind import SourceMemberKind
+from ......shared.code.models.values.source_ordinary_property_payload import SourceOrdinaryPropertyPayload
 from ......shared.code.models.values.source_property_origin import SourcePropertyOrigin
 from ......shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
 from ....models.extractor_invariant_error import ExtractorInvariantError
@@ -79,6 +81,7 @@ class PythonPropertyRule(ABC):
         placement: SourcePlacement,
         is_optional: bool,
         type: SourceTypeObservation,
+        payload: SourceOrdinaryPropertyPayload | SourceEnumMemberPropertyPayload,
         visibility: SourceVisibility,
         assigned_value: SourceAssignedValue,
         origin_kind: SourcePropertyOriginKind,
@@ -90,6 +93,7 @@ class PythonPropertyRule(ABC):
             name=candidate.name,
             is_optional=is_optional,
             type=type,
+            payload=payload,
             visibility=SourceVisibility.PUBLIC,
             visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
             visibility_convention=SourceConventionalVisibility(

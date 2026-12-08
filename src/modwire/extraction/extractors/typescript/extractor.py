@@ -27,7 +27,7 @@ class TypeScriptExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.typescript.ts-morph",
-                version="5",
+                version="6",
                 language="typescript",
                 runtime="node",
             ),

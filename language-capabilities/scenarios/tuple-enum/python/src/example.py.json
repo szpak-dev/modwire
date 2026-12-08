@@ -1,0 +1,940 @@
+{
+  "declarations": [
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleValues",
+      "declaration_kind": "enum"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleOrdinary",
+      "declaration_kind": "class"
+    }
+  ],
+  "callables": [
+    {
+      "kind": "callable",
+      "qualified_name": "example_empty",
+      "callable_kind": "function"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "example_fixed",
+      "callable_kind": "function"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "example_repeated",
+      "callable_kind": "function"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "example_nested",
+      "callable_kind": "function"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "example_unsupported",
+      "callable_kind": "function"
+    }
+  ],
+  "attributes": [
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_NONE",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_STRING",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_INTEGER",
+      "member_kind": "static"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleOrdinary",
+      "name": "example_value",
+      "member_kind": "instance"
+    }
+  ],
+  "property_types": [
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_NONE",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "None"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_STRING",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "str"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleValues",
+      "name": "EXAMPLE_INTEGER",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleValues"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "int"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
+    },
+    {
+      "owner": "ExampleOrdinary",
+      "name": "example_value",
+      "is_optional": true,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "union"
+          },
+          "children": [
+            {
+              "form": {
+                "kind": "named",
+                "name": "str"
+              },
+              "children": []
+            },
+            {
+              "form": {
+                "kind": "named",
+                "name": "None"
+              },
+              "children": []
+            }
+          ]
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "field"
+      ]
+    }
+  ],
+  "namespaces": [],
+  "signatures": {},
+  "spans": [],
+  "owners": [
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_NONE",
+        "ordinal": 25769803781,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 21474836481,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_STRING",
+        "ordinal": 30064771077,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 21474836481,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_INTEGER",
+        "ordinal": 34359738373,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 21474836481,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleOrdinary.example_value",
+        "ordinal": 51539607557,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 47244640257,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      }
+    ]
+  ],
+  "unresolved_methods": [],
+  "parameters": {},
+  "returns": {
+    "example_empty": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "fixed"
+        },
+        "children": []
+      },
+      "limitations": []
+    },
+    "example_fixed": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "fixed"
+        },
+        "children": [
+          {
+            "form": {
+              "kind": "named",
+              "name": "int"
+            },
+            "children": []
+          },
+          {
+            "form": {
+              "kind": "named",
+              "name": "str"
+            },
+            "children": []
+          }
+        ]
+      },
+      "limitations": []
+    },
+    "example_repeated": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "repeated"
+        },
+        "children": [
+          {
+            "form": {
+              "kind": "named",
+              "name": "int"
+            },
+            "children": []
+          }
+        ]
+      },
+      "limitations": []
+    },
+    "example_nested": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "fixed"
+        },
+        "children": [
+          {
+            "form": {
+              "kind": "tuple",
+              "element_mode": "repeated"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "str"
+                },
+                "children": []
+              }
+            ]
+          },
+          {
+            "form": {
+              "kind": "tuple",
+              "element_mode": "fixed"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "int"
+                },
+                "children": []
+              },
+              {
+                "form": {
+                  "kind": "named",
+                  "name": "str"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": []
+    },
+    "example_unsupported": {
+      "root": {
+        "form": {
+          "kind": "tuple",
+          "element_mode": "fixed"
+        },
+        "children": [
+          {
+            "form": {
+              "kind": "named",
+              "name": "int"
+            },
+            "children": []
+          },
+          {
+            "form": {
+              "kind": "named",
+              "name": "Literal"
+            },
+            "children": [
+              {
+                "form": {
+                  "kind": "unsupported"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "limitations": [
+        {
+          "node_path": [
+            1,
+            0
+          ],
+          "reason": "unsupported_syntax",
+          "location": {
+            "kind": "source",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "syntax": {
+            "kind": "observed",
+            "expression": "'example'"
+          }
+        }
+      ]
+    }
+  },
+  "placements": [
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 21474836481,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 47244640257,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "function",
+        "qualified_name": "example_empty",
+        "ordinal": 64424509441,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "function",
+        "qualified_name": "example_fixed",
+        "ordinal": 81604378625,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "function",
+        "qualified_name": "example_repeated",
+        "ordinal": 98784247809,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "function",
+        "qualified_name": "example_nested",
+        "ordinal": 115964116993,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "function",
+        "qualified_name": "example_unsupported",
+        "ordinal": 133143986177,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_NONE",
+        "ordinal": 25769803781,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 21474836481,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_STRING",
+        "ordinal": 30064771077,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 21474836481,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleValues.EXAMPLE_INTEGER",
+        "ordinal": 34359738373,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 21474836481,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleOrdinary.example_value",
+        "ordinal": 51539607557,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 47244640257,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ]
+  ],
+  "exports": [
+    {
+      "name": "ExampleValues",
+      "local_name": "ExampleValues",
+      "kind": "class",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 21474836481,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExampleOrdinary",
+      "local_name": "ExampleOrdinary",
+      "kind": "class",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 47244640257,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        ]
+      }
+    },
+    {
+      "name": "example_empty",
+      "local_name": "example_empty",
+      "kind": "function",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "python/src/example.py",
+            "family": "function",
+            "qualified_name": "example_empty",
+            "ordinal": 64424509441,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        ]
+      }
+    },
+    {
+      "name": "example_fixed",
+      "local_name": "example_fixed",
+      "kind": "function",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "python/src/example.py",
+            "family": "function",
+            "qualified_name": "example_fixed",
+            "ordinal": 81604378625,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        ]
+      }
+    },
+    {
+      "name": "example_repeated",
+      "local_name": "example_repeated",
+      "kind": "function",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "python/src/example.py",
+            "family": "function",
+            "qualified_name": "example_repeated",
+            "ordinal": 98784247809,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        ]
+      }
+    },
+    {
+      "name": "example_nested",
+      "local_name": "example_nested",
+      "kind": "function",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "python/src/example.py",
+            "family": "function",
+            "qualified_name": "example_nested",
+            "ordinal": 115964116993,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        ]
+      }
+    },
+    {
+      "name": "example_unsupported",
+      "local_name": "example_unsupported",
+      "kind": "function",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "python/src/example.py",
+            "family": "function",
+            "qualified_name": "example_unsupported",
+            "ordinal": 133143986177,
+            "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+          }
+        ]
+      }
+    }
+  ],
+  "relations": [
+    {
+      "source_declaration_id": {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 21474836481,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      "kind": "extends",
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "Enum"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "target_reference": "Enum",
+      "target": {
+        "kind": "unresolved",
+        "reason": "external"
+      }
+    }
+  ],
+  "inventory": {
+    "declarations": {
+      "status": "complete",
+      "limitations": []
+    },
+    "functions": {
+      "status": "complete",
+      "limitations": []
+    },
+    "values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "anonymous_callables": {
+      "status": "complete",
+      "limitations": []
+    },
+    "namespaces": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "exports": {
+      "status": "complete",
+      "limitations": []
+    },
+    "unresolved_methods": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
+    }
+  },
+  "member_inventories": [
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 21474836481,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 47244640257,
+        "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ]
+  ],
+  "gaps": {}
+}

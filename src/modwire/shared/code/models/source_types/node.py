@@ -15,6 +15,8 @@ from .composite_form import SourceCompositeTypeForm
 from .kind import SourceTypeKind
 from .named_form import SourceNamedTypeForm
 from .state_form import SourceTypeStateForm
+from .tuple_element_mode import SourceTupleElementMode
+from .tuple_form import SourceTupleTypeForm
 from .wildcard_bound_kind import SourceWildcardBoundKind
 from .wildcard_form import SourceWildcardTypeForm
 
@@ -23,6 +25,7 @@ class SourceTypeNode(ImmutableCodeValue):
     form: Annotated[
         SourceNamedTypeForm
         | SourceCompositeTypeForm
+        | SourceTupleTypeForm
         | SourceCallableTypeForm
         | SourceWildcardTypeForm
         | SourceTypeStateForm,
@@ -65,6 +68,8 @@ class SourceTypeNode(ImmutableCodeValue):
             valid = count >= 2
         elif form.kind is SourceTypeKind.ARRAY or form.kind is SourceTypeKind.NULLABLE:
             valid = count == 1
+        elif form.kind is SourceTypeKind.TUPLE:
+            valid = form.element_mode is SourceTupleElementMode.FIXED or count == 1
         elif form.kind is SourceTypeKind.CALLABLE:
             if form.parameter_mode is SourceCallableTypeParameterMode.UNSPECIFIED:
                 valid = not form.parameter_metadata and count == 1

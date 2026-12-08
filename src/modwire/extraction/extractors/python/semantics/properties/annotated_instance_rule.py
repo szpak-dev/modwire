@@ -9,7 +9,9 @@ from ......shared.code.models.declarations.declaration_identity import Declarati
 from ......shared.code.models.declarations.source_placement import SourcePlacement
 from ......shared.code.models.values.source_class_property import SourceClassProperty
 from ......shared.code.models.values.source_member_kind import SourceMemberKind
+from ......shared.code.models.values.source_ordinary_property_payload import SourceOrdinaryPropertyPayload
 from ......shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
+from ......shared.code.models.values.source_property_payload_kind import SourcePropertyPayloadKind
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.property_candidate import PythonPropertyCandidate
@@ -109,6 +111,7 @@ class AnnotatedInstancePropertyRule(PythonPropertyRule):
             assigned = self.assigned_values.read_expression(statement.value)
             value_is_none = self.value_is_none_dispatch(statement.value)
         return self.build(
+            payload=SourceOrdinaryPropertyPayload(kind=SourcePropertyPayloadKind.ORDINARY),
             candidate=candidate,
             declaration_id=declaration_id,
             owner_declaration_id=owner_declaration_id,

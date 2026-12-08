@@ -105,5 +105,6 @@
       "limitations": []
     }
   },
-  "member_inventories": []
+  "member_inventories": [],
+  "property_types": []
 }

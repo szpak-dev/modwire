@@ -183,7 +183,10 @@
               "line_start": 2,
               "line_end": 2
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",
@@ -315,7 +318,10 @@
               "line_start": 7,
               "line_end": 7
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",

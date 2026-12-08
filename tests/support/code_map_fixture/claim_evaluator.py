@@ -41,6 +41,7 @@ from .language_capability_matrix.oracle.identities import FixtureSourceIdentitie
 from .language_capability_matrix.oracle.model_gap import ModelGapExpectation
 from .language_capability_matrix.oracle.observation import PublicFactObservation
 from .language_capability_matrix.oracle.ownership import FixtureSourceOwnership
+from .language_capability_matrix.oracle.property_type import PropertyTypeExpectation
 from .language_capability_matrix.oracle.scenario_kind import ScenarioKind
 from .language_capability_matrix.oracle.source_facts import SourceFactExpectation
 from .language_capability_matrix.values.enums.claim_state import ClaimState
@@ -716,6 +717,34 @@ class FixtureClaimEvaluator:
             )
             for name, type_ in expected.returns.items()
         )
+        property_types = tuple(
+            self.compare(
+                f"{source.file_id}:{Conclusion.PROPERTIES}:{item.owner.value}.{item.name.value}:type evidence",
+                TypeAdapter(tuple[PropertyTypeExpectation, ...]).dump_json((item,)).decode(),
+                TypeAdapter(tuple[PropertyTypeExpectation, ...])
+                .dump_json(
+                    tuple(
+                        PropertyTypeExpectation(
+                            owner=item.owner,
+                            name=item.name,
+                            is_optional=property_.is_optional,
+                            type=property_.type,
+                            payload=property_.payload,
+                            origins=tuple(origin.kind for origin in property_.origins),
+                        )
+                        for declaration in source.declarations
+                        if declaration.declaration_id.qualified_name == item.owner.value
+                        for property_ in declaration.properties
+                        if property_.name == item.name.value
+                    )
+                )
+                .decode(),
+                Discrepancy.INCORRECT,
+                (Conclusion.PROPERTIES, Conclusion.TYPES),
+                114,
+            )
+            for item in expected.property_types
+        )
         gaps = tuple(
             ClaimResult(
                 subject=f"{source.file_id}:{gap.conclusion}:{identifier}",
@@ -854,6 +883,7 @@ class FixtureClaimEvaluator:
             *signatures,
             *parameters,
             *returns,
+            *property_types,
             *structure,
             *gaps,
             *completeness,

@@ -89,8 +89,9 @@ class SourceFile(ValueModel):
         self.validate_declaration_identities()
         self.validate_inventory()
         identities = {item.declaration_id: index for index, item in enumerate(self.placement_inventory)}
-        self.validate_placement(identities)
-        self.validate_bindings(identities)
+        evidence = self.placement_evidence()
+        self.validate_placement(identities, evidence)
+        self.validate_bindings(identities, evidence)
         self.validate_payload_bindings()
         return self
 
@@ -203,7 +204,25 @@ class SourceFile(ValueModel):
         self.inventory.member_relations.validate_item_count(len(self.member_relations))
         return self
 
-    def validate_placement(self, identities: dict[DeclarationIdentity, int]) -> Self:
+    def placement_evidence(self) -> tuple[tuple[DeclarationIdentity, SourcePlacement], ...]:
+        evidence: dict[int, tuple[DeclarationIdentity, SourcePlacement]] = {}
+        for item in self.placement_inventory:
+            placement_id = id(item.placement)
+            if placement_id not in evidence:
+                evidence[placement_id] = (item.declaration_id, item.placement)
+        for declaration in self.declarations:
+            for property_ in declaration.properties:
+                for origin in property_.origins:
+                    placement_id = id(origin.placement)
+                    if placement_id not in evidence:
+                        evidence[placement_id] = (property_.declaration_id, origin.placement)
+        return tuple(evidence.values())
+
+    def validate_placement(
+        self,
+        identities: dict[DeclarationIdentity, int],
+        evidence: tuple[tuple[DeclarationIdentity, SourcePlacement], ...],
+    ) -> Self:
         placements = self.placement_inventory
         if len(identities) != len(placements):
             raise CodeValidationError(CodeViolation.DUPLICATE_DECLARATION_IDENTITY, str(self.file_id))
@@ -214,15 +233,7 @@ class SourceFile(ValueModel):
         if any(item.declaration_id.family is not DeclarationFamily.NAMESPACE for item in self.namespaces):
             raise CodeValidationError(CodeViolation.INVALID_NAMESPACE_TARGET, str(self.file_id))
         scope_parents: dict[int, int | None] = {}
-        for identity, placement in chain(
-            ((item.declaration_id, item.placement) for item in placements),
-            (
-                (property_.declaration_id, origin.placement)
-                for declaration in self.declarations
-                for property_ in declaration.properties
-                for origin in property_.origins
-            ),
-        ):
+        for identity, placement in evidence:
             scope = placement.lexical_scope
             scope_id = id(scope)
             if scope_id not in scope_parents:
@@ -256,23 +267,18 @@ class SourceFile(ValueModel):
                 )
         return self
 
-    def validate_bindings(self, identities: dict[DeclarationIdentity, int]) -> Self:
-        placements = self.placement_inventory
+    def validate_bindings(
+        self,
+        identities: dict[DeclarationIdentity, int],
+        evidence: tuple[tuple[DeclarationIdentity, SourcePlacement], ...],
+    ) -> Self:
         namespace_ids = {
             *(item.declaration_id for item in self.namespaces),
             *(item.declaration_id for item in self.declarations if item.kind is SourceSymbolKind.MODULE),
         }
         validated_namespaces: set[int] = set()
         previous_namespace: SourceNoNamespace | SourceNamespaceMembership | None = None
-        for identity, placement in chain(
-            ((item.declaration_id, item.placement) for item in placements),
-            (
-                (property_.declaration_id, origin.placement)
-                for declaration in self.declarations
-                for property_ in declaration.properties
-                for origin in property_.origins
-            ),
-        ):
+        for identity, placement in evidence:
             namespace = placement.namespace
             if namespace is previous_namespace:
                 continue

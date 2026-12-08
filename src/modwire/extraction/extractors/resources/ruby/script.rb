@@ -123,6 +123,8 @@ class RubySourceExtractor
     @callable_memberships = NativeValueTable.new
     @standalone_callable = @callable_memberships.add({"membership_kind" => "standalone"})
     @declaration_payloads = NativeValueTable.new
+    @property_payloads = NativeValueTable.new
+    @ordinary_property_payload = @property_payloads.add({"kind" => "ordinary"})
     @ordinary_payload = @declaration_payloads.add({"kind" => "ordinary"})
     @parameter_defaults = NativeValueTable.new
     @parameter_default_values = {}
@@ -198,7 +200,7 @@ class RubySourceExtractor
               "visibility_conventions" => @visibility_conventions, "callable_memberships" => @callable_memberships,
               "parameter_defaults" => @parameter_defaults,
               "parameter_metadata" => @parameter_metadata, "type_nodes" => @type_nodes, "types" => @types,
-              "declaration_payloads" => @declaration_payloads,
+              "declaration_payloads" => @declaration_payloads, "property_payloads" => @property_payloads,
               "parameters" => @parameters}.transform_values do |table|
       documents = table.encode(offset)
       offset += documents.length
@@ -472,7 +474,7 @@ class RubySourceExtractor
       "visibility" => visibility, "visibility_origin" => visibility_origin,
       "visibility_convention" => @no_visibility_convention, "modifiers" => [],
       "member_kind" => member_kind, "placement" => occurrence_placement,
-      "origins" => [origin], "assigned_values" => [assigned]}
+      "origins" => [origin], "assigned_values" => [assigned], "payload" => @ordinary_property_payload}
   end
 
   def collect_alias(node, owner, declaration, lexical_scope, singleton_target)

@@ -927,7 +927,10 @@
               "line_start": 24,
               "line_end": 24
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",

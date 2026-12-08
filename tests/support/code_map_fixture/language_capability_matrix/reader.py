@@ -81,7 +81,12 @@ class LanguageCapabilityMatrixReader:
                 }
                 paths.update(repository / path.value for path in scenario.sources.values())
                 expected[name] = ExpectedScenario(
-                    SourceFactsExpectation(kind=ScenarioKind.SOURCE_FACTS, sources=sources, policy=scenario.policy)
+                    SourceFactsExpectation(
+                        kind=ScenarioKind.SOURCE_FACTS,
+                        sources=sources,
+                        policy=scenario.policy,
+                        features=scenario.features,
+                    )
                 )
                 continue
             if scenario.producer not in document.producers:

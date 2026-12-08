@@ -1,0 +1,332 @@
+{
+  "declarations": [
+    {
+      "kind": "declaration",
+      "qualified_name": "Enum",
+      "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleValues",
+      "declaration_kind": "class"
+    }
+  ],
+  "callables": [
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleValues.initialize",
+      "callable_kind": "constructor"
+    }
+  ],
+  "attributes": [
+    {
+      "kind": "attribute",
+      "owner": "ExampleValues",
+      "name": "@example_value",
+      "member_kind": "instance"
+    }
+  ],
+  "property_types": [
+    {
+      "owner": "ExampleValues",
+      "name": "@example_value",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "instance_write"
+      ]
+    }
+  ],
+  "namespaces": [],
+  "signatures": {},
+  "spans": [],
+  "owners": [
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "method",
+        "qualified_name": "ExampleValues.initialize",
+        "ordinal": 74,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 16,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "property",
+        "qualified_name": "ExampleValues.@example_value",
+        "ordinal": 93,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 16,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      }
+    ]
+  ],
+  "unresolved_methods": [],
+  "parameters": {},
+  "returns": {},
+  "placements": [
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "Enum",
+        "ordinal": 1,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 16,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "value",
+        "qualified_name": "ExampleValues.EXAMPLE_STRING",
+        "ordinal": 45,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "ruby/src/example.rb",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 16,
+            "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "method",
+        "qualified_name": "ExampleValues.initialize",
+        "ordinal": 74,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "ruby/src/example.rb",
+            "family": "class",
+            "qualified_name": "ExampleValues",
+            "ordinal": 16,
+            "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "property",
+        "qualified_name": "ExampleValues.@example_value",
+        "ordinal": 93,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "ruby/src/example.rb",
+            "family": "method",
+            "qualified_name": "ExampleValues.initialize",
+            "ordinal": 74,
+            "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ]
+  ],
+  "exports": [],
+  "relations": [
+    {
+      "source_declaration_id": {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 16,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      "kind": "extends",
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "Enum"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "target_reference": "Enum",
+      "target": {
+        "kind": "resolved",
+        "declaration_id": {
+          "source_id": "ruby/src/example.rb",
+          "family": "class",
+          "qualified_name": "Enum",
+          "ordinal": 1,
+          "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+        }
+      }
+    }
+  ],
+  "inventory": {
+    "declarations": {
+      "status": "complete",
+      "limitations": []
+    },
+    "functions": {
+      "status": "complete",
+      "limitations": []
+    },
+    "values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "anonymous_callables": {
+      "status": "complete",
+      "limitations": []
+    },
+    "namespaces": {
+      "status": "complete",
+      "limitations": []
+    },
+    "exports": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "unresolved_methods": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
+    }
+  },
+  "member_inventories": [
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "Enum",
+        "ordinal": 1,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "not_applicable",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleValues",
+        "ordinal": 16,
+        "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "not_applicable",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ]
+  ],
+  "gaps": {}
+}

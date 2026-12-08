@@ -339,3 +339,11 @@ scenarios:
     canonical: python/src/example.py
   - authored: python/src/receiver_context.py
     canonical: python/src/receiver_context.py
+
+- scenario: tuple-enum
+  fixture:
+    kind: capability
+    role: tuple_enum
+  mappings:
+  - authored: src/example.py
+    canonical: python/src/example.py

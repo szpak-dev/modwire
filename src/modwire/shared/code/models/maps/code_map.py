@@ -17,11 +17,12 @@ from ..source_types.observation import SourceTypeObservation
 from ..source_types.type_parameter import SourceTypeParameter
 from ..sources.source_extraction import SourceExtraction
 from ..sources.source_file import SourceFile
+from ..values.source_property_payload_kind import SourcePropertyPayloadKind
 from .code_map_producer import CodeMapProducer
 
 
 class CodeMap(ValueModel):
-    schema_version: ClassVar[int] = 15
+    schema_version: ClassVar[int] = 16
     """Version of the published document schema."""
     language: str = Field(description="Source language identifier.")
     producer: CodeMapProducer = Field(
@@ -127,6 +128,11 @@ class CodeMap(ValueModel):
             parameters.extend(callable_.type_parameters)
         for declaration in source_file.declarations:
             slots.extend(property_.type for property_ in declaration.properties)
+            slots.extend(
+                property_.payload.backing_type
+                for property_ in declaration.properties
+                if property_.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+            )
             parameters.extend(declaration.type_parameters)
             if declaration.payload.kind is SourceDeclarationPayloadKind.ALIAS:
                 slots.append(declaration.payload.target)

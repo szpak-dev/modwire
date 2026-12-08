@@ -29,6 +29,7 @@ from .oracle.fixtures.manifest import ManifestFixtureReference
 from .oracle.fixtures.reference import ScenarioFixtureReference
 from .oracle.projection import ScenarioProjectionKind
 from .oracle.reference import FixtureFactReference
+from .oracle.scenario_kind import ScenarioKind
 from .projections.mappings.identity import DeclarationIdentityKey
 from .values.enums.fixture_reference_kind import FixtureReferenceKind
 from .values.enums.observation_kind import ObservationKind
@@ -74,6 +75,14 @@ class LanguageCapabilityMatrix(FixtureModel):
         self.validate_claim_targets()
         self.validate_manifest_parameter_targets()
         self.validate_fixture_collections()
+        for name, scenario in self.catalog.expected.items():
+            if scenario.root.kind is ScenarioKind.SOURCE_FACTS:
+                for feature, languages in scenario.root.features.items():
+                    if set(languages) != set(self.languages):
+                        raise ScenarioContractError(ScenarioViolation.OBLIGATION_COVERAGE, feature.value)
+                    for applicability in languages.values():
+                        if applicability.applicable and applicability.evidence != (name,):
+                            raise ScenarioContractError(ScenarioViolation.UNKNOWN_EVIDENCE, feature.value)
         if set(self.catalog.obligations) != set(Conclusion) - {Conclusion.CONTRACT}:
             raise ScenarioContractError(ScenarioViolation.OBLIGATION_COVERAGE, "C01-C12")
         for conclusion, obligation in self.catalog.obligations.items():

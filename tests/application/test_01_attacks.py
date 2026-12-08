@@ -53,6 +53,8 @@ from modwire.application import (
     UnsupportedParserError,
 )
 
+from ..support.extractor_contract_failure import ExtractorContractFailure
+from ..support.extractor_execution_failure import ExtractorExecutionFailure
 from .base_test import ApplicationTestCase
 
 
@@ -197,10 +199,9 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
 
         assert result.returncode == 0, result.stderr
-        failure = json.loads(result.stdout)
-        assert failure["type"] == "ExtractorContractError"
-        assert failure["language"] == "typescript"
-        assert failure["violation"] == ExtractorContractViolation.INVALID_OUTPUT
+        failure = ExtractorContractFailure.model_validate_json(result.stdout)
+        assert failure.language == "typescript"
+        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
 
     @pytest.mark.parametrize(
         "document",
@@ -232,13 +233,12 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         )
         runtime.chmod(0o755)
 
-        with pytest.MonkeyPatch.context() as environment:
-            environment.setenv("PATH", str(runtime_directory))
-            with pytest.raises(ExtractorContractError) as raised:
-                self.application.generate_map("typescript", root, self.scan_policy())
+        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
 
-        assert raised.value.language == "typescript"
-        assert raised.value.violation is ExtractorContractViolation.INVALID_OUTPUT
+        assert result.returncode == 0, result.stderr
+        failure = ExtractorContractFailure.model_validate_json(result.stdout)
+        assert failure.language == "typescript"
+        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
 
     def test_extractor_failure_language_must_match_its_runtime(self) -> None:
         root = self.project(
@@ -258,13 +258,12 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         )
         runtime.chmod(0o755)
 
-        with pytest.MonkeyPatch.context() as environment:
-            environment.setenv("PATH", str(runtime_directory))
-            with pytest.raises(ExtractorContractError) as raised:
-                self.application.generate_map("typescript", root, self.scan_policy())
+        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
 
-        assert raised.value.violation is ExtractorContractViolation.INVALID_OUTPUT
-        assert raised.value.diagnostic == "extractor failure document language does not match its runtime"
+        assert result.returncode == 0, result.stderr
+        failure = ExtractorContractFailure.model_validate_json(result.stdout)
+        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
+        assert failure.diagnostic == "extractor failure document language does not match its runtime"
 
     def test_unmarked_extractor_failure_remains_an_execution_failure(self) -> None:
         root = self.project(
@@ -283,13 +282,12 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         )
         runtime.chmod(0o755)
 
-        with pytest.MonkeyPatch.context() as environment:
-            environment.setenv("PATH", str(runtime_directory))
-            with pytest.raises(ExtractorExecutionError) as raised:
-                self.application.generate_map("typescript", root, self.scan_policy())
+        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
 
-        assert raised.value.language == "typescript"
-        assert raised.value.exit_code == 1
+        assert result.returncode == 0, result.stderr
+        failure = ExtractorExecutionFailure.model_validate_json(result.stdout)
+        assert failure.language == "typescript"
+        assert failure.exit_code == 1
 
     def test_multiple_typed_extractor_failures_report_a_contract_violation(self) -> None:
         root = self.project(
@@ -308,14 +306,13 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         )
         runtime.chmod(0o755)
 
-        with pytest.MonkeyPatch.context() as environment:
-            environment.setenv("PATH", str(runtime_directory))
-            with pytest.raises(ExtractorContractError) as raised:
-                self.application.generate_map("typescript", root, self.scan_policy())
+        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
 
-        assert raised.value.language == "typescript"
-        assert raised.value.violation is ExtractorContractViolation.INVALID_OUTPUT
-        assert raised.value.diagnostic == "extractor emitted multiple failure documents"
+        assert result.returncode == 0, result.stderr
+        failure = ExtractorContractFailure.model_validate_json(result.stdout)
+        assert failure.language == "typescript"
+        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
+        assert failure.diagnostic == "extractor emitted multiple failure documents"
 
     def test_cache_access_reports_the_public_cache_path(self) -> None:
         cache_file = self.workspace / "example-cache-file"

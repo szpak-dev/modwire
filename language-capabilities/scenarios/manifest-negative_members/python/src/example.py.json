@@ -148,7 +148,10 @@
               "line_start": 2,
               "line_end": 2
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",

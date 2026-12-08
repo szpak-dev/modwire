@@ -1045,7 +1045,10 @@
               "line_start": 27,
               "line_end": 27
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",

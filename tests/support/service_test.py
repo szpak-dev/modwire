@@ -1,4 +1,7 @@
-from collections.abc import Iterator
+import subprocess
+import sys
+from collections.abc import Iterator, Mapping
+from pathlib import Path
 
 import pytest
 
@@ -23,3 +26,23 @@ class ServiceTestCase(BaseTestCase):
 
     def configured_scan_policy(self, excluded_patterns: tuple[str, ...], follow_symlinks: bool) -> ScanPolicy:
         return ScanPolicy(excluded_patterns=excluded_patterns, follow_symlinks=follow_symlinks)
+
+    def failure_consumer(
+        self,
+        root: Path,
+        language: str,
+        environment: Mapping[str, str],
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            (
+                sys.executable,
+                str(self.repository / "tests/application/failure_consumer.py"),
+                str(root),
+                language,
+            ),
+            cwd=self.workspace,
+            env=environment,
+            capture_output=True,
+            check=False,
+            text=True,
+        )

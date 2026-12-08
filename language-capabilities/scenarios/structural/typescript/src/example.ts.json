@@ -1536,5 +1536,6 @@
       }
     ]
   ],
-  "unresolved_methods": []
+  "unresolved_methods": [],
+  "property_types": []
 }

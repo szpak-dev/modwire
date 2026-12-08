@@ -11,6 +11,5 @@ class SourceCompositeTypeForm(ImmutableCodeValue):
         SourceTypeKind.UNION,
         SourceTypeKind.INTERSECTION,
         SourceTypeKind.ARRAY,
-        SourceTypeKind.TUPLE,
         SourceTypeKind.NULLABLE,
     ] = Field(description="Discriminator identifying the represented variant.")

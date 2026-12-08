@@ -446,7 +446,8 @@
         "type": {
           "root": {
             "form": {
-              "kind": "tuple"
+              "kind": "tuple",
+              "element_mode": "fixed"
             },
             "children": [
               {
@@ -1287,5 +1288,6 @@
       }
     ]
   ],
-  "unresolved_methods": []
+  "unresolved_methods": [],
+  "property_types": []
 }

@@ -34,6 +34,11 @@ fixtures:
     root: tests/fixtures/structural_fidelity
     sources:
     - java/src/Example.java
+  tuple_enum:
+    root: tests/fixtures/code_map/tuple_enum/java
+    sources:
+    - src/Example.java
+
 capabilities:
   sources:
     status: supported

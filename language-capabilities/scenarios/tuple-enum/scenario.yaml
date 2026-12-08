@@ -1,0 +1,110 @@
+{
+  "kind": "source_facts",
+  "policy": {},
+  "sources": {
+    "python/src/example.py": "language-capabilities/scenarios/tuple-enum/python/src/example.py.json",
+    "typescript/src/example.ts": "language-capabilities/scenarios/tuple-enum/typescript/src/example.ts.json",
+    "php/src/Example.php": "language-capabilities/scenarios/tuple-enum/php/src/Example.php.json",
+    "java/src/Example.java": "language-capabilities/scenarios/tuple-enum/java/src/Example.java.json",
+    "ruby/src/example.rb": "language-capabilities/scenarios/tuple-enum/ruby/src/example.rb.json"
+  },
+  "features": {
+    "fixed_tuples": {
+      "python": {
+        "applicable": true,
+        "reason": "python native syntax represents fixed tuples; tuple-enum includes independent typed expectations.",
+        "evidence": [
+          "tuple-enum"
+        ]
+      },
+      "typescript": {
+        "applicable": true,
+        "reason": "typescript native syntax represents fixed tuples; tuple-enum includes independent typed expectations.",
+        "evidence": [
+          "tuple-enum"
+        ]
+      },
+      "php": {
+        "applicable": false,
+        "reason": "php has no native fixed or homogeneous tuple annotation; ordinary values must not acquire that interpretation.",
+        "evidence": []
+      },
+      "java": {
+        "applicable": false,
+        "reason": "java has no native fixed or homogeneous tuple annotation; ordinary values must not acquire that interpretation.",
+        "evidence": []
+      },
+      "ruby": {
+        "applicable": false,
+        "reason": "ruby has no native fixed or homogeneous tuple annotation; ordinary values must not acquire that interpretation.",
+        "evidence": []
+      }
+    },
+    "repeated_tuples": {
+      "python": {
+        "applicable": true,
+        "reason": "python native syntax represents repeated tuples; tuple-enum includes independent typed expectations.",
+        "evidence": [
+          "tuple-enum"
+        ]
+      },
+      "typescript": {
+        "applicable": true,
+        "reason": "typescript native syntax represents repeated tuples; tuple-enum includes independent typed expectations.",
+        "evidence": [
+          "tuple-enum"
+        ]
+      },
+      "php": {
+        "applicable": false,
+        "reason": "php has no native fixed or homogeneous tuple annotation; ordinary values must not acquire that interpretation.",
+        "evidence": []
+      },
+      "java": {
+        "applicable": false,
+        "reason": "java has no native fixed or homogeneous tuple annotation; ordinary values must not acquire that interpretation.",
+        "evidence": []
+      },
+      "ruby": {
+        "applicable": false,
+        "reason": "ruby has no native fixed or homogeneous tuple annotation; ordinary values must not acquire that interpretation.",
+        "evidence": []
+      }
+    },
+    "enum_members": {
+      "python": {
+        "applicable": true,
+        "reason": "python native syntax represents enum members; tuple-enum includes independent typed expectations.",
+        "evidence": [
+          "tuple-enum"
+        ]
+      },
+      "typescript": {
+        "applicable": true,
+        "reason": "typescript native syntax represents enum members; tuple-enum includes independent typed expectations.",
+        "evidence": [
+          "tuple-enum"
+        ]
+      },
+      "php": {
+        "applicable": true,
+        "reason": "php native syntax represents enum members; tuple-enum includes independent typed expectations.",
+        "evidence": [
+          "tuple-enum"
+        ]
+      },
+      "java": {
+        "applicable": true,
+        "reason": "java native syntax represents enum members; tuple-enum includes independent typed expectations.",
+        "evidence": [
+          "tuple-enum"
+        ]
+      },
+      "ruby": {
+        "applicable": false,
+        "reason": "ruby has no native enum declaration; ordinary values must not acquire that interpretation.",
+        "evidence": []
+      }
+    }
+  }
+}

@@ -1007,7 +1007,10 @@
               "line_start": 27,
               "line_end": 27
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         },
         {
           "declaration_id": {
@@ -1085,7 +1088,10 @@
               "line_start": 31,
               "line_end": 31
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "signatures": [],

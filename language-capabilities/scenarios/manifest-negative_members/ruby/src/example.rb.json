@@ -181,7 +181,10 @@
               "line_start": 2,
               "line_end": 2
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         },
         {
           "declaration_id": {
@@ -259,7 +262,10 @@
               "line_start": 5,
               "line_end": 5
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",

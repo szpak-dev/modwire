@@ -388,7 +388,10 @@
               "line_start": 23,
               "line_end": 23
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",
