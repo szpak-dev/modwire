@@ -406,7 +406,10 @@
               "line_start": 9,
               "line_end": 9
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",
@@ -890,7 +893,10 @@
               "line_start": 17,
               "line_end": 17
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         },
         {
           "declaration_id": {
@@ -984,7 +990,10 @@
               "line_start": 18,
               "line_end": 18
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         },
         {
           "declaration_id": {
@@ -1063,7 +1072,10 @@
               "line_start": 21,
               "line_end": 21
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",

@@ -1001,7 +1001,10 @@
               "line_start": 25,
               "line_end": 25
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",

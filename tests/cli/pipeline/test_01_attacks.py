@@ -6,13 +6,13 @@ import pytest
 
 from modwire.application import (
     DuplicateIdentityError,
-    ExtractorExecutionError,
     SourceParseError,
     UnsupportedLanguageError,
 )
 
 from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ...support.code_map_fixture.language_capability_matrix.values.names.language_id import LanguageId
+from ...support.extractor_execution_failure import ExtractorExecutionFailure
 from .base_test import NativeExtractionTestCase
 
 
@@ -52,29 +52,35 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
         assert result.returncode != 0
         assert "typescript extractor runtime is not available on PATH: node" in result.stderr
 
-    def test_missing_ruby_dependency_fails_and_recovers_with_real_runtime(self) -> None:
+    def test_missing_ruby_startup_file_fails_and_recovers_with_real_runtime(self) -> None:
         root = self.repository / "tests/fixtures/extraction_lifecycle/ruby/valid"
-        with pytest.MonkeyPatch.context() as environment:
-            environment.setenv("RUBYLIB", str(self.repository / "tests/fixtures/runtime_environment"))
-            environment.setenv("RUBYOPT", "--disable-gems -rno_library_paths")
-            with pytest.raises(ExtractorExecutionError) as raised:
-                self.application.generate_map("ruby", str(root), self.scan_policy())
-        assert raised.value.language == "ruby"
-        assert "cannot load such file -- prism" in raised.value.diagnostic
+        missing = self.workspace / "example_missing_library.rb"
+        result = self.failure_consumer(root, "ruby", {**os.environ, "RUBYOPT": f"-r{missing}"})
+        assert result.returncode == 0, result.stderr
+        failure = ExtractorExecutionFailure.model_validate_json(result.stdout)
+        assert failure.language == "ruby"
+        assert "cannot load such file" in failure.diagnostic
+        assert str(missing) in failure.diagnostic
         recovered = self.application.generate_map("ruby", str(root), self.scan_policy())
         assert recovered.extraction.files["example.rb"].declarations[0].name == "ExampleValue"
 
     def test_incompatible_prism_fails_and_recovers_with_real_runtime(self) -> None:
         root = self.repository / "tests/fixtures/extraction_lifecycle/ruby/valid"
-        with pytest.MonkeyPatch.context() as environment:
-            environment.setenv("GEM_HOME", str(self.workspace / "gems"))
-            environment.setenv("GEM_PATH", str(self.workspace / "gems"))
-            environment.setenv("RUBYLIB", "")
-            environment.setenv("RUBYOPT", "--disable-gems")
-            with pytest.raises(ExtractorExecutionError) as raised:
-                self.application.generate_map("ruby", str(root), self.scan_policy())
-        assert raised.value.language == "ruby"
-        assert "Prism 1.9.x is required." in raised.value.diagnostic
+        result = self.failure_consumer(
+            root,
+            "ruby",
+            {
+                **os.environ,
+                "GEM_HOME": str(self.workspace / "gems"),
+                "GEM_PATH": str(self.workspace / "gems"),
+                "RUBYLIB": "",
+                "RUBYOPT": "--disable-gems",
+            },
+        )
+        assert result.returncode == 0, result.stderr
+        failure = ExtractorExecutionFailure.model_validate_json(result.stdout)
+        assert failure.language == "ruby"
+        assert "Prism 1.9.x is required." in failure.diagnostic
         recovered = self.application.generate_map("ruby", str(root), self.scan_policy())
         assert recovered.extraction.files["example.rb"].declarations[0].name == "ExampleValue"
 
@@ -88,14 +94,13 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
         rejected_bin = self.workspace / "rejected-runtime"
         rejected_bin.mkdir()
         (rejected_bin / requirement.runtime.value).symlink_to(executable)
-        with pytest.MonkeyPatch.context() as environment:
-            environment.setenv("PATH", str(rejected_bin) + os.pathsep + os.environ["PATH"])
-            environment.setenv("RUBYOPT", "")
-            contract.runtime.validate_version(str(executable), requirement, requirement.rejected_versions[0])
-            with pytest.raises(ExtractorExecutionError) as raised:
-                self.application.generate_map("ruby", str(root), self.scan_policy())
-        assert raised.value.language == "ruby"
-        assert "Ruby 4.0.x is required." in raised.value.diagnostic
+        result = self.failure_consumer(
+            root, "ruby", {**os.environ, "PATH": str(rejected_bin) + os.pathsep + os.environ["PATH"], "RUBYOPT": ""}
+        )
+        assert result.returncode == 0, result.stderr
+        failure = ExtractorExecutionFailure.model_validate_json(result.stdout)
+        assert failure.language == "ruby"
+        assert "Ruby 4.0.x is required." in failure.diagnostic
         recovered = self.application.generate_map("ruby", str(root), self.scan_policy())
         assert recovered.extraction.files["example.rb"].declarations[0].name == "ExampleValue"
 

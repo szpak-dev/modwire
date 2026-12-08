@@ -3,8 +3,9 @@ import shutil
 
 import pytest
 
-from modwire.application import ExtractorContractError, ExtractorContractViolation, SourceParseError
+from modwire.application import ExtractorContractViolation, SourceParseError
 
+from ...support.extractor_contract_failure import ExtractorContractFailure
 from ..base_test import CliTestCase
 
 
@@ -18,14 +19,16 @@ class TestRuntimeFailuresAndRecovery(CliTestCase):
         executable = runtime / ("ruby" if language == "ruby" else "node")
         shutil.copyfile(self.repository / "tests/fixtures/runtime_environment/invalid-output", executable)
         executable.chmod(0o755)
-        with pytest.MonkeyPatch.context() as environment:
-            environment.setenv("PATH", str(runtime) + os.pathsep + os.environ["PATH"])
-            environment.setenv("EXAMPLE_RUNTIME_OUTPUT", output)
-            with pytest.raises(ExtractorContractError) as raised:
-                self.application.generate_map(language, str(sources), self.scan_policy())
+        result = self.failure_consumer(
+            sources,
+            language,
+            {**os.environ, "PATH": str(runtime) + os.pathsep + os.environ["PATH"], "EXAMPLE_RUNTIME_OUTPUT": output},
+        )
 
-        assert raised.value.language == language
-        assert raised.value.violation is ExtractorContractViolation.INVALID_OUTPUT
+        assert result.returncode == 0, result.stderr
+        failure = ExtractorContractFailure.model_validate_json(result.stdout)
+        assert failure.language == language
+        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
         recovered = self.application.generate_map(language, str(sources), self.scan_policy())
         assert len(recovered.extraction.files) == 1
         assert next(iter(recovered.extraction.files.values())).declarations[0].name == "ExampleValue"

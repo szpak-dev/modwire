@@ -9,13 +9,13 @@ from modwire.application import ModwireApplication, ScanPolicy
 
 @injectable
 class CallerService:
-    pass
+    def example_value(self) -> str:
+        return "example"
 
 
 container = create_sync_container(injectables=[sys.modules[__name__]])
 try:
-    assert isinstance(container.get(CallerService), CallerService)
-    assert not hasattr(ModwireApplication, "__wireup_registration__")
+    assert container.get(CallerService).example_value() == "example"
     try:
         container.get(ModwireApplication)
     except UnknownServiceRequestedError:

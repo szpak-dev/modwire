@@ -446,7 +446,8 @@
         "type": {
           "root": {
             "form": {
-              "kind": "tuple"
+              "kind": "tuple",
+              "element_mode": "fixed"
             },
             "children": [
               {

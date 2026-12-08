@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from modwire.application import (
     ExtractorContractError,
+    ExtractorExecutionError,
     ExtractorUnavailableError,
     ModwireApplication,
     ScanPolicy,
@@ -38,6 +39,18 @@ class FailureConsumer:
                         "type": "ExtractorContractError",
                         "unexpected_source_ids": tuple(map(str, error.unexpected_source_ids)),
                         "violation": error.violation.value,
+                    },
+                    sort_keys=True,
+                )
+            )
+        except ExtractorExecutionError as error:
+            print(
+                json.dumps(
+                    {
+                        "diagnostic": error.diagnostic,
+                        "exit_code": error.exit_code,
+                        "language": error.language,
+                        "type": "ExtractorExecutionError",
                     },
                     sort_keys=True,
                 )

@@ -804,7 +804,10 @@
               "line_start": 14,
               "line_end": 14
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         },
         {
           "declaration_id": {
@@ -907,7 +910,10 @@
               "line_start": 15,
               "line_end": 15
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",
@@ -1072,7 +1078,10 @@
               "line_start": 31,
               "line_end": 31
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",
@@ -1157,7 +1166,7 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "ExampleStatus"
+                "name": "example.manifest.ExampleStatus"
               },
               "children": []
             },
@@ -1235,7 +1244,19 @@
               "line_start": 34,
               "line_end": 34
             }
-          ]
+          ],
+          "payload": {
+            "kind": "enum_member",
+            "backing_type": {
+              "root": {
+                "form": {
+                  "kind": "absent"
+                },
+                "children": []
+              },
+              "limitations": []
+            }
+          }
         }
       ],
       "visibility_origin": "language_default",
@@ -1472,7 +1493,10 @@
               "line_start": 38,
               "line_end": 38
             }
-          ]
+          ],
+          "payload": {
+            "kind": "ordinary"
+          }
         }
       ],
       "visibility_origin": "language_default",

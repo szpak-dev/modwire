@@ -277,7 +277,13 @@ class TestShapeLimits(ShapeTestCase):
                             "ExampleValue",
                             line_count=1,
                             methods=(),
-                            properties=({"name": "example_value", "is_optional": True},),
+                            properties=(
+                                {
+                                    "name": "example_value",
+                                    "is_optional": True,
+                                    "payload": {"kind": "ordinary"},
+                                },
+                            ),
                         )
                     ]
                 },
