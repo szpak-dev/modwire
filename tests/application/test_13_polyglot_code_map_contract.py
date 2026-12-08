@@ -726,16 +726,22 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
         self.copy_contract_documents()
         path = self.workspace / "language-capabilities/scenarios/tuple-enum/scenario.yaml"
         original = path.read_text()
-        for attack in ("missing_language", "unrelated_evidence", "inapplicable_evidence"):
-            document = json.loads(original)
-            languages = document["features"]["enum_members"]
-            if attack == "missing_language":
-                del languages["ruby"]
-            elif attack == "unrelated_evidence":
-                languages["python"]["evidence"] = ["structural"]
-            else:
-                languages["ruby"]["evidence"] = ["tuple-enum"]
-            path.write_text(json.dumps(document))
+        ruby = (
+            ',\n      "ruby": {\n'
+            '        "applicable": false,\n'
+            '        "reason": "ruby has no native enum declaration; '
+            'ordinary values must not acquire that interpretation.",\n'
+            '        "evidence": []\n'
+            "      }"
+        )
+        assert original.count(ruby) == 1
+        for selected, replacement in (
+            (ruby, ""),
+            ('"tuple-enum"', '"structural"'),
+            (ruby, ruby.replace('"evidence": []', '"evidence": ["tuple-enum"]')),
+        ):
+            assert selected in original
+            path.write_text(original.replace(selected, replacement))
             with pytest.raises(FixtureContractError):
                 PolyglotFixtureContract(self.workspace)
             path.write_text(original)

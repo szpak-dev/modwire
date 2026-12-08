@@ -10,7 +10,9 @@ from modwire.application import (
     CodeViolation,
     ModwireApplication,
     SourceClassProperty,
+    SourceMemberKind,
     SourceOrdinaryPropertyPayload,
+    SourcePropertyOriginKind,
     SourcePropertyPayloadKind,
     SourceTupleElementMode,
     SourceTypeKind,
@@ -280,6 +282,67 @@ class TestTupleEnumBoundaries(ApplicationTestCase):
         serialized = report.model_dump_json()
         assert serialized.count('"rule_name":"allow_optional_class_properties"') == 1
         assert "EXAMPLE_NONE" not in serialized and "EXAMPLE_STRING" not in serialized
+
+    @pytest.mark.parametrize("method_first", (True, False))
+    @pytest.mark.parametrize(
+        "receiver, decorator, write_kind",
+        (("self", "", SourceMemberKind.INSTANCE), ("cls", "    @classmethod\n", SourceMemberKind.STATIC)),
+    )
+    @pytest.mark.parametrize(
+        "annotation, value, backing",
+        ((": int", "1", "int"), (": str | None", "None", "None"), ("", "1", "int")),
+    )
+    def test_python_enum_and_same_named_receiver_writes_keep_separate_evidence(
+        self,
+        method_first: bool,
+        receiver: str,
+        decorator: str,
+        write_kind: SourceMemberKind,
+        annotation: str,
+        value: str,
+        backing: str,
+    ) -> None:
+        declaration = f"    EXAMPLE{annotation} = {value}\n"
+        method = (
+            f"{decorator}    def example({receiver}) -> None:\n"
+            f"        {receiver}.EXAMPLE = 2\n        {receiver}.EXAMPLE = 3\n"
+        )
+        body = method + declaration if method_first else declaration + method
+        self.write_files({"example.py": "from enum import Enum\nclass ExampleValues(Enum):\n" + body})
+        code_map = self.application.generate_map("python", self.workspace, self.scan_policy())
+        properties = self.example_properties(code_map, "ExampleValues")
+        assert len(properties) == 2
+        members = {item.payload.kind: item for item in properties}
+        assert set(members) == {SourcePropertyPayloadKind.ENUM_MEMBER, SourcePropertyPayloadKind.ORDINARY}
+        enum_member = members[SourcePropertyPayloadKind.ENUM_MEMBER]
+        ordinary = members[SourcePropertyPayloadKind.ORDINARY]
+        assert enum_member.member_kind is SourceMemberKind.STATIC
+        assert ordinary.member_kind is write_kind
+        assert enum_member.name == ordinary.name == "EXAMPLE"
+        assert enum_member.owner_declaration_id == ordinary.owner_declaration_id
+        assert enum_member.declaration_id != ordinary.declaration_id
+        assert enum_member.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+        assert not enum_member.is_optional
+        assert enum_member.type.root.form.kind is SourceTypeKind.NAMED
+        assert enum_member.type.root.form.name == "ExampleValues"
+        assert enum_member.payload.backing_type.root.form.kind is SourceTypeKind.NAMED
+        assert enum_member.payload.backing_type.root.form.name == backing
+        assert tuple(item.kind for item in enum_member.origins) == (SourcePropertyOriginKind.ENUM_MEMBER,)
+        assert tuple(item.expression for item in enum_member.assigned_values) == (value,)
+        assert ordinary.payload.kind is SourcePropertyPayloadKind.ORDINARY
+        assert tuple(item.kind for item in ordinary.origins) == (SourcePropertyOriginKind.INSTANCE_WRITE,) * 2
+        assert tuple(item.expression for item in ordinary.assigned_values) == ("2", "3")
+        assert CodeMap.model_validate_json(code_map.to_json()) == code_map
+        options = self.cache_options("example-enum-receiver-writes")
+        cold = self.application.generate_map_cached_with_diagnostics(
+            "python", self.workspace, self.scan_policy(), options
+        )
+        warm = ModwireApplication.create().generate_map_cached_with_diagnostics(
+            "python", self.workspace, self.scan_policy(), options
+        )
+        assert cold.value == code_map == warm.value
+        assert cold.outcome(CacheStage.CODE_MAP).stored == 1
+        assert warm.outcome(CacheStage.CODE_MAP).hits == 1
 
     @pytest.mark.parametrize("language", ("python", "typescript", "php", "java", "ruby"))
     def test_cold_and_reopened_warm_cache_preserve_tuple_and_enum_evidence(self, language: str) -> None:
