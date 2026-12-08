@@ -194,6 +194,11 @@ final class PhpSourceTypeReader {
         return $value;
     }
 
+    public function named(string $name): NativeValueReference {
+        $node = $this->record->value('type_nodes', ['form' => ['kind' => 'named', 'name' => $name], 'children' => []]);
+        return $this->record->value('types', ['root' => $node, 'limitations' => []]);
+    }
+
     private function node(?Node $type, array $path, array &$limitations): NativeValueReference {
         $children = [];
         if ($type === null) {
@@ -634,7 +639,8 @@ function source_property_entry(
     NativeValueReference $ownerDeclarationId,
     string $name,
     Node $node,
-    ?Node $type,
+    NativeValueReference $type,
+    array $payload,
     bool $isOptional,
     string $visibility,
     string $memberKind,
@@ -657,7 +663,8 @@ function source_property_entry(
         'placement' => $index->placement($node),
         'name' => $name,
         'is_optional' => $isOptional,
-        'type' => $index->types->read($type),
+        'type' => $type,
+        'payload' => $payload,
         ...symbol_metadata($name, $visibility, $declaration, $index->record),
         'member_kind' => $memberKind,
         'origins' => [['kind' => $origin, 'placement' => $index->placement($node),
@@ -795,15 +802,20 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
             if ($member instanceof Stmt\Property) {
                 foreach ($member->props as $property) {
                     $properties[] = source_property_entry($index, $identity, $property->name->toString(), $property,
-                        $member->type, type_is_optional($member->type), member_visibility($member), $member->isStatic() ? 'static' : 'instance', $member, 'field', $property->default);
+                        $index->types->read($member->type), ['kind' => 'ordinary'], type_is_optional($member->type), member_visibility($member), $member->isStatic() ? 'static' : 'instance', $member, 'field', $property->default);
                 }
             } elseif ($member instanceof Stmt\ClassMethod) {
                 foreach ($member->params as $parameter) {
                     if ($parameter->flags !== 0 && $parameter->var instanceof Expr\Variable && is_string($parameter->var->name)) {
                         $properties[] = source_property_entry($index, $identity, $parameter->var->name, $parameter,
-                            $parameter->type, type_is_optional($parameter->type), parameter_visibility($parameter), 'instance', $parameter, 'promoted_parameter', $parameter->default);
+                            $index->types->read($parameter->type), ['kind' => 'ordinary'], type_is_optional($parameter->type), parameter_visibility($parameter), 'instance', $parameter, 'promoted_parameter', $parameter->default);
                     }
                 }
+            } elseif ($member instanceof Stmt\EnumCase && $node instanceof Stmt\Enum_) {
+                $properties[] = source_property_entry($index, $identity, $member->name->toString(), $member,
+                    $index->types->named($identity['qualified_name']),
+                    ['kind' => 'enum_member', 'backing_type' => $index->types->read($node->scalarType)],
+                    false, 'public', 'static', $member, 'enum_member', $member->expr);
             } elseif ($member instanceof Stmt\TraitUse) {
                 foreach ($member->traits as $trait) $relations[] = ['source_declaration_id' => $identity,
                     'kind' => 'uses_trait', 'target_reference' => $trait->toString(), 'target_type' => $index->types->read($trait), 'target' => $index->resolve($trait->toString(), $node)];

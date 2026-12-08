@@ -21,6 +21,8 @@ from ......shared.code.models.source_types.observed_type_syntax import SourceObs
 from ......shared.code.models.source_types.payload_location_kind import SourcePayloadLocationKind
 from ......shared.code.models.source_types.state_form import SourceTypeStateForm
 from ......shared.code.models.source_types.syntax_kind import SourceTypeSyntaxKind
+from ......shared.code.models.source_types.tuple_element_mode import SourceTupleElementMode
+from ......shared.code.models.source_types.tuple_form import SourceTupleTypeForm
 from ......shared.code.models.source_types.type_parameter import SourceTypeParameter
 from ......shared.code.models.source_types.type_parameter_bound_kind import SourceTypeParameterBoundKind
 from ......shared.code.models.source_types.type_parameter_kind import SourceTypeParameterKind
@@ -132,7 +134,7 @@ class PythonSourceTypeReader:
             return self.unsupported(
                 annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
             )
-        form: SourceNamedTypeForm | SourceCompositeTypeForm = head
+        form: SourceNamedTypeForm | SourceCompositeTypeForm | SourceTupleTypeForm = head
         if canonical == PythonLibrarySymbol.TYPING_UNION:
             if len(arguments) < 2:
                 return self.unsupported(
@@ -146,7 +148,11 @@ class PythonSourceTypeReader:
                 )
             form = SourceCompositeTypeForm(kind=SourceTypeKind.NULLABLE)
         elif canonical in (PythonLibrarySymbol.BUILTIN_TUPLE, PythonLibrarySymbol.TYPING_TUPLE):
-            form = SourceCompositeTypeForm(kind=SourceTypeKind.TUPLE)
+            mode = SourceTupleElementMode.FIXED
+            if len(arguments) == 2 and self.is_repetition(arguments[1]):
+                mode = SourceTupleElementMode.REPEATED
+                arguments = arguments[:1]
+            form = SourceTupleTypeForm(kind=SourceTypeKind.TUPLE, element_mode=mode)
         if canonical in (PythonLibrarySymbol.TYPING_LITERAL, PythonLibrarySymbol.EXTENSIONS_LITERAL):
             children = tuple(
                 self.unsupported(argument, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX)
@@ -191,6 +197,15 @@ class PythonSourceTypeReader:
 
     def class_variable(self, symbol: PythonLibrarySymbol) -> bool:
         return symbol in (PythonLibrarySymbol.TYPING_CLASS_VARIABLE, PythonLibrarySymbol.EXTENSIONS_CLASS_VARIABLE)
+
+    @singledispatchmethod
+    def is_repetition(self, expression: ast.expr) -> bool:
+        return False
+
+    @is_repetition.register
+    def constant_repetition(self, expression: ast.Constant) -> bool:
+        value: object = expression.value
+        return value is Ellipsis
 
     def native_modifiers(self, symbol: PythonLibrarySymbol) -> tuple[SourceModifierKind, ...]:
         return (
@@ -368,7 +383,7 @@ class PythonSourceTypeReader:
 
     def combine(
         self,
-        form: SourceNamedTypeForm | SourceCompositeTypeForm | SourceCallableTypeForm,
+        form: SourceNamedTypeForm | SourceCompositeTypeForm | SourceTupleTypeForm | SourceCallableTypeForm,
         children: tuple[PythonTypeObservation, ...],
         is_optional: bool,
         modifiers: tuple[SourceModifierKind, ...],

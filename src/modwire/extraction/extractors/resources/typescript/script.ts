@@ -17,7 +17,7 @@ type ParameterBinding = { kind: 'named'; name: string } | { kind: 'pattern'; syn
 type ParameterDefault = { kind: 'absent' } | { kind: 'authored'; expression: string };
 interface ParameterMetadata { kind: 'positional_only' | 'variadic_positional'; binding: ParameterBinding; default: ParameterDefault; is_optional: boolean; is_by_reference: boolean }
 interface TypeLimitation { node_path: number[]; reason: 'unsupported_syntax'; location: { kind: 'source'; start_line: number; end_line: number }; syntax: { kind: 'observed'; expression: string } }
-type TypeForm = { kind: 'absent' | 'unsupported' } | { kind: 'named'; name: string } | { kind: 'union' | 'intersection' | 'array' | 'tuple' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
+type TypeForm = { kind: 'absent' | 'unsupported' } | { kind: 'named'; name: string } | { kind: 'union' | 'intersection' | 'array' } | { kind: 'tuple'; element_mode: 'fixed' | 'repeated' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
 interface TypeTree { form: TypeForm; children: TypeTree[] }
 interface SourceType { root: TypeTree; limitations: TypeLimitation[] }
 interface TypeParameter { name: string; kind: 'type'; bound_kind: 'none' | 'upper'; bounds: SourceType[]; default: SourceType; variance: 'undeclared' | 'invariant' | 'covariant' | 'contravariant' }
@@ -35,7 +35,8 @@ interface UnresolvedMethodCallable extends Callable { kind: 'instance_method' | 
 interface ValueCallable extends Callable { kind: 'callable_value'; declaration_kind: 'constant' | 'assignment'; value_kind: 'value_callable'; scope: 'module' | 'local' }
 interface PropertyOrigin { kind: 'field' | 'accessor' | 'promoted_parameter' | 'enum_member'; placement: Placement; line_start: number; line_end: number }
 interface AssignedValue { kind: 'unassigned' | 'unresolved'; expression: string; reference: string }
-interface Property extends SymbolMetadata { declaration_id: Identity; owner_declaration_id: Identity; name: string; type: SourceType; is_optional: boolean; origins: PropertyOrigin[]; member_kind: 'static' | 'instance'; placement: Placement; assigned_values: AssignedValue[] }
+type PropertyPayload = { kind: 'ordinary' } | { kind: 'enum_member'; backing_type: SourceType };
+interface Property extends SymbolMetadata { declaration_id: Identity; owner_declaration_id: Identity; name: string; type: SourceType; payload: PropertyPayload; is_optional: boolean; origins: PropertyOrigin[]; member_kind: 'static' | 'instance'; placement: Placement; assigned_values: AssignedValue[] }
 interface Signature { declaration_id: Identity; owner_declaration_id: Identity; kind: 'call' | 'construct' | 'index'; parameters: Parameter[]; return_type: SourceType; type_parameters: TypeParameter[]; line_start: number; line_end: number; placement: Placement }
 type DeclarationPayload = { kind: 'ordinary' | 'object_alias' | 'signature_alias' } | { kind: 'alias'; target: SourceType };
 interface MemberInventory { methods: Coverage; abstract_methods: Coverage; properties: Coverage; signatures: Coverage }
@@ -131,7 +132,7 @@ class NativeSourceRecord {
         const retained = this.references.get(value);
         if (retained !== undefined) return retained.local;
         const form = value.form;
-        const formKey = form.kind === 'named' ? [form.kind, form.name] : form.kind === 'callable'
+        const formKey = form.kind === 'named' ? [form.kind, form.name] : form.kind === 'tuple' ? [form.kind, form.element_mode] : form.kind === 'callable'
             ? [form.kind, form.parameter_mode, form.parameter_metadata.map(item => this.parameter_metadata.add(item, this.metadataKey(item)))] : [form.kind];
         return this.type_nodes.add(value, [formKey, value.children.map(child => this.typeNode(child))]);
     }
@@ -166,6 +167,7 @@ class NativeSourceRecord {
                 this.symbol(property);
                 this.identity(property.owner_declaration_id);
                 this.type(property.type);
+                if (property.payload.kind === 'enum_member') this.type(property.payload.backing_type);
                 for (const origin of property.origins) this.placement(origin.placement);
                 for (const assigned of property.assigned_values) this.assignments.add(assigned, [assigned.kind, assigned.expression, assigned.reference]);
             }
@@ -410,7 +412,21 @@ class TypeScriptExtractor {
             children: node.types.map((child, index) => this.typeTree(child, [...position, index], limitations)),
         };
         if (ts.isArrayTypeNode(node)) return { form: { kind: 'array' }, children: [this.typeTree(node.elementType, [...position, 0], limitations)] };
-        if (ts.isTupleTypeNode(node)) return { form: { kind: 'tuple' }, children: node.elements.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
+        if (ts.isTupleTypeNode(node)) {
+            const first = node.elements[0];
+            const rest = first !== undefined && ts.isRestTypeNode(first) ? first.type
+                : first !== undefined && ts.isNamedTupleMember(first) && first.dotDotDotToken !== undefined ? first.type : undefined;
+            if (node.elements.length === 1 && rest !== undefined && ts.isArrayTypeNode(rest)) {
+                return { form: { kind: 'tuple', element_mode: 'repeated' },
+                    children: [this.typeTree(rest.elementType, [...position, 0], limitations)] };
+            }
+            return { form: { kind: 'tuple', element_mode: 'fixed' }, children: node.elements.map((child, index) => {
+                if (ts.isNamedTupleMember(child) && child.dotDotDotToken === undefined && child.questionToken === undefined) {
+                    return this.typeTree(child.type, [...position, index], limitations);
+                }
+                return this.typeTree(child, [...position, index], limitations);
+            }) };
+        }
         if (ts.isFunctionTypeNode(node)) {
             if (node.typeParameters !== undefined && node.typeParameters.length !== 0) return this.unsupportedType(node, position, limitations);
             return { form: { kind: 'callable', parameter_mode: 'ordered', parameter_metadata: this.parameterMetadata(node.parameters) },
@@ -601,6 +617,24 @@ class TypeScriptExtractor {
     valueDeclarationKind(node: ts.VariableDeclaration): 'constant' | 'assignment' {
         return ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts.NodeFlags.Const) !== 0 ? 'constant' : 'assignment';
     }
+    enumBackingType(node: ts.EnumMember): SourceType {
+        const value = node.initializer;
+        if (value !== undefined) {
+            if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) return this.namedType('string');
+            if (ts.isNumericLiteral(value) || (ts.isPrefixUnaryExpression(value)
+                && (value.operator === ts.SyntaxKind.PlusToken || value.operator === ts.SyntaxKind.MinusToken)
+                && ts.isNumericLiteral(value.operand))) return this.namedType('number');
+        } else {
+            const index = node.parent.members.indexOf(node);
+            const previous = node.parent.members[index - 1];
+            if (previous === undefined) return this.namedType('number');
+            const backing = this.enumBackingType(previous);
+            if (backing.root.form.kind === 'named' && backing.root.form.name === 'number') return backing;
+        }
+        const limitations: TypeLimitation[] = [];
+        return { root: this.unsupportedType(value === undefined ? node : value, [], limitations), limitations };
+    }
+    namedType(name: string): SourceType { return { root: { form: { kind: 'named', name }, children: [] }, limitations: [] }; }
     propertyType(node: ts.PropertyDeclaration | ts.PropertySignature | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration | ts.ParameterDeclaration | ts.EnumMember): SourceType {
         if (ts.isEnumMember(node)) return this.type(undefined);
         if (ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
@@ -625,7 +659,8 @@ class TypeScriptExtractor {
         const identity: Identity = { ...owner.declaration_id, family: 'property', qualified_name: `${owner.declaration_id.qualified_name}.${name}`, ordinal: node.getStart(this.source) + 1 };
         const optional = (ts.isPropertyDeclaration(node) || ts.isPropertySignature(node) || ts.isParameter(node)) && node.questionToken !== undefined;
         const placement = this.placement(node);
-        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: this.propertyType(node), is_optional: optional,
+        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: ts.isEnumMember(node) ? this.namedType(owner.name) : this.propertyType(node),
+            payload: ts.isEnumMember(node) ? { kind: 'enum_member', backing_type: this.enumBackingType(node) } : { kind: 'ordinary' }, is_optional: optional,
             ...this.symbolMetadata(node), member_kind: this.modifier(node, ts.SyntaxKind.StaticKeyword) || ts.isEnumMember(node) ? 'static' : 'instance', placement,
             origins: [{ kind: ts.isParameter(node) ? 'promoted_parameter' : ts.isEnumMember(node) ? 'enum_member'
                 : ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node) ? 'accessor' : 'field',

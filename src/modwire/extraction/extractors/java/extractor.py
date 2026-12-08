@@ -28,7 +28,7 @@ class JavaExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.java.javaparser",
-                version="5",
+                version="6",
                 language="java",
                 runtime="java",
             ),

@@ -17,8 +17,12 @@ from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..source_types.observation import SourceTypeObservation
 from .source_assigned_value import SourceAssignedValue
+from .source_enum_member_property_payload import SourceEnumMemberPropertyPayload
 from .source_member_kind import SourceMemberKind
+from .source_ordinary_property_payload import SourceOrdinaryPropertyPayload
 from .source_property_origin import SourcePropertyOrigin
+from .source_property_origin_kind import SourcePropertyOriginKind
+from .source_property_payload_kind import SourcePropertyPayloadKind
 
 
 @dataclass(slots=True, kw_only=True, config=ValueModel.model_config)
@@ -36,6 +40,10 @@ class SourceClassProperty:
     type: Annotated[SourceTypeObservation, ValueReference()] = Field(
         description="Observed type with explicit absence and unsupported states."
     )
+    payload: Annotated[
+        SourceOrdinaryPropertyPayload | SourceEnumMemberPropertyPayload,
+        Field(discriminator="kind"),
+    ] = Field(description="Property-specific evidence; enum ownership remains on owner_declaration_id.")
     visibility: SourceVisibility = Field(description="Declared or language-default visibility.")
     visibility_origin: SourceVisibilityOrigin = Field(
         description="Evidence establishing the declared or language-default visibility."
@@ -54,6 +62,13 @@ class SourceClassProperty:
     assigned_values: tuple[Annotated[SourceAssignedValue, ValueReference()], ...] = Field(
         min_length=1, description="Observed assigned values and their explicit value states."
     )
+
+    @model_validator(mode="after")
+    def validate_payload(self) -> Self:
+        enum_member = self.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+        if any((origin.kind is SourcePropertyOriginKind.ENUM_MEMBER) != enum_member for origin in self.origins):
+            raise CodeValidationError(CodeViolation.INVALID_PROPERTY_PAYLOAD, self.name)
+        return self
 
     @model_validator(mode="after")
     def validate_identity(self) -> Self:

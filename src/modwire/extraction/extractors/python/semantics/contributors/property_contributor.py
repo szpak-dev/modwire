@@ -255,6 +255,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
             owner_declaration_id=current.owner_declaration_id,
             name=current.name,
             is_optional=current.is_optional or incoming.is_optional,
+            payload=current.payload,
             type=current.type if current.type.root.form.kind is not SourceTypeKind.ABSENT else incoming.type,
             visibility=current.visibility,
             visibility_origin=current.visibility_origin,

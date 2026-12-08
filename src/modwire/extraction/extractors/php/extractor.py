@@ -27,7 +27,7 @@ class PhpExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.php.php-parser",
-                version="6",
+                version="7",
                 language="php",
                 runtime="php",
             ),

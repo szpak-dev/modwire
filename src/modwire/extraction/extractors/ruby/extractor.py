@@ -28,7 +28,7 @@ class RubyExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.ruby.prism",
-                version="4",
+                version="5",
                 language="ruby",
                 runtime="ruby",
             ),

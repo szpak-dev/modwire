@@ -625,7 +625,7 @@ final class JavaSourceExtractor {
                     entry,
                     ownerIdentity,
                     entry.getNameAsString(),
-                    namedType(declaration.getNameAsString()),
+                    namedType(ownerIdentity.get("qualified_name").getAsString()),
                     "public",
                     "static"
                 ));
@@ -679,6 +679,9 @@ final class JavaSourceExtractor {
         property.addProperty("name", name);
         property.addProperty("is_optional", false);
         property.add("type", annotation);
+        JsonObject payload = tagged(declaration instanceof EnumConstantDeclaration ? "enum_member" : "ordinary");
+        if (declaration instanceof EnumConstantDeclaration) payload.add("backing_type", sourceType(null));
+        property.add("payload", payload);
         symbolMetadata(property, declaration, visibility);
         JsonObject origin = tagged(declaration instanceof Parameter ? "record_component"
             : declaration instanceof EnumConstantDeclaration ? "enum_member"

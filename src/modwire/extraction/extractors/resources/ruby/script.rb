@@ -472,7 +472,7 @@ class RubySourceExtractor
       "visibility" => visibility, "visibility_origin" => visibility_origin,
       "visibility_convention" => @no_visibility_convention, "modifiers" => [],
       "member_kind" => member_kind, "placement" => occurrence_placement,
-      "origins" => [origin], "assigned_values" => [assigned]}
+      "origins" => [origin], "assigned_values" => [assigned], "payload" => {"kind" => "ordinary"}}
   end
 
   def collect_alias(node, owner, declaration, lexical_scope, singleton_target)

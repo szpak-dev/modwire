@@ -9,8 +9,10 @@ from ..callables.source_signature_kind import SourceSignatureKind
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..inventories.member_inventory_coverage import MemberInventoryCoverage
+from ..source_types.kind import SourceTypeKind
 from ..source_types.type_parameter import SourceTypeParameter
 from ..values.source_class_property import SourceClassProperty
+from ..values.source_property_payload_kind import SourcePropertyPayloadKind
 from .declaration_identity import DeclarationIdentity
 from .source_alias_declaration_payload import SourceAliasDeclarationPayload
 from .source_declaration_payload_kind import SourceDeclarationPayloadKind
@@ -72,6 +74,16 @@ class SourceDeclaration(SourceSymbol):
             identities
         ):
             raise CodeValidationError(CodeViolation.DUPLICATE_MEMBER_IDENTITY, self.name)
+        for property_ in self.properties:
+            if property_.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER:
+                form = property_.type.root.form
+                if (
+                    self.kind is not SourceSymbolKind.ENUM
+                    or form.kind is not SourceTypeKind.NAMED
+                    or form.name != self.name
+                    or property_.type.root.children
+                ):
+                    raise CodeValidationError(CodeViolation.INVALID_PROPERTY_PAYLOAD, property_.name)
         return self
 
     @model_validator(mode="after")

@@ -227166,7 +227166,7 @@ class NativeSourceRecord {
         if (retained !== undefined)
             return retained.local;
         const form = value.form;
-        const formKey = form.kind === 'named' ? [form.kind, form.name] : form.kind === 'callable'
+        const formKey = form.kind === 'named' ? [form.kind, form.name] : form.kind === 'tuple' ? [form.kind, form.element_mode] : form.kind === 'callable'
             ? [form.kind, form.parameter_mode, form.parameter_metadata.map(item => this.parameter_metadata.add(item, this.metadataKey(item)))] : [form.kind];
         return this.type_nodes.add(value, [formKey, value.children.map(child => this.typeNode(child))]);
     }
@@ -227209,6 +227209,8 @@ class NativeSourceRecord {
                 this.symbol(property);
                 this.identity(property.owner_declaration_id);
                 this.type(property.type);
+                if (property.payload.kind === 'enum_member')
+                    this.type(property.payload.backing_type);
                 for (const origin of property.origins)
                     this.placement(origin.placement);
                 for (const assigned of property.assigned_values)
@@ -227515,8 +227517,21 @@ class TypeScriptExtractor {
             };
         if (ts_morph_1.ts.isArrayTypeNode(node))
             return { form: { kind: 'array' }, children: [this.typeTree(node.elementType, [...position, 0], limitations)] };
-        if (ts_morph_1.ts.isTupleTypeNode(node))
-            return { form: { kind: 'tuple' }, children: node.elements.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
+        if (ts_morph_1.ts.isTupleTypeNode(node)) {
+            const first = node.elements[0];
+            const rest = first !== undefined && ts_morph_1.ts.isRestTypeNode(first) ? first.type
+                : first !== undefined && ts_morph_1.ts.isNamedTupleMember(first) && first.dotDotDotToken !== undefined ? first.type : undefined;
+            if (node.elements.length === 1 && rest !== undefined && ts_morph_1.ts.isArrayTypeNode(rest)) {
+                return { form: { kind: 'tuple', element_mode: 'repeated' },
+                    children: [this.typeTree(rest.elementType, [...position, 0], limitations)] };
+            }
+            return { form: { kind: 'tuple', element_mode: 'fixed' }, children: node.elements.map((child, index) => {
+                    if (ts_morph_1.ts.isNamedTupleMember(child) && child.dotDotDotToken === undefined && child.questionToken === undefined) {
+                        return this.typeTree(child.type, [...position, index], limitations);
+                    }
+                    return this.typeTree(child, [...position, index], limitations);
+                }) };
+        }
         if (ts_morph_1.ts.isFunctionTypeNode(node)) {
             if (node.typeParameters !== undefined && node.typeParameters.length !== 0)
                 return this.unsupportedType(node, position, limitations);
@@ -227753,6 +227768,29 @@ class TypeScriptExtractor {
     valueDeclarationKind(node) {
         return ts_morph_1.ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts_morph_1.ts.NodeFlags.Const) !== 0 ? 'constant' : 'assignment';
     }
+    enumBackingType(node) {
+        const value = node.initializer;
+        if (value !== undefined) {
+            if (ts_morph_1.ts.isStringLiteral(value) || ts_morph_1.ts.isNoSubstitutionTemplateLiteral(value))
+                return this.namedType('string');
+            if (ts_morph_1.ts.isNumericLiteral(value) || (ts_morph_1.ts.isPrefixUnaryExpression(value)
+                && (value.operator === ts_morph_1.ts.SyntaxKind.PlusToken || value.operator === ts_morph_1.ts.SyntaxKind.MinusToken)
+                && ts_morph_1.ts.isNumericLiteral(value.operand)))
+                return this.namedType('number');
+        }
+        else {
+            const index = node.parent.members.indexOf(node);
+            const previous = node.parent.members[index - 1];
+            if (previous === undefined)
+                return this.namedType('number');
+            const backing = this.enumBackingType(previous);
+            if (backing.root.form.kind === 'named' && backing.root.form.name === 'number')
+                return backing;
+        }
+        const limitations = [];
+        return { root: this.unsupportedType(value === undefined ? node : value, [], limitations), limitations };
+    }
+    namedType(name) { return { root: { form: { kind: 'named', name }, children: [] }, limitations: [] }; }
     propertyType(node) {
         if (ts_morph_1.ts.isEnumMember(node))
             return this.type(undefined);
@@ -227782,7 +227820,8 @@ class TypeScriptExtractor {
         const identity = { ...owner.declaration_id, family: 'property', qualified_name: `${owner.declaration_id.qualified_name}.${name}`, ordinal: node.getStart(this.source) + 1 };
         const optional = (ts_morph_1.ts.isPropertyDeclaration(node) || ts_morph_1.ts.isPropertySignature(node) || ts_morph_1.ts.isParameter(node)) && node.questionToken !== undefined;
         const placement = this.placement(node);
-        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: this.propertyType(node), is_optional: optional,
+        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: ts_morph_1.ts.isEnumMember(node) ? this.namedType(owner.name) : this.propertyType(node),
+            payload: ts_morph_1.ts.isEnumMember(node) ? { kind: 'enum_member', backing_type: this.enumBackingType(node) } : { kind: 'ordinary' }, is_optional: optional,
             ...this.symbolMetadata(node), member_kind: this.modifier(node, ts_morph_1.ts.SyntaxKind.StaticKeyword) || ts_morph_1.ts.isEnumMember(node) ? 'static' : 'instance', placement,
             origins: [{ kind: ts_morph_1.ts.isParameter(node) ? 'promoted_parameter' : ts_morph_1.ts.isEnumMember(node) ? 'enum_member'
                         : ts_morph_1.ts.isGetAccessorDeclaration(node) || ts_morph_1.ts.isSetAccessorDeclaration(node) ? 'accessor' : 'field',

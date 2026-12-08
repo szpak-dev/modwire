@@ -9,11 +9,11 @@ from ......shared.code.models.declarations.declaration_identity import Declarati
 from ......shared.code.models.declarations.source_placement import SourcePlacement
 from ......shared.code.models.values.source_class_property import SourceClassProperty
 from ......shared.code.models.values.source_member_kind import SourceMemberKind
-from ......shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.property_candidate import PythonPropertyCandidate
 from ..policies.assigned_value_reader import PythonAssignedValueReader
+from ..policies.enum_reader import PythonEnumReader
 from ..policies.source_type_reader import PythonSourceTypeReader
 from ..policies.visibility_policy import PythonVisibilityPolicy
 from ..type_context import PythonTypeContext
@@ -26,6 +26,7 @@ class AnnotatedClassPropertyRule(PythonPropertyRule):
     assigned_values: PythonAssignedValueReader
     visibility: PythonVisibilityPolicy
     types: PythonSourceTypeReader
+    enums: PythonEnumReader
 
     @cached_property
     def is_annotated_dispatch(self) -> Callable[[ast.stmt], bool]:
@@ -108,16 +109,20 @@ class AnnotatedClassPropertyRule(PythonPropertyRule):
         if statement.value is not None:
             assigned = self.assigned_values.read_expression(statement.value)
             value_is_none = self.value_is_none_dispatch(statement.value)
+        evidence = self.enums.read_member(
+            candidate, self.types.read(statement.annotation, context), member_kind, context
+        )
         return self.build(
             candidate=candidate,
             declaration_id=declaration_id,
             owner_declaration_id=owner_declaration_id,
             is_optional=self.annotation_is_optional_dispatch(statement.annotation, context) or value_is_none,
-            type=self.types.read(statement.annotation, context),
+            type=evidence.type,
+            payload=evidence.payload,
             visibility=self.visibility.classify(candidate.name),
-            member_kind=member_kind,
+            member_kind=evidence.member_kind,
             placement=placement,
-            origin_kind=SourcePropertyOriginKind.FIELD,
+            origin_kind=evidence.origin_kind,
             modifiers=self.source_modifiers(candidate.statement, context),
             assigned_value=assigned,
         )

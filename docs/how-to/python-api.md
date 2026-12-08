@@ -20,6 +20,23 @@ without reaching into extractor internals. The repository test suite executes th
 file, so its configuration, public imports, and expected result cannot drift as
 unchecked prose.
 
+## Read collection and enum evidence
+
+Inspect a tuple node's `SourceTupleTypeForm.element_mode`. `FIXED` means its
+children are ordered positions; `REPEATED` means its single child is the type of
+zero or more elements. Nested tuples retain their own modes. Unsupported child
+types keep their paths and limitations on the containing `SourceTypeObservation`.
+
+An enum member has `SourceEnumMemberPropertyPayload`, an `ENUM_MEMBER` origin,
+and a typed `owner_declaration_id` identifying its nominal enum declaration.
+Its `type` names that enum. Read `payload.backing_type` for the separately observed
+backing type and `assigned_values` for authored value evidence. An absent backing
+type means none applies; an unsupported backing type carries a limitation. Ordinary
+strings, integers, and constants do not acquire enum membership from their values.
+
+These are `CodeMap` contracts. The implementation manifest remains its documented
+projection of source facts, rather than a replacement for the complete type trees.
+
 ## Reuse cached extraction and reports
 
 Supply explicit cache ownership:

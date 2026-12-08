@@ -23,6 +23,7 @@ from ...observations.source_observation import PythonSourceObservation
 from ..catalog import PythonSemanticCatalog
 from ..contribution import PythonSemanticContribution
 from ..library_symbol import PythonLibrarySymbol
+from ..policies.enum_reader import PythonEnumReader
 from ..policies.source_type_reader import PythonSourceTypeReader
 from ..policies.visibility_policy import PythonVisibilityPolicy
 from ..reader import PythonSemanticContributor
@@ -34,6 +35,7 @@ from ..type_context import PythonTypeContext
 class ClassSemanticContributor(PythonSemanticContributor):
     visibility: PythonVisibilityPolicy
     types: PythonSourceTypeReader
+    enums: PythonEnumReader
 
     @property
     def order(self) -> int:
@@ -64,7 +66,9 @@ class ClassSemanticContributor(PythonSemanticContributor):
         start, end = candidate.source_span
         return SourceDeclaration(
             declaration_id=identity,
-            kind=SourceSymbolKind.ABSTRACT_CLASS
+            kind=SourceSymbolKind.ENUM
+            if self.enums.is_enum(candidate.node, annotation_context)
+            else SourceSymbolKind.ABSTRACT_CLASS
             if identity.family is DeclarationFamily.ABSTRACT_CLASS
             else SourceSymbolKind.CLASS,
             name=candidate.node.name,

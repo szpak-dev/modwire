@@ -187,6 +187,8 @@ from .shared.code.models.source_types.observed_type_syntax import SourceObserved
 from .shared.code.models.source_types.payload_location_kind import SourcePayloadLocationKind
 from .shared.code.models.source_types.state_form import SourceTypeStateForm
 from .shared.code.models.source_types.syntax_kind import SourceTypeSyntaxKind
+from .shared.code.models.source_types.tuple_element_mode import SourceTupleElementMode
+from .shared.code.models.source_types.tuple_form import SourceTupleTypeForm
 from .shared.code.models.source_types.type_parameter import SourceTypeParameter
 from .shared.code.models.source_types.type_parameter_bound_kind import SourceTypeParameterBoundKind
 from .shared.code.models.source_types.type_parameter_kind import SourceTypeParameterKind
@@ -215,9 +217,12 @@ from .shared.code.models.sources.source_resolved_export_binding import SourceRes
 from .shared.code.models.values.source_assigned_value import SourceAssignedValue
 from .shared.code.models.values.source_assigned_value_kind import SourceAssignedValueKind
 from .shared.code.models.values.source_class_property import SourceClassProperty
+from .shared.code.models.values.source_enum_member_property_payload import SourceEnumMemberPropertyPayload
 from .shared.code.models.values.source_member_kind import SourceMemberKind
+from .shared.code.models.values.source_ordinary_property_payload import SourceOrdinaryPropertyPayload
 from .shared.code.models.values.source_property_origin import SourcePropertyOrigin
 from .shared.code.models.values.source_property_origin_kind import SourcePropertyOriginKind
+from .shared.code.models.values.source_property_payload_kind import SourcePropertyPayloadKind
 from .shared.code.models.values.source_value import SourceValue
 from .shared.code.models.values.source_value_declaration_kind import SourceValueDeclarationKind
 from .shared.code.models.values.source_value_scope import SourceValueScope
@@ -389,6 +394,11 @@ __all__ = [
     "SourceParameter",
     "SourceParameterKind",
     "SourceSymbolKind",
+    "SourceTupleTypeForm",
+    "SourceTupleElementMode",
+    "SourcePropertyPayloadKind",
+    "SourceOrdinaryPropertyPayload",
+    "SourceEnumMemberPropertyPayload",
     "SourceTypeKind",
     "SourceVisibility",
     "CodeMapProducer",
