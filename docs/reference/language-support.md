@@ -109,6 +109,39 @@ dependency-injection wiring, generated behavior, or framework conventions. An em
 relationship family is not evidence of absence unless its inventory status is
 `Supported`.
 
+## Computed properties and member completeness
+
+Computed properties retain their exact declaration owner, return type observation,
+and accessor origin. A method name alone does not establish a property.
+
+| Language | Supported property evidence | Boundary |
+| --- | --- | --- |
+| Python | Built-in `property`, its bound getter/setter decorators, and `functools.cached_property`, including proven import aliases and module-qualified bindings | Unknown or shadowed decorators, decorator calls, and unsupported stacks retain methods with localized incomplete property coverage. |
+| TypeScript | Native getter/setter declarations, combined into a property with accessor origins | Ordinary methods remain methods. |
+| Java | Annotation members represented as accessor properties | Conventional getter names do not establish properties. |
+| PHP | Native declared properties, including the field evidence of hooked properties | Property-hook method binding retains its explicit unsupported limitation. |
+| Ruby | `attr_reader`, `attr_writer`, and `attr_accessor` declarations | Missing type annotations remain absent; arbitrary framework DSL calls do not establish properties. |
+
+Python accepts a built-in property/getter/setter decorator alone or outside an
+`abc.abstractmethod` decorator. A cached property requires a single recognized
+`functools.cached_property` decorator. Cached properties do not acquire built-in
+property getter/setter semantics. Unknown wrappers around a recognized decorator
+leave the member unresolved. Known ordinary method decorators, including
+`staticmethod`, `classmethod`, `abstractmethod`, `typing.final`, `typing.overload`
+and their supported `typing_extensions` equivalents, remain ordinary methods.
+
+An unresolved Python property candidate retains its method identity and an unresolved
+`PROPERTY_CANDIDATE` member relation. Only its owning declaration's property
+inventory becomes incomplete; reliable sibling properties remain available.
+Public validation requires localized incomplete property coverage for unresolved
+candidate, getter, and setter relations. Removing that limitation while retaining
+the unresolved evidence cannot produce a valid complete inventory.
+
+An inventory of member relations can be complete even when a recorded target is
+unresolved. Inventory completeness and target resolution describe different facts.
+Runtime-generated properties and inherited-member flattening remain outside this
+static boundary.
+
 ## Deliberate boundaries
 
 - A report selects exactly one language. Modwire does not construct cross-language

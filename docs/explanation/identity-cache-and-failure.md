@@ -23,11 +23,10 @@ configuration.
 Callers choose a cache directory, namespace, and capacity. They do not choose cache
 keys or provide source hashes.
 
-CodeMap schema 16 requires tuple element modes and property payloads. Its producer
-descriptors and cache identity separate these observations from schema 15 data.
-Re-extract source when migrating; an omitted mode or payload is invalid and has no
-compatibility default. Enum member types now express their nominal enum, while
-the enum payload carries backing-type evidence separately.
+Tuple element modes and property payloads are explicit. Enum member types express
+their nominal enum; the payload carries backing-type evidence separately.
+Unresolved property candidates require localized incomplete property coverage.
+An empty inventory alone does not establish that no properties exist.
 
 ## Reuse is observable
 
