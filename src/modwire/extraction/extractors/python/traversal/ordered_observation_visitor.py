@@ -101,6 +101,34 @@ class OrderedObservationVisitor:
         return
 
     @visit.register
+    def visit_Attribute(self, node: ast.Attribute, depth: int, context: PythonTraversalContext) -> None:
+        self.dispatch.visit(node.value, depth + 1, context)
+        self.dispatch.visit(node.ctx, depth + 1, context)
+
+    @visit.register
+    def visit_Subscript(self, node: ast.Subscript, depth: int, context: PythonTraversalContext) -> None:
+        self.dispatch.visit(node.value, depth + 1, context)
+        self.dispatch.visit(node.slice, depth + 1, context)
+        self.dispatch.visit(node.ctx, depth + 1, context)
+
+    @visit.register
+    def visit_BinOp(self, node: ast.BinOp, depth: int, context: PythonTraversalContext) -> None:
+        self.dispatch.visit(node.left, depth + 1, context)
+        self.dispatch.visit(node.op, depth + 1, context)
+        self.dispatch.visit(node.right, depth + 1, context)
+
+    @visit.register(ast.Tuple)
+    @visit.register(ast.List)
+    def visit_sequence(self, node: ast.Tuple | ast.List, depth: int, context: PythonTraversalContext) -> None:
+        for element in node.elts:
+            self.dispatch.visit(element, depth + 1, context)
+        self.dispatch.visit(node.ctx, depth + 1, context)
+
+    @visit.register
+    def visit_keyword(self, node: ast.keyword, depth: int, context: PythonTraversalContext) -> None:
+        self.dispatch.visit(node.value, depth + 1, context)
+
+    @visit.register
     def visit_ClassDef(self, node: ast.ClassDef, depth: int, context: PythonTraversalContext) -> None:
         candidate = PythonClassCandidate(
             node,
@@ -191,8 +219,11 @@ class OrderedObservationVisitor:
     def visit_Call(self, node: ast.Call, depth: int, context: PythonTraversalContext) -> None:
         self.dispatch.observe_export_mutation(node.func, node, context)
         self.dispatch.observe_call(context.binding_scope, node)
-        for child in ast.iter_child_nodes(node):
-            self.dispatch.visit(child, depth + 1, context)
+        self.dispatch.visit(node.func, depth + 1, context)
+        for argument in node.args:
+            self.dispatch.visit(argument, depth + 1, context)
+        for keyword in node.keywords:
+            self.dispatch.visit(keyword, depth + 1, context)
 
     @singledispatchmethod
     def observe_call(self, scope: ast.AST, node: ast.Call) -> None:

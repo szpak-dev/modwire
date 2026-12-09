@@ -1,4 +1,4 @@
-from collections.abc import Hashable
+from collections.abc import Callable, Hashable
 from copy import deepcopy
 from functools import cached_property, singledispatchmethod
 
@@ -71,6 +71,10 @@ class IndexedSourceWriter:
         self.schemas: set[int] = set()
         self.reference_schemas: list[dict[str, object]] = []
         self.scalar_fields: list[dict[str, object]] = []
+
+    @cached_property
+    def table_name_dispatch(self) -> Callable[[Hashable], str]:
+        return self.table_name
 
     @cached_property
     def serializers(self) -> tuple[SchemaSerializer, SchemaSerializer]:
@@ -175,7 +179,7 @@ class IndexedSourceWriter:
             reference = self.references[value]
         else:
             handler(value)
-            table = self.table_name(value)
+            table = self.table_name_dispatch(value)
             reference = (table, len(self.tables[table]))
             self.references[value] = reference
             self.tables[table].append(value)
