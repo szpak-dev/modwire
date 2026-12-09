@@ -35,6 +35,13 @@ class OrderedObservationVisitor:
     lambda_bindings: dict[ast.Lambda, ast.Name] = field(default_factory=dict[ast.Lambda, ast.Name])
     call_ordinals: dict[ast.AST, int] = field(default_factory=dict[ast.AST, int])
     unresolved_bindings: dict[ast.AST, set[str]] = field(default_factory=dict[ast.AST, set[str]])
+    assignment_bindings: dict[tuple[ast.AST, str], list[ast.expr]] = field(
+        default_factory=dict[tuple[ast.AST, str], list[ast.expr]]
+    )
+    scope_directives: dict[tuple[ast.AST, str], ast.Global | ast.Nonlocal] = field(
+        default_factory=dict[tuple[ast.AST, str], ast.Global | ast.Nonlocal]
+    )
+    member_mutations: list[tuple[ast.Attribute, ast.AST]] = field(default_factory=list[tuple[ast.Attribute, ast.AST]])
 
     @cached_property
     def dispatch(self) -> PythonObservationDispatch:
@@ -48,6 +55,7 @@ class OrderedObservationVisitor:
             observe_class_property=self.observe_class_property,
             observe_unresolved_binding=self.observe_unresolved_binding,
             observe_member_mutation=self.observe_member_mutation,
+            observe_binding_source=self.observe_binding_source,
             observe_export_mutation=self.observe_export_mutation,
             limit_exports=self.limit_exports,
             limit_property_scope=self.limit_property_scope,
@@ -69,6 +77,9 @@ class OrderedObservationVisitor:
             declaration_relations=tuple(self.declaration_relations),
             inventory=self.inventory,
             unresolved_bindings=self.unresolved_bindings,
+            assignment_bindings={key: tuple(values) for key, values in self.assignment_bindings.items()},
+            scope_directives=self.scope_directives,
+            member_mutations=tuple(self.member_mutations),
         )
 
     def qualified_name(self, context: PythonTraversalContext, name: str) -> str:
@@ -241,7 +252,6 @@ class OrderedObservationVisitor:
     @visit.register
     def visit_Assign(self, node: ast.Assign, depth: int, context: PythonTraversalContext) -> None:
         for target in node.targets:
-            self.dispatch.observe_member_mutation(target, context)
             self.dispatch.observe_assignment(target, node, context)
         if len(node.targets) == 1:
             self.dispatch.bind_lambda(node.value, node.targets[0])
@@ -251,7 +261,6 @@ class OrderedObservationVisitor:
     def visit_AnnAssign(self, node: ast.AnnAssign, depth: int, context: PythonTraversalContext) -> None:
         self.dispatch.observe_assignment(node.target, node, context)
         if node.value is not None:
-            self.dispatch.observe_member_mutation(node.target, context)
             self.dispatch.bind_lambda(node.value, node.target)
             self.dispatch.visit(node.value, depth + 1, context)
 
@@ -275,6 +284,9 @@ class OrderedObservationVisitor:
     def observe_assignment(
         self, target: ast.expr, statement: ast.Assign | ast.AnnAssign, context: PythonTraversalContext
     ) -> None:
+        if statement.value is not None:
+            self.dispatch.observe_binding_source(target, statement.value, context)
+            self.dispatch.observe_member_mutation(target, context)
         self.dispatch.observe_export_mutation(target, statement, context)
         self.dispatch.visit(target, 0, context)
         limitation = self.inventory_limitation(
@@ -290,6 +302,8 @@ class OrderedObservationVisitor:
     def name_assignment(
         self, target: ast.Name, statement: ast.Assign | ast.AnnAssign, context: PythonTraversalContext
     ) -> None:
+        if statement.value is not None:
+            self.record_binding_source(target.id, statement.value, context)
         candidate = PythonValueCandidate(
             statement,
             target,
@@ -324,6 +338,9 @@ class OrderedObservationVisitor:
     def attribute_assignment(
         self, target: ast.Attribute, statement: ast.Assign | ast.AnnAssign, context: PythonTraversalContext
     ) -> None:
+        if statement.value is not None:
+            self.dispatch.observe_member_mutation(target, context)
+        self.dispatch.visit(target, 0, context)
         self.properties.append(
             PythonPropertyCandidate(
                 statement,
@@ -449,7 +466,7 @@ class OrderedObservationVisitor:
 
     @observe_member_mutation.register
     def attribute_member_mutation(self, target: ast.Attribute, context: PythonTraversalContext) -> None:
-        self.record_unresolved_binding(ast.unparse(target), context)
+        self.member_mutations.append((target, context.binding_scope))
 
     @observe_member_mutation.register(ast.Tuple)
     @observe_member_mutation.register(ast.List)
@@ -468,6 +485,7 @@ class OrderedObservationVisitor:
     @observe_member_mutation.register(ast.For)
     @observe_member_mutation.register(ast.AsyncFor)
     def loop_member_mutation(self, target: ast.For | ast.AsyncFor, context: PythonTraversalContext) -> None:
+        self.dispatch.observe_binding_source(target.target, target.iter, context)
         self.dispatch.observe_member_mutation(target.target, context)
 
     @observe_member_mutation.register(ast.With)
@@ -476,6 +494,88 @@ class OrderedObservationVisitor:
         for item in target.items:
             if item.optional_vars is not None:
                 self.dispatch.observe_member_mutation(item.optional_vars, context)
+
+    @observe_member_mutation.register(ast.ListComp)
+    @observe_member_mutation.register(ast.SetComp)
+    @observe_member_mutation.register(ast.DictComp)
+    @observe_member_mutation.register(ast.GeneratorExp)
+    def comprehension_member_mutation(
+        self,
+        target: ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp,
+        context: PythonTraversalContext,
+    ) -> None:
+        for generator in target.generators:
+            self.dispatch.observe_binding_source(generator.target, generator.iter, context)
+            self.dispatch.observe_member_mutation(generator.target, context)
+
+    @observe_member_mutation.register
+    def named_member_mutation(self, target: ast.NamedExpr, context: PythonTraversalContext) -> None:
+        self.dispatch.observe_binding_source(target.target, target.value, context)
+
+    @observe_member_mutation.register
+    def match_member_mutation(self, target: ast.Match, context: PythonTraversalContext) -> None:
+        for case in target.cases:
+            self.dispatch.observe_binding_source(case.pattern, target.subject, context)
+
+    @singledispatchmethod
+    def observe_binding_source(self, target: ast.AST, value: ast.expr, context: PythonTraversalContext) -> None:
+        return
+
+    @observe_binding_source.register
+    def named_binding_source(self, target: ast.Name, value: ast.expr, context: PythonTraversalContext) -> None:
+        self.record_binding_source(target.id, value, context)
+
+    def record_binding_source(self, name: str, value: ast.expr, context: PythonTraversalContext) -> None:
+        key = (context.binding_scope, name)
+        if key not in self.assignment_bindings:
+            self.assignment_bindings[key] = []
+        self.assignment_bindings[key].append(value)
+
+    @observe_binding_source.register(ast.Tuple)
+    @observe_binding_source.register(ast.List)
+    def sequence_binding_source(
+        self, target: ast.Tuple | ast.List, value: ast.expr, context: PythonTraversalContext
+    ) -> None:
+        for element in target.elts:
+            self.dispatch.observe_binding_source(element, value, context)
+
+    @observe_binding_source.register
+    def starred_binding_source(self, target: ast.Starred, value: ast.expr, context: PythonTraversalContext) -> None:
+        self.dispatch.observe_binding_source(target.value, value, context)
+
+    @observe_binding_source.register(ast.MatchAs)
+    @observe_binding_source.register(ast.MatchStar)
+    def capture_binding_source(
+        self, target: ast.MatchAs | ast.MatchStar, value: ast.expr, context: PythonTraversalContext
+    ) -> None:
+        if target.name is not None:
+            self.record_binding_source(target.name, value, context)
+        for child in ast.iter_child_nodes(target):
+            self.dispatch.observe_binding_source(child, value, context)
+
+    @observe_binding_source.register(ast.MatchSequence)
+    @observe_binding_source.register(ast.MatchOr)
+    def sequence_pattern_binding_source(
+        self, target: ast.MatchSequence | ast.MatchOr, value: ast.expr, context: PythonTraversalContext
+    ) -> None:
+        for pattern in target.patterns:
+            self.dispatch.observe_binding_source(pattern, value, context)
+
+    @observe_binding_source.register
+    def mapping_pattern_binding_source(
+        self, target: ast.MatchMapping, value: ast.expr, context: PythonTraversalContext
+    ) -> None:
+        if target.rest is not None:
+            self.record_binding_source(target.rest, value, context)
+        for pattern in target.patterns:
+            self.dispatch.observe_binding_source(pattern, value, context)
+
+    @observe_binding_source.register
+    def class_pattern_binding_source(
+        self, target: ast.MatchClass, value: ast.expr, context: PythonTraversalContext
+    ) -> None:
+        for pattern in (*target.patterns, *target.kwd_patterns):
+            self.dispatch.observe_binding_source(pattern, value, context)
 
     @visit.register
     def visit_Name(self, node: ast.Name, depth: int, context: PythonTraversalContext) -> None:
@@ -505,7 +605,7 @@ class OrderedObservationVisitor:
         self, node: ast.Global | ast.Nonlocal, depth: int, context: PythonTraversalContext
     ) -> None:
         for name in node.names:
-            self.record_unresolved_binding(name, context)
+            self.scope_directives[(context.binding_scope, name)] = node
 
     @visit.register(ast.MatchAs)
     @visit.register(ast.MatchStar)

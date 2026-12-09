@@ -111,6 +111,39 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
             "member_starred",
             "member_loop",
             "member_with",
+            "member_list_comprehension",
+            "member_set_comprehension",
+            "member_dict_comprehension",
+            "member_generator",
+            "member_alias_rebound",
+            "member_alias_reimported",
+            "member_alias_assignment",
+            "member_alias_chain",
+            "member_global",
+            "member_named_alias",
+            "member_unpacked_alias",
+            "member_long_alias_chain",
+            "member_nonlocal",
+            "member_global_alias",
+            "member_global_import",
+            "member_loop_alias",
+            "member_conditional_alias",
+            "member_boolean_alias",
+            "member_global_rebinding",
+            "member_global_reimport",
+            "member_pattern_capture",
+            "member_starred_rhs",
+            "member_comprehension_output",
+            "member_global_delete",
+            "member_global_declaration",
+            "member_mapping_capture",
+            "member_subscript_alias",
+            "member_subscript_receiver",
+            "member_conditional_receiver",
+            "member_nonlocal_chain",
+            "member_nonlocal_global_middle",
+            "member_target_named_alias",
+            "member_annotated_target_alias",
         ),
     )
     def test_mutated_library_members_keep_method_local_uncertainty(self, scenario: str) -> None:
@@ -269,7 +302,20 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         assert relation.target.declaration_id == property_.declaration_id
 
     @pytest.mark.parametrize(
-        "scenario", ("member_annotation_only", "member_unrelated", "member_parameter", "member_local_owner")
+        "scenario",
+        (
+            "member_annotation_only",
+            "member_unrelated",
+            "member_parameter",
+            "member_local_owner",
+            "member_alias_cycle",
+            "member_expanding_cycle",
+            "member_nonlocal_parameter",
+            "member_nonlocal_parameter_assignment",
+            "member_nonlocal_with",
+            "member_nonlocal_parameter_chain",
+            "member_global_declaration_only",
+        ),
     )
     def test_unrelated_member_statements_preserve_proven_cached_properties(self, scenario: str) -> None:
         self.copy_python_scenario(f"supported/{scenario}.py")
