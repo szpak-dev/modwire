@@ -345,3 +345,11 @@ scenarios:
   mappings:
   - authored: src/Example.php
     canonical: php/src/Example.php
+
+- scenario: computed-properties
+  fixture:
+    kind: capability
+    role: computed_properties
+  mappings:
+  - authored: src/Example.php
+    canonical: php/src/Example.php

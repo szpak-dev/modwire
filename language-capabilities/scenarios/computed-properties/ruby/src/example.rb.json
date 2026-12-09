@@ -1,0 +1,457 @@
+{
+  "declarations": [
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleProperties",
+      "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleOrdinary",
+      "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleEmpty",
+      "declaration_kind": "class"
+    }
+  ],
+  "callables": [
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleOrdinary.get_example",
+      "callable_kind": "instance_method"
+    }
+  ],
+  "attributes": [
+    {
+      "kind": "attribute",
+      "owner": "ExampleProperties",
+      "name": "example_read",
+      "member_kind": "instance"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleProperties",
+      "name": "example_write",
+      "member_kind": "instance"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleProperties",
+      "name": "example_value",
+      "member_kind": "instance"
+    }
+  ],
+  "property_types": [
+    {
+      "owner": "ExampleProperties",
+      "name": "example_read",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "attribute_declaration"
+      ]
+    },
+    {
+      "owner": "ExampleProperties",
+      "name": "example_write",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "attribute_declaration"
+      ]
+    },
+    {
+      "owner": "ExampleProperties",
+      "name": "example_value",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "absent"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "attribute_declaration"
+      ]
+    }
+  ],
+  "namespaces": [],
+  "signatures": {},
+  "spans": [],
+  "owners": [
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_read",
+        "ordinal": 39,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_write",
+        "ordinal": 67,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 98,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "method",
+        "qualified_name": "ExampleOrdinary.get_example",
+        "ordinal": 141,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 117,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      }
+    ]
+  ],
+  "unresolved_methods": [],
+  "parameters": {},
+  "returns": {},
+  "placements": [
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 117,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleEmpty",
+        "ordinal": 173,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "method",
+        "qualified_name": "ExampleOrdinary.get_example",
+        "ordinal": 141,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "ruby/src/example.rb",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 117,
+            "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_read",
+        "ordinal": 39,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "ruby/src/example.rb",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 1,
+            "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_write",
+        "ordinal": 67,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "ruby/src/example.rb",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 1,
+            "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 98,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "ruby/src/example.rb",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 1,
+            "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ]
+  ],
+  "exports": [],
+  "relations": [],
+  "inventory": {
+    "declarations": {
+      "status": "complete",
+      "limitations": []
+    },
+    "functions": {
+      "status": "complete",
+      "limitations": []
+    },
+    "values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "anonymous_callables": {
+      "status": "complete",
+      "limitations": []
+    },
+    "namespaces": {
+      "status": "complete",
+      "limitations": []
+    },
+    "exports": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "unresolved_methods": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "complete",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
+    }
+  },
+  "member_inventories": [
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "not_applicable",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 117,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "not_applicable",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "ruby/src/example.rb",
+        "family": "class",
+        "qualified_name": "ExampleEmpty",
+        "ordinal": 173,
+        "content_digest": "d6e5107fff5f0baac59fff771e896ef880c8fd8a72558a0b1ee17f462c02103b"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "not_applicable",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ]
+  ],
+  "gaps": {}
+}

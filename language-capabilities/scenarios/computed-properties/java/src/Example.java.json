@@ -1,0 +1,371 @@
+{
+  "declarations": [
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleProperties",
+      "declaration_kind": "annotation"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleOrdinary",
+      "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleEmpty",
+      "declaration_kind": "class"
+    }
+  ],
+  "callables": [
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleOrdinary.get_example",
+      "callable_kind": "instance_method"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleProperties.example_value",
+      "callable_kind": "instance_method"
+    }
+  ],
+  "attributes": [
+    {
+      "kind": "attribute",
+      "owner": "ExampleProperties",
+      "name": "example_value",
+      "member_kind": "instance"
+    }
+  ],
+  "property_types": [
+    {
+      "owner": "ExampleProperties",
+      "name": "example_value",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "String"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "accessor"
+      ]
+    }
+  ],
+  "namespaces": [],
+  "signatures": {},
+  "spans": [],
+  "owners": [
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "method",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 8589934597,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "source_id": "java/src/Example.java",
+        "family": "interface",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 4294967297,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 8589934597,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "source_id": "java/src/Example.java",
+        "family": "interface",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 4294967297,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "method",
+        "qualified_name": "ExampleOrdinary.get_example",
+        "ordinal": 21474836485,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "source_id": "java/src/Example.java",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 17179869185,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      }
+    ]
+  ],
+  "unresolved_methods": [],
+  "parameters": {},
+  "returns": {},
+  "placements": [
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "interface",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 4294967297,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 17179869185,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "class",
+        "qualified_name": "ExampleEmpty",
+        "ordinal": 30064771073,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "method",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 8589934597,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "java/src/Example.java",
+            "family": "interface",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 4294967297,
+            "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "method",
+        "qualified_name": "ExampleOrdinary.get_example",
+        "ordinal": 21474836485,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "java/src/Example.java",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 17179869185,
+            "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 8589934597,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "java/src/Example.java",
+            "family": "interface",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 4294967297,
+            "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ]
+  ],
+  "exports": [],
+  "relations": [],
+  "inventory": {
+    "declarations": {
+      "status": "complete",
+      "limitations": []
+    },
+    "functions": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "anonymous_callables": {
+      "status": "complete",
+      "limitations": []
+    },
+    "namespaces": {
+      "status": "complete",
+      "limitations": []
+    },
+    "exports": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "unresolved_methods": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
+    }
+  },
+  "member_inventories": [
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "interface",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 4294967297,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 17179869185,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "java/src/Example.java",
+        "family": "class",
+        "qualified_name": "ExampleEmpty",
+        "ordinal": 30064771073,
+        "content_digest": "6ab01e37271bda70bafff951216a6a2f18195e6cb59ec718c24ef4cf0ebecf1a"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ]
+  ],
+  "gaps": {}
+}

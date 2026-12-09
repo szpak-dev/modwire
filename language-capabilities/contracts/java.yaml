@@ -38,6 +38,10 @@ fixtures:
     root: tests/fixtures/code_map/tuple_enum/java
     sources:
     - src/Example.java
+  computed_properties:
+    root: tests/fixtures/code_map/computed_properties/java
+    sources:
+    - src/Example.java
 
 capabilities:
   sources:

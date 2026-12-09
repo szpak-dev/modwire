@@ -38,6 +38,10 @@ fixtures:
     root: tests/fixtures/code_map/tuple_enum/php
     sources:
     - src/Example.php
+  computed_properties:
+    root: tests/fixtures/code_map/computed_properties/php
+    sources:
+    - src/Example.php
 
 capabilities:
   sources:
