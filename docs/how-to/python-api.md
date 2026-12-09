@@ -20,6 +20,43 @@ without reaching into extractor internals. The repository test suite executes th
 file, so its configuration, public imports, and expected result cannot drift as
 unchecked prose.
 
+## Observe files without selecting a language
+
+Use `observe_files` when a tool needs to establish templates, configuration, binary
+assets, or source files without parsing them:
+
+```python
+from modwire.application import ModwireApplication, ScanPolicy
+
+application = ModwireApplication.create()
+policy = ScanPolicy(excluded_patterns=(".git/**", ".modwire/**", "vendor/**"))
+observation = application.observe_files(".", policy)
+identity = observation.identity()
+paths = tuple(entry.relative_path for entry in observation.entries)
+```
+
+The immutable `FileObservation` contains root-relative POSIX paths and SHA-256
+content digests, ordered by path. It requires no language runtime. `len(entries)`
+is the included regular-file count; `coverage` is complete within the effective
+policy. An empty successful observation establishes that no regular files were
+included. It says nothing about excluded or pruned paths. Filesystem failures raise
+`InvalidSourceRootError` or `SourceAccessError`, rather than returning a partial
+inventory.
+
+The identity changes with included file additions, removals, renames, content edits,
+or the effective policy. The resolved root and diagnostic exclusion/pruning counts
+are metadata outside the content identity. The observation covers a traversal
+interval, not an atomic filesystem snapshot.
+
+Directory symlinks are followed only when `follow_symlinks=True`, with cycle
+pruning. File symlinks to regular files retain their root-relative alias. Broken
+or inaccessible included targets fail explicitly. Non-regular entries such as
+sockets and FIFOs are not read. Exclusions take effect before file-type inspection.
+
+Use `observe_sources` when the result will feed language extraction or cached map
+generation. `FileObservation` has its own versioned identity and does not replace
+`SourceObservation` or change source/cache identities.
+
 ## Read collection and enum evidence
 
 Inspect a tuple node's `SourceTupleTypeForm.element_mode`. `FIXED` means its

@@ -1,6 +1,4 @@
-import hashlib
 import json
-import os
 import shutil
 import subprocess
 from collections.abc import Hashable, Mapping
@@ -23,7 +21,6 @@ from ....extraction.extractors.models.extractor_runtime import ExtractorRuntime
 from ....extraction.extractors.models.native_output_format import NativeOutputFormat
 from ....extraction.extractors.models.source_parse_error import SourceParseError
 from ....shared.code.contracts.identity_resolver import IdentityResolver
-from ....shared.code.contracts.path_matcher import PathMatcher
 from ....shared.code.models.failures.code_validation_error import CodeValidationError
 from ....shared.code.models.immutable_code_record import ImmutableCodeRecord
 from ....shared.code.models.immutable_code_value import ImmutableCodeValue
@@ -41,13 +38,16 @@ from ..models.extractor_contract_violation import ExtractorContractViolation
 from ..models.extractor_execution_error import ExtractorExecutionError
 from ..models.extractor_resource_error import ExtractorResourceError
 from ..models.extractor_unavailable_error import ExtractorUnavailableError
-from ..models.invalid_source_root_error import InvalidSourceRootError
+from ..models.file_scan_limit import FileScanLimit
 from ..models.source_access_error import SourceAccessError
 from ..models.source_entry import SourceEntry
 from ..models.source_observation import SourceObservation
 from ..models.source_observation_invalidated_error import SourceObservationInvalidatedError
 from ..transport.output_reader import ExtractorBatchOutputReader
 from ..transport.source_file_factory import SourceFileFactory
+from .file_content_reader import FileContentReader
+from .file_scanner import FileScanner
+from .source_file_selection import SourceFileSelection
 from .source_manifest_builder import SourceManifestBuilder
 
 
@@ -56,7 +56,8 @@ from .source_manifest_builder import SourceManifestBuilder
 class BatchSourceReader(SourceReader):
     identities: IdentityResolver
     files: SourceFileFactory
-    paths: PathMatcher
+    scanner: FileScanner
+    content: FileContentReader
     manifests: SourceManifestBuilder
     output: ExtractorBatchOutputReader
     planners: Mapping[Hashable, SourceBatchPlanner]
@@ -67,15 +68,11 @@ class BatchSourceReader(SourceReader):
             raise ExtractorUnavailableError(runtime.descriptor.language, executable)
 
     def has_source_files(self, request: ExtractionRequest, policy: ScanPolicy) -> bool:
-        root = Path(request.root)
-        try:
-            resolved_root = root.resolve()
-            if not resolved_root.is_dir():
-                raise InvalidSourceRootError(str(root))
-            source_paths, _, _ = self._discover_source_files(request, resolved_root, policy, limit=1)
-        except OSError as error:
-            raise SourceAccessError(str(root), "inspect") from error
-        return bool(source_paths)
+        root = self.scanner.resolve_root(request.root)
+        discovery = self.scanner.discover(
+            root, policy, SourceFileSelection(request.runtime.file_extensions), FileScanLimit.FIRST_MATCH
+        )
+        return bool(discovery.paths)
 
     def extract_source(self, request: ExtractionRequest, policy: ScanPolicy) -> SourceExtraction:
         observation = self.observe(request, policy)
@@ -96,26 +93,20 @@ class BatchSourceReader(SourceReader):
         ).validate_manifest_sources()
 
     def observe(self, request: ExtractionRequest, policy: ScanPolicy) -> SourceObservation:
-        root = Path(request.root)
-        try:
-            resolved_root = root.resolve()
-            if not resolved_root.is_dir():
-                raise InvalidSourceRootError(str(root))
-            request = request.model_copy(update={"root": str(resolved_root)})
-            source_paths, files_excluded, directories_pruned = self._discover_source_files(
-                request, resolved_root, policy, limit=None
-            )
-            with ThreadPoolExecutor(max_workers=request.batch_config.max_workers) as executor:
-                entries = tuple(executor.map(self.observe_entry, repeat(resolved_root), source_paths))
-        except OSError as error:
-            raise SourceAccessError(str(root), "observe") from error
+        resolved_root = self.scanner.resolve_root(request.root)
+        request = request.model_copy(update={"root": str(resolved_root)})
+        discovery = self.scanner.discover(
+            resolved_root, policy, SourceFileSelection(request.runtime.file_extensions), FileScanLimit.COMPLETE
+        )
+        with ThreadPoolExecutor(max_workers=request.batch_config.max_workers) as executor:
+            entries = tuple(executor.map(self.observe_entry, repeat(resolved_root), discovery.paths))
         runtime = self.manifests.observe(request)
         return SourceObservation.model_construct(
             request=request,
             entries=entries,
-            files_found=len(source_paths),
-            files_excluded=files_excluded,
-            directories_pruned=directories_pruned,
+            files_found=len(discovery.paths),
+            files_excluded=discovery.files_excluded,
+            directories_pruned=discovery.directories_pruned,
             manifest=self.manifests.build(policy, runtime, entries),
         )
 
@@ -160,22 +151,19 @@ class BatchSourceReader(SourceReader):
 
     def validate_observation(self, observation: SourceObservation) -> None:
         root = Path(observation.request.root)
-        try:
-            current_paths, _, _ = self._discover_source_files(
-                observation.request,
-                root,
-                observation.manifest.policy,
-                limit=None,
-            )
-            with ThreadPoolExecutor(max_workers=observation.request.batch_config.max_workers) as executor:
-                current = {
-                    path.relative_to(root).as_posix(): content_digest
-                    for path, content_digest in zip(
-                        current_paths, executor.map(self.read_digest, current_paths), strict=True
-                    )
-                }
-        except OSError as error:
-            raise SourceAccessError(str(root), "validate observation for") from error
+        discovery = self.scanner.discover(
+            root,
+            observation.manifest.policy,
+            SourceFileSelection(observation.request.runtime.file_extensions),
+            FileScanLimit.COMPLETE,
+        )
+        with ThreadPoolExecutor(max_workers=observation.request.batch_config.max_workers) as executor:
+            current = {
+                path.relative_to(root).as_posix(): content_digest
+                for path, content_digest in zip(
+                    discovery.paths, executor.map(self.content.read_digest, discovery.paths), strict=True
+                )
+            }
         observed = {entry.relative_path: (entry.source_id, entry.content_digest) for entry in observation.entries}
         added = tuple(
             sorted(
@@ -192,59 +180,6 @@ class BatchSourceReader(SourceReader):
         )
         if added or removed or changed:
             raise SourceObservationInvalidatedError(added, removed, changed)
-
-    def _discover_source_files(
-        self, request: ExtractionRequest, root: Path, policy: ScanPolicy, limit: int | None
-    ) -> tuple[list[Path], int, int]:
-        source_paths: list[Path] = []
-        files_excluded = 0
-        directories_pruned = 0
-        extensions = request.runtime.file_extensions
-        visited_directories: set[tuple[int, int]] = set()
-        for current_root, dir_names, file_names in os.walk(
-            root,
-            followlinks=policy.follow_symlinks,
-            onerror=self.raise_source_access_error,
-        ):
-            current_path = Path(current_root)
-            if policy.follow_symlinks:
-                status = current_path.stat()
-                identity = (status.st_dev, status.st_ino)
-                if identity in visited_directories:
-                    directories_pruned += 1
-                    dir_names.clear()
-                    continue
-                visited_directories.add(identity)
-            included_directories: list[str] = []
-            for dir_name in dir_names:
-                directory = current_path / dir_name
-                if self._is_excluded_path(policy, root, directory):
-                    directories_pruned += 1
-                else:
-                    included_directories.append(dir_name)
-            dir_names[:] = included_directories
-            for file_name in file_names:
-                file_path = current_path / file_name
-                if file_path.suffix.lower() in extensions:
-                    if self._is_excluded_path(policy, root, file_path):
-                        files_excluded += 1
-                    else:
-                        source_paths.append(file_path.absolute())
-                        if limit is not None and len(source_paths) >= limit:
-                            return (sorted(source_paths), files_excluded, directories_pruned)
-        return (sorted(source_paths), files_excluded, directories_pruned)
-
-    def raise_source_access_error(self, error: OSError) -> None:
-        path = error.filename or "unknown"
-        raise SourceAccessError(path, "walk") from error
-
-    def _is_excluded_path(self, policy: ScanPolicy, root: Path, path: Path) -> bool:
-        if not policy.excluded_patterns:
-            return False
-        relative_path = path.relative_to(root).as_posix()
-        return any(
-            self.paths.match(relative_path, pattern, scope=True) is not None for pattern in policy.excluded_patterns
-        )
 
     def _extract_batch(
         self,
@@ -404,20 +339,14 @@ class BatchSourceReader(SourceReader):
             files[file_id] = source_file
 
     def observe_entry(self, root: Path, path: Path) -> SourceEntry:
-        content = path.read_bytes()
+        content = self.content.read(path)
         line_count = content.count(b"\n") + content.count(b"\r") - content.count(b"\r\n")
         if content and not content.endswith((b"\n", b"\r")):
             line_count += 1
         return SourceEntry(
             source_id=self.identities.file_id(str(root), str(path)),
             relative_path=path.relative_to(root).as_posix(),
-            content_digest=self.digest(content),
+            content_digest=self.content.digest(content),
             path=str(path),
             line_count=line_count,
         )
-
-    def read_digest(self, path: Path) -> str:
-        return self.digest(path.read_bytes())
-
-    def digest(self, content: bytes) -> str:
-        return hashlib.sha256(content).hexdigest()

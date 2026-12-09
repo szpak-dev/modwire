@@ -28,6 +28,20 @@ their nominal enum; the payload carries backing-type evidence separately.
 Unresolved property candidates require localized incomplete property coverage.
 An empty inventory alone does not establish that no properties exist.
 
+## File identity is independent of extraction
+
+`observe_files(root, policy)` captures included regular files without selecting a
+language or starting an extractor. Its `modwire.file-observation.v1` identity hashes
+the schema discriminator, effective scan policy, complete coverage and ordered
+path/content-digest entries. It excludes the root location and diagnostic counts.
+Matching included files and policy therefore retain the same identity after moving
+the tree, while an included file change invalidates it.
+
+Successful file observations certify complete coverage only within their policy.
+Excluded and pruned paths remain unobserved; a filesystem error produces a typed
+failure, never a partial-success observation. This contract does not alter source
+manifests, extractor schemas, or persistent-cache identities.
+
 ## Reuse is observable
 
 Diagnostic API variants return `CachedResult` values. Each result includes a
