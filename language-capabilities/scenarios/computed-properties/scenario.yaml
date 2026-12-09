@@ -1,0 +1,77 @@
+{
+  "kind": "source_facts",
+  "policy": {},
+  "sources": {
+    "python/src/example.py": "language-capabilities/scenarios/computed-properties/python/src/example.py.json",
+    "typescript/src/example.ts": "language-capabilities/scenarios/computed-properties/typescript/src/example.ts.json",
+    "java/src/Example.java": "language-capabilities/scenarios/computed-properties/java/src/Example.java.json",
+    "php/src/Example.php": "language-capabilities/scenarios/computed-properties/php/src/Example.php.json",
+    "ruby/src/example.rb": "language-capabilities/scenarios/computed-properties/ruby/src/example.rb.json"
+  },
+  "features": {
+    "accessor_properties": {
+      "python": {
+        "applicable": true,
+        "reason": "Built-in and cached descriptors retain property evidence and exact method relations.",
+        "evidence": [
+          "computed-properties"
+        ]
+      },
+      "typescript": {
+        "applicable": true,
+        "reason": "Native getter and setter declarations retain a shared property.",
+        "evidence": [
+          "computed-properties"
+        ]
+      },
+      "java": {
+        "applicable": true,
+        "reason": "Annotation members retain accessor property evidence; conventional getters remain methods.",
+        "evidence": [
+          "computed-properties"
+        ]
+      },
+      "ruby": {
+        "applicable": true,
+        "reason": "Native attr declarations retain properties with absent type evidence.",
+        "evidence": [
+          "computed-properties"
+        ]
+      },
+      "php": {
+        "applicable": false,
+        "reason": "Hooked fields remain properties but hook method binding is explicitly unsupported.",
+        "evidence": []
+      }
+    },
+    "cached_properties": {
+      "python": {
+        "applicable": true,
+        "reason": "Proven functools.cached_property bindings retain property type and owner.",
+        "evidence": [
+          "computed-properties"
+        ]
+      },
+      "typescript": {
+        "applicable": false,
+        "reason": "Framework cached-property decorators are outside native accessor support.",
+        "evidence": []
+      },
+      "java": {
+        "applicable": false,
+        "reason": "No cached-property annotation inference is supported.",
+        "evidence": []
+      },
+      "ruby": {
+        "applicable": false,
+        "reason": "Arbitrary cache-related DSL calls are outside native attr support.",
+        "evidence": []
+      },
+      "php": {
+        "applicable": false,
+        "reason": "Framework cached-property annotations are outside native property support.",
+        "evidence": []
+      }
+    }
+  }
+}

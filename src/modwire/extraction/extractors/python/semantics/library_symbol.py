@@ -36,5 +36,6 @@ class PythonLibrarySymbol(StrEnum):
     INTEGER_FLAG = "enum.IntFlag"
     STRING_ENUM = "enum.StrEnum"
     BUILTIN_PROPERTY = "builtins.property"
+    CACHED_PROPERTY = "functools.cached_property"
     PROPERTY_GETTER = "builtins.property.getter"
     PROPERTY_SETTER = "builtins.property.setter"

@@ -347,3 +347,11 @@ scenarios:
   mappings:
   - authored: src/example.py
     canonical: python/src/example.py
+
+- scenario: computed-properties
+  fixture:
+    kind: capability
+    role: computed_properties
+  mappings:
+  - authored: src/example.py
+    canonical: python/src/example.py

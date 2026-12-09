@@ -1,0 +1,12 @@
+import functools
+from example_external import example_unknown
+
+{None for functools.cached_property in (example_unknown,)}
+
+
+class ExampleProperties:
+    example_sibling: int = 1
+
+    @functools.cached_property
+    def example_value(self) -> str:
+        return "example"

@@ -1,0 +1,479 @@
+{
+  "declarations": [
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleProperties",
+      "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleOrdinary",
+      "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleEmpty",
+      "declaration_kind": "class"
+    }
+  ],
+  "callables": [
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleOrdinary.get_example",
+      "callable_kind": "instance_method"
+    }
+  ],
+  "attributes": [
+    {
+      "kind": "attribute",
+      "owner": "ExampleProperties",
+      "name": "example_value",
+      "member_kind": "instance"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleProperties",
+      "name": "example_sibling",
+      "member_kind": "instance"
+    }
+  ],
+  "property_types": [
+    {
+      "owner": "ExampleProperties",
+      "name": "example_value",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "string"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "field"
+      ]
+    },
+    {
+      "owner": "ExampleProperties",
+      "name": "example_sibling",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "int"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "field"
+      ]
+    }
+  ],
+  "namespaces": [],
+  "signatures": {},
+  "spans": [],
+  "owners": [
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 51,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 7,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_sibling",
+        "ordinal": 103,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 7,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "method",
+        "qualified_name": "ExampleOrdinary.get_example",
+        "ordinal": 155,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 127,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      }
+    ]
+  ],
+  "unresolved_methods": [],
+  "parameters": {},
+  "returns": {},
+  "placements": [
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 7,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 127,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleEmpty",
+        "ordinal": 206,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "method",
+        "qualified_name": "ExampleOrdinary.get_example",
+        "ordinal": 155,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 127,
+            "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 51,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 7,
+            "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_sibling",
+        "ordinal": 103,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 7,
+            "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ]
+  ],
+  "exports": [
+    {
+      "name": "ExampleProperties",
+      "local_name": "ExampleProperties",
+      "kind": "class",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 7,
+            "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExampleOrdinary",
+      "local_name": "ExampleOrdinary",
+      "kind": "class",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 127,
+            "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExampleEmpty",
+      "local_name": "ExampleEmpty",
+      "kind": "class",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "php/src/Example.php",
+            "family": "class",
+            "qualified_name": "ExampleEmpty",
+            "ordinal": 206,
+            "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+          }
+        ]
+      }
+    }
+  ],
+  "relations": [],
+  "inventory": {
+    "declarations": {
+      "status": "complete",
+      "limitations": []
+    },
+    "functions": {
+      "status": "complete",
+      "limitations": []
+    },
+    "values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "anonymous_callables": {
+      "status": "complete",
+      "limitations": []
+    },
+    "namespaces": {
+      "status": "complete",
+      "limitations": []
+    },
+    "exports": {
+      "status": "complete",
+      "limitations": []
+    },
+    "unresolved_methods": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "incomplete",
+      "limitations": [
+        {
+          "kind": "unsupported_syntax",
+          "location": {
+            "kind": "source",
+            "start_line": 3,
+            "end_line": 3
+          },
+          "description": "Property hook method binding is not represented."
+        }
+      ]
+    }
+  },
+  "member_inventories": [
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 7,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 127,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "php/src/Example.php",
+        "family": "class",
+        "qualified_name": "ExampleEmpty",
+        "ordinal": 206,
+        "content_digest": "adcb81217e25799b635c3924c8bc4e4295345e6320e80a9efecff9a6e710f7d3"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ]
+  ],
+  "gaps": {}
+}

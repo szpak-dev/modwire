@@ -22,7 +22,7 @@ from .code_map_producer import CodeMapProducer
 
 
 class CodeMap(ValueModel):
-    schema_version: ClassVar[int] = 16
+    schema_version: ClassVar[int] = 17
     """Version of the published document schema."""
     language: str = Field(description="Source language identifier.")
     producer: CodeMapProducer = Field(

@@ -51,6 +51,10 @@ fixtures:
     root: tests/fixtures/code_map/tuple_enum/typescript
     sources:
     - src/example.ts
+  computed_properties:
+    root: tests/fixtures/code_map/computed_properties/typescript
+    sources:
+    - src/example.ts
 
 capabilities:
   sources:

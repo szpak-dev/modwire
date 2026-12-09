@@ -25,9 +25,11 @@ from ......shared.code.models.values.source_property_payload_kind import SourceP
 from ...observations.property_candidate import PythonPropertyCandidate
 from ...observations.source_context import PythonSourceContext
 from ...observations.source_observation import PythonSourceObservation
+from ..accessors.context import PythonAccessorContext
+from ..accessors.kind import PythonAccessorKind
+from ..accessors.reader import PythonAccessorReader
 from ..catalog import PythonSemanticCatalog
 from ..contribution import PythonSemanticContribution
-from ..library_symbol import PythonLibrarySymbol
 from ..policies.declaration_identity_factory import PythonDeclarationIdentityFactory
 from ..policies.source_type_reader import PythonSourceTypeReader
 from ..properties.classifier import PythonPropertyClassifier
@@ -41,6 +43,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
     properties: PythonPropertyClassifier
     identities: PythonDeclarationIdentityFactory
     types: PythonSourceTypeReader
+    accessors: PythonAccessorReader
 
     @cached_property
     def owner_dispatch(
@@ -67,7 +70,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
         ] = {}
         member_relations: list[SourceMemberRelation] = []
         active_properties: dict[tuple[ast.AST, str], DeclarationIdentity] = {}
-        class_ids = {catalog.scope_identities[item.node] for item in observation.classes}
+        class_nodes = {catalog.scope_identities[item.node]: item.node for item in observation.classes}
         for candidate in observation.properties:
             if (
                 candidate.target in catalog.scope_identities
@@ -77,15 +80,11 @@ class PropertySemanticContributor(PythonSemanticContributor):
             annotation_context = PythonTypeContext(
                 context, catalog, candidate.binding_scope, frozenset()
             ).for_declaration(candidate.statement)
-            role = self.accessor_symbol(candidate.statement, annotation_context, active_properties)
-            binding = (candidate.binding_scope, candidate.name)
-            if role is PythonLibrarySymbol.UNRECOGNIZED:
-                if binding in active_properties:
-                    del active_properties[binding]
-                if candidate.statement in catalog.callable_kinds:
-                    continue
+            accessor = self.accessors.read(PythonAccessorContext(candidate, annotation_context, active_properties))
+            if accessor.kind is PythonAccessorKind.ORDINARY and candidate.statement in catalog.callable_kinds:
+                continue
             owner, kind = self.owner_dispatch(candidate.target, candidate, catalog, annotation_context)
-            if owner.kind is SourceBindingKind.UNRESOLVED or owner.declaration_id not in class_ids:
+            if owner.kind is SourceBindingKind.UNRESOLVED or owner.declaration_id not in class_nodes:
                 start, end = candidate.source_span
                 catalog.inventory.unowned_properties.append(
                     InventoryLimitation(
@@ -96,10 +95,30 @@ class PropertySemanticContributor(PythonSemanticContributor):
                 )
                 continue
             owner_id = owner.declaration_id
+            if accessor.kind is PythonAccessorKind.UNRESOLVED:
+                start, end = candidate.source_span
+                catalog.inventory.properties[class_nodes[owner_id]].append(
+                    InventoryLimitation(
+                        kind=InventoryLimitationKind.UNSUPPORTED_SYNTAX,
+                        location=InventorySourceLocation(start_line=start, end_line=end),
+                        description=f"Decorated method {candidate.name} has unresolved property semantics.",
+                    )
+                )
+                member_relations.append(
+                    SourceMemberRelation(
+                        source_declaration_id=catalog.scope_identities[candidate.statement],
+                        kind=SourceMemberRelationKind.PROPERTY_CANDIDATE,
+                        target=SourceUnresolvedTarget(reason=accessor.reason),
+                    )
+                )
+                continue
             if owner_id not in by_class:
                 by_class[owner_id] = {}
             properties = by_class[owner_id]
-            if role is PythonLibrarySymbol.PROPERTY_SETTER:
+            if (
+                accessor.kind is PythonAccessorKind.RESOLVED
+                and accessor.relation_kind is SourceMemberRelationKind.SETTER_OF
+            ):
                 key = (candidate.name, kind, SourcePropertyPayloadKind.ORDINARY)
                 current = properties[key]
                 properties[key] = replace(
@@ -121,7 +140,6 @@ class PropertySemanticContributor(PythonSemanticContributor):
                         target=SourceResolvedTarget(declaration_id=current.declaration_id),
                     )
                 )
-                active_properties[binding] = catalog.scope_identities[candidate.statement]
                 continue
             identity = self.identities.create(
                 context, DeclarationFamily.PROPERTY, f"{owner_id.qualified_name}.{candidate.name}", candidate.ordinal
@@ -131,12 +149,11 @@ class PropertySemanticContributor(PythonSemanticContributor):
             )
             key = (incoming.name, incoming.member_kind, incoming.payload.kind)
             properties[key] = self.merge(properties[key], incoming) if key in properties else incoming
-            if role in (PythonLibrarySymbol.BUILTIN_PROPERTY, PythonLibrarySymbol.PROPERTY_GETTER):
-                active_properties[binding] = catalog.scope_identities[candidate.statement]
+            if accessor.kind is PythonAccessorKind.RESOLVED:
                 member_relations.append(
                     SourceMemberRelation(
                         source_declaration_id=catalog.scope_identities[candidate.statement],
-                        kind=SourceMemberRelationKind.GETTER_OF,
+                        kind=accessor.relation_kind,
                         target=SourceResolvedTarget(declaration_id=properties[key].declaration_id),
                     )
                 )
@@ -200,58 +217,6 @@ class PropertySemanticContributor(PythonSemanticContributor):
             if self.types.observe(statement.annotation, context).is_class_variable
             else SourceMemberKind.INSTANCE
         )
-
-    @singledispatchmethod
-    def accessor_symbol(
-        self, statement: ast.stmt, context: PythonTypeContext, active: dict[tuple[ast.AST, str], DeclarationIdentity]
-    ) -> PythonLibrarySymbol:
-        return PythonLibrarySymbol.UNRECOGNIZED
-
-    @accessor_symbol.register(ast.FunctionDef)
-    @accessor_symbol.register(ast.AsyncFunctionDef)
-    def method_accessor(
-        self,
-        statement: ast.FunctionDef | ast.AsyncFunctionDef,
-        context: PythonTypeContext,
-        active: dict[tuple[ast.AST, str], DeclarationIdentity],
-    ) -> PythonLibrarySymbol:
-        for decorator in statement.decorator_list:
-            symbol = self.accessor_decorator(decorator, statement, context, active)
-            if symbol in (
-                PythonLibrarySymbol.BUILTIN_PROPERTY,
-                PythonLibrarySymbol.PROPERTY_GETTER,
-                PythonLibrarySymbol.PROPERTY_SETTER,
-            ):
-                return symbol
-        return PythonLibrarySymbol.UNRECOGNIZED
-
-    @singledispatchmethod
-    def accessor_decorator(
-        self,
-        expression: ast.expr,
-        statement: ast.FunctionDef | ast.AsyncFunctionDef,
-        context: PythonTypeContext,
-        active: dict[tuple[ast.AST, str], DeclarationIdentity],
-    ) -> PythonLibrarySymbol:
-        return self.types.library_symbol(expression, context)
-
-    @accessor_decorator.register
-    def member_accessor_decorator(
-        self,
-        expression: ast.Attribute,
-        statement: ast.FunctionDef | ast.AsyncFunctionDef,
-        context: PythonTypeContext,
-        active: dict[tuple[ast.AST, str], DeclarationIdentity],
-    ) -> PythonLibrarySymbol:
-        receiver = self.types.reference_form(expression.value)
-        binding = (context.binding_scope, statement.name)
-        if receiver.kind is SourceTypeKind.NAMED and receiver.name == statement.name and binding in active:
-            previous = context.catalog.previous_binding(
-                statement.name, context.binding_scope, context.catalog.scope_identities[statement]
-            )
-            if previous.kind is SourceBindingKind.RESOLVED and previous.declaration_id == active[binding]:
-                return context.catalog.library_member(PythonLibrarySymbol.BUILTIN_PROPERTY, expression.attr)
-        return self.types.library_symbol(expression, context)
 
     def merge(self, current: SourceClassProperty, incoming: SourceClassProperty) -> SourceClassProperty:
         return SourceClassProperty(

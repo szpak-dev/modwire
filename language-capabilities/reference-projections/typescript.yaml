@@ -365,3 +365,11 @@ scenarios:
   mappings:
   - authored: src/example.ts
     canonical: typescript/src/example.ts
+
+- scenario: computed-properties
+  fixture:
+    kind: capability
+    role: computed_properties
+  mappings:
+  - authored: src/example.ts
+    canonical: typescript/src/example.ts

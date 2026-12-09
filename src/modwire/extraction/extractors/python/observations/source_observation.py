@@ -24,3 +24,6 @@ class PythonSourceObservation:
     declaration_relations: tuple[PythonDeclarationRelationCandidate, ...]
     inventory: PythonInventoryEvidence
     unresolved_bindings: dict[ast.AST, set[str]]
+    assignment_bindings: dict[tuple[ast.AST, str], tuple[ast.expr, ...]]
+    scope_directives: dict[tuple[ast.AST, str], ast.Global | ast.Nonlocal]
+    member_mutations: tuple[tuple[ast.Attribute, ast.AST], ...]

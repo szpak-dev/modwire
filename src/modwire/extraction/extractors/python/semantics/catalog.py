@@ -41,6 +41,9 @@ class PythonSemanticCatalog:
     binding_scopes: dict[ast.AST, ast.AST]
     bindings: dict[tuple[ast.AST, str], tuple[ast.AST, ...]]
     import_bindings: dict[tuple[ast.AST, str], tuple[PythonImportCandidate, ...]]
+    assignment_bindings: dict[tuple[ast.AST, str], tuple[ast.expr, ...]]
+    scope_directives: dict[tuple[ast.AST, str], ast.Global | ast.Nonlocal]
+    member_mutations: tuple[tuple[ast.Attribute, ast.AST], ...]
     callable_kinds: dict[ast.AST, SourceCallableKind]
     inventory: PythonInventoryEvidence
     unresolved_bindings: dict[ast.AST, dict[str, SourceUnresolvedReason]]
@@ -90,6 +93,9 @@ class PythonSemanticCatalog:
             binding_scopes=self.binding_scopes,
             bindings=self.bindings,
             import_bindings=self.import_bindings,
+            assignment_bindings=self.assignment_bindings,
+            scope_directives=self.scope_directives,
+            member_mutations=self.member_mutations,
             callable_kinds=self.callable_kinds,
             inventory=self.inventory,
             unresolved_bindings=self.unresolved_bindings,
@@ -272,14 +278,193 @@ class PythonSemanticCatalog:
     def library_symbol(self, reference: str, binding_scope: ast.AST) -> PythonLibrarySymbol:
         key = (reference, binding_scope)
         if key not in self.library_references:
-            self.library_references[key] = self.read_library_symbol(reference, binding_scope)
+            symbol = self.read_library_symbol(reference, binding_scope)
+            self.library_references[key] = (
+                PythonLibrarySymbol.UNRECOGNIZED
+                if symbol is not PythonLibrarySymbol.UNRECOGNIZED and symbol in self.invalidated_library_symbols
+                else symbol
+            )
         return self.library_references[key]
+
+    @cached_property
+    def invalidated_library_symbols(self) -> frozenset[PythonLibrarySymbol]:
+        return frozenset(
+            symbol
+            for target, scope in self.member_mutations
+            for reference in self.assignment_references(target)
+            for symbol in self.possible_library_symbols(reference, scope)
+        )
+
+    @cached_property
+    def assignment_origins(self) -> dict[tuple[ast.AST, str], tuple[tuple[ast.expr, ast.AST], ...]]:
+        origins: dict[tuple[ast.AST, str], list[tuple[ast.expr, ast.AST]]] = {}
+        for (scope, name), expressions in self.assignment_bindings.items():
+            key = (self.binding_origin_scope(name, scope), name)
+            if key not in origins:
+                origins[key] = []
+            origins[key].extend((expression, scope) for expression in expressions)
+        return {key: tuple(values) for key, values in origins.items()}
+
+    @cached_property
+    def import_origins(self) -> dict[tuple[ast.AST, str], tuple[PythonImportCandidate, ...]]:
+        origins: dict[tuple[ast.AST, str], list[PythonImportCandidate]] = {}
+        for (scope, name), imports in self.import_bindings.items():
+            key = (self.binding_origin_scope(name, scope), name)
+            if key not in origins:
+                origins[key] = []
+            origins[key].extend(imports)
+        return {key: tuple(values) for key, values in origins.items()}
+
+    @cached_property
+    def library_shadowed_bindings(self) -> frozenset[tuple[ast.AST, str]]:
+        return frozenset(
+            (self.binding_origin_scope(name, scope), name)
+            for scope, name in self.scope_directives
+            if (scope, name) in self.bindings
+            or (scope, name) in self.assignment_bindings
+            or (scope, name) in self.import_bindings
+            or (scope in self.unresolved_bindings and name in self.unresolved_bindings[scope])
+        )
+
+    def binding_origin_scope(self, name: str, scope: ast.AST) -> ast.AST:
+        key = (scope, name)
+        if key in self.scope_directives and scope in self.binding_scopes:
+            return self.directed_scope(self.scope_directives[key], name, scope)
+        return scope
+
+    @cached_property
+    def library_suffixes(self) -> frozenset[str]:
+        return frozenset(
+            ".".join(parts[index:])
+            for name in self.library_symbols
+            for parts in (name.split("."),)
+            for index in range(1, len(parts))
+        )
+
+    @singledispatchmethod
+    def directed_scope(self, directive: ast.Global | ast.Nonlocal, name: str, scope: ast.AST) -> ast.AST:
+        parent = self.lookup_parent(self.binding_scopes[scope])
+        while parent in self.binding_scopes:
+            key = (parent, name)
+            if key not in self.scope_directives and (
+                key in self.bindings
+                or key in self.assignment_bindings
+                or key in self.import_bindings
+                or name in self.parameter_names(parent)
+                or (parent in self.unresolved_bindings and name in self.unresolved_bindings[parent])
+            ):
+                break
+            parent = self.lookup_parent(self.binding_scopes[parent])
+        return parent
+
+    @directed_scope.register
+    def global_scope(self, directive: ast.Global, name: str, scope: ast.AST) -> ast.AST:
+        while scope in self.binding_scopes:
+            scope = self.binding_scopes[scope]
+        return scope
+
+    def possible_library_symbols(self, reference: str, binding_scope: ast.AST) -> frozenset[PythonLibrarySymbol]:
+        pending = [(reference, binding_scope)]
+        visited: set[tuple[ast.AST, str]] = set()
+        symbols: set[PythonLibrarySymbol] = set()
+        while pending:
+            current, scope = pending.pop()
+            name, separator, suffix = current.partition(".")
+            if separator and suffix not in self.library_suffixes:
+                continue
+            while True:
+                scope = self.binding_origin_scope(name, scope)
+                key = (scope, name)
+                state = (scope, current)
+                if state in visited:
+                    break
+                visited.add(state)
+                if key in self.import_origins:
+                    for imported in self.import_origins[key]:
+                        canonical = self.imported_name(imported.node, imported.alias) + separator + suffix
+                        if not imported.is_relative and canonical in self.library_symbols:
+                            symbols.add(self.library_symbols[canonical])
+                if key in self.assignment_origins:
+                    for expression, source_scope in self.assignment_origins[key]:
+                        pending.extend(
+                            (alias + separator + suffix, source_scope)
+                            for alias in self.assignment_references(expression)
+                        )
+                if key in self.import_origins or key in self.assignment_origins or key in self.bindings:
+                    break
+                if name in self.parameter_names(scope):
+                    break
+                if scope in self.unresolved_bindings and name in self.unresolved_bindings[scope]:
+                    break
+                if scope not in self.binding_scopes:
+                    break
+                scope = self.lookup_parent(self.binding_scopes[scope])
+        return frozenset(symbols)
+
+    @singledispatchmethod
+    def assignment_references(self, expression: ast.expr) -> tuple[str, ...]:
+        return ()
+
+    @assignment_references.register
+    def named_assignment_reference(self, expression: ast.Name) -> tuple[str, ...]:
+        return (expression.id,)
+
+    @assignment_references.register
+    def attribute_assignment_references(self, expression: ast.Attribute) -> tuple[str, ...]:
+        return tuple(f"{reference}.{expression.attr}" for reference in self.assignment_references(expression.value))
+
+    @assignment_references.register(ast.Tuple)
+    @assignment_references.register(ast.List)
+    @assignment_references.register(ast.Set)
+    def sequence_assignment_references(self, expression: ast.Tuple | ast.List | ast.Set) -> tuple[str, ...]:
+        return tuple(reference for item in expression.elts for reference in self.assignment_references(item))
+
+    @assignment_references.register
+    def conditional_assignment_references(self, expression: ast.IfExp) -> tuple[str, ...]:
+        return (*self.assignment_references(expression.body), *self.assignment_references(expression.orelse))
+
+    @assignment_references.register
+    def boolean_assignment_references(self, expression: ast.BoolOp) -> tuple[str, ...]:
+        return tuple(reference for item in expression.values for reference in self.assignment_references(item))
+
+    @assignment_references.register(ast.NamedExpr)
+    @assignment_references.register(ast.Starred)
+    def wrapped_assignment_references(self, expression: ast.NamedExpr | ast.Starred) -> tuple[str, ...]:
+        return self.assignment_references(expression.value)
+
+    @assignment_references.register(ast.ListComp)
+    @assignment_references.register(ast.SetComp)
+    @assignment_references.register(ast.GeneratorExp)
+    def comprehension_assignment_references(
+        self, expression: ast.ListComp | ast.SetComp | ast.GeneratorExp
+    ) -> tuple[str, ...]:
+        return self.assignment_references(expression.elt)
+
+    @assignment_references.register
+    def mapping_assignment_references(self, expression: ast.Dict) -> tuple[str, ...]:
+        return tuple(
+            reference
+            for item in (*expression.keys, *expression.values)
+            if item is not None
+            for reference in self.assignment_references(item)
+        )
+
+    @assignment_references.register
+    def mapping_comprehension_references(self, expression: ast.DictComp) -> tuple[str, ...]:
+        return (*self.assignment_references(expression.key), *self.assignment_references(expression.value))
+
+    @assignment_references.register
+    def subscript_assignment_references(self, expression: ast.Subscript) -> tuple[str, ...]:
+        return self.assignment_references(expression.value)
 
     def read_library_symbol(self, reference: str, binding_scope: ast.AST) -> PythonLibrarySymbol:
         name, separator, suffix = reference.partition(".")
         scope = binding_scope
         while True:
+            scope = self.binding_origin_scope(name, scope)
             key = (scope, name)
+            if key in self.library_shadowed_bindings:
+                return PythonLibrarySymbol.UNRECOGNIZED
             if scope in self.wildcard_scopes or name in self.parameter_names(scope):
                 return PythonLibrarySymbol.UNRECOGNIZED
             if scope in self.unresolved_bindings and name in self.unresolved_bindings[scope]:

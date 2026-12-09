@@ -22,6 +22,7 @@ from ..declarations.source_binding_kind import SourceBindingKind
 from ..declarations.source_declaration import SourceDeclaration
 from ..declarations.source_declaration_relation import SourceDeclarationRelation
 from ..declarations.source_member_relation import SourceMemberRelation
+from ..declarations.source_member_relation_kind import SourceMemberRelationKind
 from ..declarations.source_namespace import SourceNamespace
 from ..declarations.source_namespace_membership import SourceNamespaceMembership
 from ..declarations.source_namespace_membership_kind import SourceNamespaceMembershipKind
@@ -32,6 +33,7 @@ from ..declarations.source_symbol_kind import SourceSymbolKind
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..inventories.file_inventory_coverage import FileInventoryCoverage
+from ..inventories.inventory_source_location import InventorySourceLocation
 from ..values.source_class_property import SourceClassProperty
 from ..values.source_value import SourceValue
 from .file_id import FileId
@@ -372,10 +374,13 @@ class SourceFile(ValueModel):
                 for origin in property_.origins:
                     if origin.line_end > self.line_count:
                         raise CodeValidationError(CodeViolation.INVALID_PROPERTY_ORIGIN, property_.name)
+        unresolved_members: dict[DeclarationIdentity, list[InventorySourceLocation]] = {}
         for relation in self.member_relations:
             if relation.source_declaration_id not in methods:
                 raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
             if relation.target.kind is SourceBindingKind.RESOLVED:
+                if relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE:
+                    raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
                 if relation.target.declaration_id not in properties:
                     raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
                 if (
@@ -383,6 +388,19 @@ class SourceFile(ValueModel):
                     != properties[relation.target.declaration_id].owner_declaration_id
                 ):
                     raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
+            else:
+                method = methods[relation.source_declaration_id]
+                if method.owner_declaration_id not in unresolved_members:
+                    unresolved_members[method.owner_declaration_id] = []
+                unresolved_members[method.owner_declaration_id].append(
+                    InventorySourceLocation(start_line=method.line_start, end_line=method.line_end)
+                )
+        if unresolved_members:
+            for declaration in self.declarations:
+                if declaration.declaration_id in unresolved_members:
+                    declaration.inventory.properties.validate_unresolved_members(
+                        tuple(unresolved_members[declaration.declaration_id])
+                    )
         if self.callable_aliases:
             declaration_ids = {item.declaration_id for item in self.declarations}
             callable_ids = {item.declaration_id for item in self.canonical_callables()}

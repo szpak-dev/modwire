@@ -39,6 +39,10 @@ fixtures:
     root: tests/fixtures/code_map/tuple_enum/python
     sources:
     - src/example.py
+  computed_properties:
+    root: tests/fixtures/code_map/computed_properties/python
+    sources:
+    - src/example.py
 
 capabilities:
   sources:

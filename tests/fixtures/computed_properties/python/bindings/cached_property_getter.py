@@ -1,0 +1,9 @@
+from functools import cached_property
+from example_external import example_unknown
+class ExampleProperties:
+    @cached_property
+    def example_value(self) -> str:
+        return 'example'
+    @example_value.getter
+    def example_value(self, value: str) -> None:
+        pass

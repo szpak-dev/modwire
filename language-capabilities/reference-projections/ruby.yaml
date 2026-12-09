@@ -363,3 +363,11 @@ scenarios:
   mappings:
   - authored: src/example.rb
     canonical: ruby/src/example.rb
+
+- scenario: computed-properties
+  fixture:
+    kind: capability
+    role: computed_properties
+  mappings:
+  - authored: src/example.rb
+    canonical: ruby/src/example.rb

@@ -14,7 +14,9 @@ class SourceMemberRelation(ImmutableCodeValue):
     source_declaration_id: Annotated[DeclarationIdentity, ValueReference()] = Field(
         description="Identity of the declaration from which the relation originates."
     )
-    kind: SourceMemberRelationKind = Field(description="Discriminator identifying the represented variant.")
+    kind: SourceMemberRelationKind = Field(
+        description="Accessor relationship or an unresolved property candidate retained as method evidence."
+    )
     target: Annotated[SourceResolvedTarget | SourceUnresolvedTarget, Field(discriminator="kind"), ValueReference()] = (
         Field(description="Observed target or its explicit resolution state.")
     )

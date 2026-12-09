@@ -1,0 +1,484 @@
+{
+  "declarations": [
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleProperties",
+      "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleOrdinary",
+      "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleEmpty",
+      "declaration_kind": "class"
+    }
+  ],
+  "callables": [
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleProperties.example_value",
+      "callable_kind": "instance_method"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleProperties.example_value",
+      "callable_kind": "instance_method"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleOrdinary.get_example",
+      "callable_kind": "instance_method"
+    }
+  ],
+  "attributes": [
+    {
+      "kind": "attribute",
+      "owner": "ExampleProperties",
+      "name": "example_sibling",
+      "member_kind": "instance"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleProperties",
+      "name": "example_value",
+      "member_kind": "instance"
+    }
+  ],
+  "property_types": [
+    {
+      "owner": "ExampleProperties",
+      "name": "example_sibling",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "number"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "field"
+      ]
+    },
+    {
+      "owner": "ExampleProperties",
+      "name": "example_value",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "string"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "ordinary"
+      },
+      "origins": [
+        "accessor",
+        "accessor"
+      ]
+    }
+  ],
+  "namespaces": [],
+  "signatures": {},
+  "spans": [],
+  "owners": [
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "method",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 64,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "method",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 118,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_sibling",
+        "ordinal": 31,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 64,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "method",
+        "qualified_name": "ExampleOrdinary.get_example",
+        "ordinal": 184,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 156,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      }
+    ]
+  ],
+  "unresolved_methods": [],
+  "parameters": {},
+  "returns": {},
+  "placements": [
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 156,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleEmpty",
+        "ordinal": 222,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "method",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 64,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 1,
+            "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "method",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 118,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 1,
+            "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "method",
+        "qualified_name": "ExampleOrdinary.get_example",
+        "ordinal": 184,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleOrdinary",
+            "ordinal": 156,
+            "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_sibling",
+        "ordinal": 31,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 1,
+            "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "property",
+        "qualified_name": "ExampleProperties.example_value",
+        "ordinal": 64,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "typescript/src/example.ts",
+            "family": "class",
+            "qualified_name": "ExampleProperties",
+            "ordinal": 1,
+            "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ]
+  ],
+  "exports": [],
+  "relations": [],
+  "inventory": {
+    "declarations": {
+      "status": "complete",
+      "limitations": []
+    },
+    "functions": {
+      "status": "complete",
+      "limitations": []
+    },
+    "values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_values": {
+      "status": "complete",
+      "limitations": []
+    },
+    "anonymous_callables": {
+      "status": "complete",
+      "limitations": []
+    },
+    "namespaces": {
+      "status": "complete",
+      "limitations": []
+    },
+    "exports": {
+      "status": "complete",
+      "limitations": []
+    },
+    "unresolved_methods": {
+      "status": "complete",
+      "limitations": []
+    },
+    "callable_aliases": {
+      "status": "not_applicable",
+      "limitations": []
+    },
+    "member_relations": {
+      "status": "complete",
+      "limitations": []
+    }
+  },
+  "member_inventories": [
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleProperties",
+        "ordinal": 1,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "complete",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleOrdinary",
+        "ordinal": 156,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "complete",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "typescript/src/example.ts",
+        "family": "class",
+        "qualified_name": "ExampleEmpty",
+        "ordinal": 222,
+        "content_digest": "56168f0ff43d3a2265e453fb7efea6b8822566b5353864c3c1667bc6fb494aff"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "complete",
+          "limitations": []
+        }
+      }
+    ]
+  ],
+  "gaps": {}
+}

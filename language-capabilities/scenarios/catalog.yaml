@@ -181,6 +181,7 @@ producers:
       inventory: unsupported
       inventory_explanation: The common fixture projection does not publish relationship inventory claims.
 scenarios:
+  computed-properties: language-capabilities/scenarios/computed-properties/scenario.yaml
   tuple-enum: language-capabilities/scenarios/tuple-enum/scenario.yaml
   structural: language-capabilities/scenarios/structural/scenario.yaml
   reference-shop: language-capabilities/scenarios/reference-shop/scenario.yaml
