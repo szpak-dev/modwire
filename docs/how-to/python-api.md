@@ -49,7 +49,9 @@ are metadata outside the content identity. The observation covers a traversal
 interval, not an atomic filesystem snapshot.
 
 Directory symlinks are followed only when `follow_symlinks=True`, with cycle
-pruning. File symlinks to regular files retain their root-relative alias. Broken
+pruning. Directories are traversed in sorted depth-first order; when multiple
+paths reach the same directory, only the first is observed. File symlinks to
+regular files retain their root-relative alias. Broken
 or inaccessible included targets fail explicitly. Non-regular entries such as
 sockets and FIFOs are not read. Exclusions take effect before file-type inspection.
 

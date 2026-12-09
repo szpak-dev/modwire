@@ -20,6 +20,8 @@ class FileScanner:
     paths: PathMatcher
 
     def resolve_root(self, root: str) -> Path:
+        if "\0" in root:
+            raise InvalidSourceRootError(root)
         try:
             resolved = Path(root).resolve()
             if not stat.S_ISDIR(resolved.stat().st_mode):
@@ -55,6 +57,8 @@ class FileScanner:
                         directories_pruned += 1
                     else:
                         included_directories.append(dir_name)
+                if policy.follow_symlinks:
+                    included_directories.sort()
                 dir_names[:] = included_directories
                 for file_name in file_names:
                     path = current_path / file_name
