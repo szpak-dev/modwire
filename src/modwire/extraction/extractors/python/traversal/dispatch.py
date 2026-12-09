@@ -17,6 +17,7 @@ class PythonObservationDispatch:
     observe_assignment: Callable[[ast.expr, ast.Assign | ast.AnnAssign, PythonTraversalContext], None]
     observe_class_property: Callable[[ast.AST, ast.Assign | ast.AnnAssign, PythonValueCandidate], None]
     observe_unresolved_binding: Callable[[ast.expr_context, str, PythonTraversalContext], None]
+    observe_member_mutation: Callable[[ast.AST, PythonTraversalContext], None]
     observe_export_mutation: Callable[[ast.AST, ast.stmt | ast.expr, PythonTraversalContext], None]
     limit_exports: Callable[[ast.AST, ast.stmt | ast.expr], None]
     limit_property_scope: Callable[[ast.AST, InventoryLimitation], None]

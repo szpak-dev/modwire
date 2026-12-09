@@ -47,6 +47,7 @@ class OrderedObservationVisitor:
             observe_assignment=self.observe_assignment,
             observe_class_property=self.observe_class_property,
             observe_unresolved_binding=self.observe_unresolved_binding,
+            observe_member_mutation=self.observe_member_mutation,
             observe_export_mutation=self.observe_export_mutation,
             limit_exports=self.limit_exports,
             limit_property_scope=self.limit_property_scope,
@@ -240,6 +241,7 @@ class OrderedObservationVisitor:
     @visit.register
     def visit_Assign(self, node: ast.Assign, depth: int, context: PythonTraversalContext) -> None:
         for target in node.targets:
+            self.dispatch.observe_member_mutation(target, context)
             self.dispatch.observe_assignment(target, node, context)
         if len(node.targets) == 1:
             self.dispatch.bind_lambda(node.value, node.targets[0])
@@ -249,6 +251,7 @@ class OrderedObservationVisitor:
     def visit_AnnAssign(self, node: ast.AnnAssign, depth: int, context: PythonTraversalContext) -> None:
         self.dispatch.observe_assignment(node.target, node, context)
         if node.value is not None:
+            self.dispatch.observe_member_mutation(node.target, context)
             self.dispatch.bind_lambda(node.value, node.target)
             self.dispatch.visit(node.value, depth + 1, context)
 
@@ -429,14 +432,50 @@ class OrderedObservationVisitor:
         self.inventory.callable_values.append(limitation)
         self.dispatch.limit_property_scope(context.binding_scope, limitation)
         self.dispatch.observe_export_mutation(node, node, context)
+        self.dispatch.observe_member_mutation(node, context)
         for child in ast.iter_child_nodes(node):
             self.dispatch.visit(child, depth + 1, context)
 
     @visit.register
     def visit_Delete(self, node: ast.Delete, depth: int, context: PythonTraversalContext) -> None:
         for target in node.targets:
+            self.dispatch.observe_member_mutation(target, context)
             self.dispatch.observe_export_mutation(target, node, context)
             self.dispatch.visit(target, depth + 1, context)
+
+    @singledispatchmethod
+    def observe_member_mutation(self, target: ast.AST, context: PythonTraversalContext) -> None:
+        return
+
+    @observe_member_mutation.register
+    def attribute_member_mutation(self, target: ast.Attribute, context: PythonTraversalContext) -> None:
+        self.record_unresolved_binding(ast.unparse(target), context)
+
+    @observe_member_mutation.register(ast.Tuple)
+    @observe_member_mutation.register(ast.List)
+    def sequence_member_mutation(self, target: ast.Tuple | ast.List, context: PythonTraversalContext) -> None:
+        for element in target.elts:
+            self.dispatch.observe_member_mutation(element, context)
+
+    @observe_member_mutation.register
+    def starred_member_mutation(self, target: ast.Starred, context: PythonTraversalContext) -> None:
+        self.dispatch.observe_member_mutation(target.value, context)
+
+    @observe_member_mutation.register
+    def augmented_member_mutation(self, target: ast.AugAssign, context: PythonTraversalContext) -> None:
+        self.dispatch.observe_member_mutation(target.target, context)
+
+    @observe_member_mutation.register(ast.For)
+    @observe_member_mutation.register(ast.AsyncFor)
+    def loop_member_mutation(self, target: ast.For | ast.AsyncFor, context: PythonTraversalContext) -> None:
+        self.dispatch.observe_member_mutation(target.target, context)
+
+    @observe_member_mutation.register(ast.With)
+    @observe_member_mutation.register(ast.AsyncWith)
+    def with_member_mutation(self, target: ast.With | ast.AsyncWith, context: PythonTraversalContext) -> None:
+        for item in target.items:
+            if item.optional_vars is not None:
+                self.dispatch.observe_member_mutation(item.optional_vars, context)
 
     @visit.register
     def visit_Name(self, node: ast.Name, depth: int, context: PythonTraversalContext) -> None:

@@ -272,8 +272,20 @@ class PythonSemanticCatalog:
     def library_symbol(self, reference: str, binding_scope: ast.AST) -> PythonLibrarySymbol:
         key = (reference, binding_scope)
         if key not in self.library_references:
-            self.library_references[key] = self.read_library_symbol(reference, binding_scope)
+            symbol = self.read_library_symbol(reference, binding_scope)
+            self.library_references[key] = (
+                PythonLibrarySymbol.UNRECOGNIZED if symbol in self.invalidated_library_symbols else symbol
+            )
         return self.library_references[key]
+
+    @cached_property
+    def invalidated_library_symbols(self) -> frozenset[PythonLibrarySymbol]:
+        return frozenset(
+            self.read_library_symbol(reference, scope)
+            for scope, references in self.unresolved_bindings.items()
+            for reference in references
+            if "." in reference
+        )
 
     def read_library_symbol(self, reference: str, binding_scope: ast.AST) -> PythonLibrarySymbol:
         name, separator, suffix = reference.partition(".")
