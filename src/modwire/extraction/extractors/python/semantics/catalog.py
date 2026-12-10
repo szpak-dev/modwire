@@ -48,8 +48,8 @@ class PythonSemanticCatalog:
     inventory: PythonInventoryEvidence
     unresolved_bindings: dict[ast.AST, dict[str, SourceUnresolvedReason]]
     wildcard_scopes: frozenset[ast.AST]
-    type_observations: dict[tuple[ast.expr | None, ast.AST, frozenset[str]], PythonTypeObservation] = field(
-        default_factory=dict[tuple[ast.expr | None, ast.AST, frozenset[str]], PythonTypeObservation]
+    type_observations: dict[tuple[ast.expr, ast.AST, frozenset[str]], PythonTypeObservation] = field(
+        default_factory=dict[tuple[ast.expr, ast.AST, frozenset[str]], PythonTypeObservation]
     )
     library_references: dict[tuple[str, ast.AST], PythonLibrarySymbol] = field(
         default_factory=dict[tuple[str, ast.AST], PythonLibrarySymbol]

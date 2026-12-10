@@ -222,8 +222,9 @@ class BatchSourceReader(SourceReader):
                         try:
                             process.stdin.write(json.dumps(sources).encode("utf-8"))
                             process.stdin.close()
+                            decoder = self.output.create(reuse)
                             for line in process.stdout:
-                                source_id, parsed = self.output.read(line, reuse)
+                                source_id, parsed = decoder.read(line)
                                 if source_id in seen_source_ids:
                                     duplicate_source_ids.add(source_id)
                                 else:
