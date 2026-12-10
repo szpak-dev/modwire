@@ -23,6 +23,7 @@ from .pipeline.application import PipelineApplication
 from .pipeline.models.command_name import CommandName
 from .pipeline.models.command_request import CommandRequest
 from .pipeline.models.extractor_command_input import ExtractorCommandInput
+from .pipeline.models.file_observation import FileObservation
 from .pipeline.models.source_observation import SourceObservation
 
 
@@ -52,6 +53,9 @@ class CliFacade:
 
     def observe(self, request: ExtractionRequest, policy: ScanPolicy) -> SourceObservation:
         return self.pipeline.observe(request, policy)
+
+    def observe_files(self, root: str, policy: ScanPolicy) -> FileObservation:
+        return self.pipeline.observe_files(root, policy)
 
     def validate_observation(self, observation: SourceObservation) -> None:
         self.pipeline.validate_observation(observation)

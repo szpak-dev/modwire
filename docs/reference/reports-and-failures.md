@@ -29,8 +29,8 @@ not become violations merely because they are present.
 | `UnsupportedLanguageError` | No extractor is registered for the language. |
 | `UnsupportedParserError` | No in-process parser is registered for the language. |
 | `DuplicateIdentityError` | Two source items claim the same extracted identity. |
-| `InvalidSourceRootError` | The requested source root is not a directory. |
-| `SourceAccessError` | The operating system rejects source-tree access. |
+| `InvalidSourceRootError` | The requested source or file-observation root is not a directory. |
+| `SourceAccessError` | The operating system rejects source or file-observation access. |
 | `SourceObservationInvalidatedError` | Source changed after its canonical observation. |
 | `ExtractorUnavailableError` | A required external extractor runtime is unavailable. |
 | `ExtractorResourceError` | A packaged extractor resource is missing or unreadable. |
@@ -52,3 +52,9 @@ not become violations merely because they are present.
 More specific failures derive from their family and from `ModwireError`. Catch the
 narrow type when recovery is operation-specific; catch `ModwireError` at a complete
 Modwire boundary.
+
+File-observation model invariants use `PipelineValidationError` with
+`NON_NORMALIZED_FILE_PATH`, `NON_CANONICAL_FILE_ENTRIES`, or
+`INCOMPLETE_FILE_OBSERVATION`. Paths must be normalized and entries must have unique
+paths in ascending order. Successful observations require complete coverage;
+incomplete observations cannot be reintroduced through model deserialization.

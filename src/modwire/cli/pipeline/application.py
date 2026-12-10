@@ -15,11 +15,13 @@ from ...shared.code.models.sources.source_manifest_identity import SourceManifes
 from .domain import ReportPipelineStep, SourceReader
 from .models.command_request import CommandRequest
 from .models.extractor_command_input import ExtractorCommandInput
+from .models.file_observation import FileObservation
 from .models.report_pipeline_context import ReportPipelineContext
 from .models.source_observation import SourceObservation
 from .services.command_line import CommandLine
 from .services.configuration_loader import ConfigurationLoader
 from .services.extractor_command import ExtractorCommand
+from .services.file_observer import FileObserver
 from .transport.indexed_source_writer import IndexedSourceWriter
 
 
@@ -31,6 +33,7 @@ class PipelineApplication:
     configuration: ConfigurationLoader
     reader: SourceReader
     extractor_command: ExtractorCommand
+    file_observer: FileObserver
 
     def parse(self, argv: Sequence[str]) -> CommandRequest:
         return self.commands.parse(argv)
@@ -45,6 +48,9 @@ class PipelineApplication:
     def observe(self, request: ExtractionRequest, policy: ScanPolicy) -> SourceObservation:
         self.reader.ensure_available(request.runtime)
         return self.reader.observe(request, policy)
+
+    def observe_files(self, root: str, policy: ScanPolicy) -> FileObservation:
+        return self.file_observer.observe(root, policy)
 
     def validate_observation(self, observation: SourceObservation) -> None:
         self.reader.validate_observation(observation)

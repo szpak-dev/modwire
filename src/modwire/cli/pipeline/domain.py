@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from pathlib import Path
 
 from ...extraction.extractors.models.extraction_request import ExtractionRequest
 from ...extraction.extractors.models.extractor_runtime import ExtractorRuntime
@@ -8,6 +9,11 @@ from ...shared.code.models.sources.source_extraction import SourceExtraction
 from ...shared.code.models.sources.source_file import SourceFile
 from .models.report_pipeline_context import ReportPipelineContext
 from .models.source_observation import SourceObservation
+
+
+class FileSelection(ABC):
+    @abstractmethod
+    def accepts(self, path: Path) -> bool: ...
 
 
 class ReportPipelineStep(ABC):

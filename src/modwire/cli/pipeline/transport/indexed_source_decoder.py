@@ -13,9 +13,10 @@ from ....shared.values.models.value_field_reuse import ValueFieldReuse
 from ....shared.values.models.value_model import ValueModel
 from ....shared.values.models.value_reuse import ValueReuse
 from .indexed_source_record import IndexedSourceRecord
+from .source_output_decoder import SourceOutputDecoder
 
 
-class IndexedSourceDecoder:
+class IndexedSourceDecoder(SourceOutputDecoder):
     def __init__(
         self,
         template: TypeAdapter[IndexedSourceRecord],
@@ -23,7 +24,6 @@ class IndexedSourceDecoder:
     ) -> None:
         self.reuse = reuse
         self.string_constructors: dict[type[str], Callable[[str], str]] = {}
-        self.clear_strings: list[Callable[[], None]] = []
         schema = copy(template.core_schema)
         self.schemas: dict[int, object] = {id(template.core_schema): schema}
         self.rewrite(schema)
@@ -91,9 +91,7 @@ class IndexedSourceDecoder:
     @specialize_string.register(type)
     def specialize_string_constructor(self, constructor: type[str], schema: dict[str, object]) -> None:
         if constructor not in self.string_constructors:
-            cached = cache(constructor)
-            self.string_constructors[constructor] = cached
-            self.clear_strings.append(cached.cache_clear)
+            self.string_constructors[constructor] = cache(constructor)
         schema["function"] = {"type": "no-info", "function": self.string_constructors[constructor]}
 
     @singledispatchmethod
@@ -130,5 +128,3 @@ class IndexedSourceDecoder:
             ) from error
         finally:
             self.reuse.references.clear()
-            for clear in self.clear_strings:
-                clear()

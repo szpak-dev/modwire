@@ -11,6 +11,8 @@ from ....shared.code.models.sources.file_id import FileId
 from ....shared.values.models.value_reuse import ValueReuse
 from .indexed_source_decoder import IndexedSourceDecoder
 from .indexed_source_record import IndexedSourceRecord
+from .json_source_decoder import JsonSourceDecoder
+from .source_output_decoder import SourceOutputDecoder
 
 
 @injectable
@@ -28,22 +30,11 @@ class ExtractorBatchOutputReader:
         adapter.rebuild()
         return adapter
 
-    @cached_property
-    def indexed_decoder(self) -> IndexedSourceDecoder:
-        return IndexedSourceDecoder(
-            self.indexed_records,
-            ValueReuse[ImmutableCodeValue | ImmutableCodeRecord](indexed=True),
-        )
-
-    def read(
-        self, document: bytes, reuse: ValueReuse[ImmutableCodeValue | ImmutableCodeRecord]
-    ) -> tuple[FileId, ParsedSourceFile]:
-        try:
-            if reuse.indexed:
-                with self.adapter_lock:
-                    return self.indexed_decoder.read(document)
+    def create(self, reuse: ValueReuse[ImmutableCodeValue | ImmutableCodeRecord]) -> SourceOutputDecoder:
+        if reuse.indexed:
             with self.adapter_lock:
-                records = self.records
-            return records.validate_json(document, context=reuse)
-        finally:
-            reuse.references.clear()
+                indexed = self.indexed_records
+            return IndexedSourceDecoder(indexed, reuse)
+        with self.adapter_lock:
+            records = self.records
+        return JsonSourceDecoder(records, reuse)

@@ -38,6 +38,9 @@ from .cli.pipeline.models.extractor_contract_violation import ExtractorContractV
 from .cli.pipeline.models.extractor_execution_error import ExtractorExecutionError
 from .cli.pipeline.models.extractor_resource_error import ExtractorResourceError
 from .cli.pipeline.models.extractor_unavailable_error import ExtractorUnavailableError
+from .cli.pipeline.models.file_entry import FileEntry
+from .cli.pipeline.models.file_observation import FileObservation
+from .cli.pipeline.models.file_observation_identity import FileObservationIdentity
 from .cli.pipeline.models.invalid_source_root_error import InvalidSourceRootError
 from .cli.pipeline.models.pipeline_error import PipelineError
 from .cli.pipeline.models.pipeline_validation_error import PipelineValidationError
@@ -345,6 +348,9 @@ __all__ = [
     "ExtractorResourceError",
     "ExtractorUnavailableError",
     "FactCapability",
+    "FileEntry",
+    "FileObservation",
+    "FileObservationIdentity",
     "ImplementationManifest",
     "ImplementationManifestDocument",
     "ImplementationManifestError",
@@ -624,6 +630,17 @@ class ModwireApplication:
 
         request = self.extraction.request(language, str(root))
         return self.cli.observe(request, policy)
+
+    def observe_files(self, root: str, policy: ScanPolicy) -> FileObservation:
+        """Observe included regular files and their content identities without selecting or parsing a language.
+
+        Completeness is relative to the effective scan policy. Excluded and pruned
+        paths remain unobserved. Invalid roots and filesystem failures raise typed
+        errors rather than returning a partial inventory. Capture spans a traversal
+        interval and does not provide an atomic filesystem snapshot.
+        """
+
+        return self.cli.observe_files(root, policy)
 
     def source_manifest_identity(self, language: str, root: str, policy: ScanPolicy) -> SourceManifestIdentity:
         """Observe the current canonical source-manifest identity without parsing source."""
