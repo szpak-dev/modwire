@@ -138,6 +138,7 @@ from .shared.code.models.declarations.source_no_visibility_convention import Sou
 from .shared.code.models.declarations.source_object_alias_declaration_payload import SourceObjectAliasDeclarationPayload
 from .shared.code.models.declarations.source_ordinary_declaration_payload import SourceOrdinaryDeclarationPayload
 from .shared.code.models.declarations.source_placement import SourcePlacement
+from .shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from .shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from .shared.code.models.declarations.source_scope_kind import SourceScopeKind
 from .shared.code.models.declarations.source_signature_alias_declaration_payload import (
@@ -253,6 +254,7 @@ __all__ = [
     "SourceDeclarationPayloadKind",
     "SourceMemberRelation",
     "SourceMemberRelationKind",
+    "SourcePropertyCandidateRelation",
     "SourceModifierKind",
     "SourceNoVisibilityConvention",
     "SourceObjectAliasDeclarationPayload",

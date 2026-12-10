@@ -324,7 +324,7 @@ class TestStructuralPayload(ApplicationTestCase):
         format_ = self.application.implementation_manifest_formats()[0]
         document = self.application.implementation_manifest(code_map, format_)
         manifest = self.application.read_implementation_manifest(document)
-        assert manifest.schema_version == 12
+        assert manifest.schema_version == 13
         assert len(manifest.callables) == sum(
             len(source.canonical_callables()) for source in code_map.extraction.files.values()
         )

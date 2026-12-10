@@ -1,7 +1,9 @@
+import json
 import shutil
 from functools import cached_property
 
 import pytest
+from pydantic import ValidationError
 
 from modwire.application import (
     CacheStage,
@@ -95,7 +97,8 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         relation = code_map.extraction.files[FileId("example.py")].member_relations[0]
         assert relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
         assert relation.source_declaration_id == method.declaration_id
-        assert relation.target.kind is SourceBindingKind.UNRESOLVED
+        assert relation.owner_declaration_id == owner.declaration_id
+        assert relation.source_location == location
         assert self.owner(code_map, "ExampleEmpty").inventory.properties.status is InventoryStatus.COMPLETE
 
     @pytest.mark.parametrize(
@@ -162,7 +165,11 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         assert len(relations) == 1
         assert relations[0].kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
         assert relations[0].source_declaration_id == method.declaration_id
-        assert relations[0].target.kind is SourceBindingKind.UNRESOLVED
+        assert relations[0].owner_declaration_id == owner.declaration_id
+        assert (relations[0].source_location.start_line, relations[0].source_location.end_line) == (
+            method.line_start,
+            method.line_end,
+        )
         assert CodeMap.model_validate_json(code_map.to_json()) == code_map
 
     @pytest.mark.parametrize("accessor", ("getter", "setter", "deleter"))
@@ -175,7 +182,7 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         owner = source.declarations[0]
         assert owner.inventory.properties.status is InventoryStatus.INCOMPLETE
         assert source.member_relations[-1].kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
-        assert source.member_relations[-1].target.kind is SourceBindingKind.UNRESOLVED
+        assert source.member_relations[-1].owner_declaration_id == owner.declaration_id
         assert all(relation.kind is not SourceMemberRelationKind.SETTER_OF for relation in source.member_relations)
 
     @pytest.mark.parametrize("relation_kind", ("property_candidate", "getter_of", "setter_of"))
@@ -185,7 +192,21 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
     ) -> None:
         original = self.example_map("python")
         coverage = self.owner(original, "ExampleProperties").inventory.properties
-        serialized = original.model_dump_json().replace('"kind":"property_candidate"', f'"kind":"{relation_kind}"')
+        candidate = next(
+            item
+            for source in original.extraction.files.values()
+            for item in source.member_relations
+            if item.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
+        )
+        serialized = original.model_dump_json()
+        if relation_kind != "property_candidate":
+            accessor = {
+                "kind": relation_kind,
+                "source_declaration_id": candidate.model_dump(mode="json")["source_declaration_id"],
+                "target": {"kind": "unresolved", "reason": candidate.reason.value},
+            }
+            serialized = serialized.replace(candidate.model_dump_json(), json.dumps(accessor), 1)
+        assert CodeMap.model_validate_json(serialized)
         marker = coverage.model_dump_json()
         assert marker in serialized
         if attack == "complete":
@@ -206,14 +227,17 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         candidate = next(
             item for item in source.member_relations if item.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
         )
-        forged = candidate.model_copy(
-            update={"target": SourceResolvedTarget(declaration_id=source.declarations[0].properties[0].declaration_id)}
-        )
+        forged = candidate.model_dump(mode="json")
+        forged["target"] = SourceResolvedTarget(
+            declaration_id=source.declarations[0].properties[0].declaration_id
+        ).model_dump(mode="json")
         serialized = original.model_dump_json()
         assert candidate.model_dump_json() in serialized
-        with pytest.raises(CodeValidationError) as raised:
-            CodeMap.model_validate_json(serialized.replace(candidate.model_dump_json(), forged.model_dump_json(), 1))
-        assert raised.value.violation is CodeViolation.INVALID_MEMBER_RELATION
+        with pytest.raises(ValidationError) as raised:
+            CodeMap.model_validate_json(serialized.replace(candidate.model_dump_json(), json.dumps(forged), 1))
+        assert any(
+            error["type"] == "extra_forbidden" and error["loc"][-1] == "target" for error in raised.value.errors()
+        )
 
     @pytest.mark.parametrize("attack", ("missing_member", "foreign_owner"))
     def test_partial_limitations_cannot_hide_other_unresolved_members(self, attack: str) -> None:
@@ -397,7 +421,9 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         relations = [
             item
             for item in source.member_relations
-            if item.target.kind is SourceBindingKind.RESOLVED and item.target.declaration_id == property_.declaration_id
+            if item.kind is not SourceMemberRelationKind.PROPERTY_CANDIDATE
+            and item.target.kind is SourceBindingKind.RESOLVED
+            and item.target.declaration_id == property_.declaration_id
         ]
         assert {item.kind for item in relations} == {
             SourceMemberRelationKind.GETTER_OF,

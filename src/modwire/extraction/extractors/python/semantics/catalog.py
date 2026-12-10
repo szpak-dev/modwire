@@ -19,6 +19,7 @@ from .....shared.code.models.declarations.source_member_relation import SourceMe
 from .....shared.code.models.declarations.source_namespace import SourceNamespace
 from .....shared.code.models.declarations.source_no_namespace import SourceNoNamespace
 from .....shared.code.models.declarations.source_placement import SourcePlacement
+from .....shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from .....shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from .....shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
 from .....shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
@@ -75,7 +76,7 @@ class PythonSemanticCatalog:
     anonymous_callables: tuple[SourceAnonymousCallable, ...] = field(default_factory=tuple)
     calls: tuple[SourceCall, ...] = field(default_factory=tuple)
     declaration_relations: tuple[SourceDeclarationRelation, ...] = field(default_factory=tuple)
-    member_relations: tuple[SourceMemberRelation, ...] = field(default_factory=tuple)
+    member_relations: tuple[SourceMemberRelation | SourcePropertyCandidateRelation, ...] = field(default_factory=tuple)
     properties: dict[DeclarationIdentity, tuple[SourceClassProperty, ...]] = field(
         default_factory=dict[DeclarationIdentity, tuple[SourceClassProperty, ...]]
     )

@@ -1,10 +1,11 @@
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import Field, model_validator
 
 from ....shared.code.models.callables.source_call import SourceCall
 from ....shared.code.models.callables.source_callable_alias import SourceCallableAlias
 from ....shared.code.models.declarations.source_member_relation import SourceMemberRelation
+from ....shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ....shared.code.models.maps.code_map_producer import CodeMapProducer
 from ....shared.code.models.sources.source_manifest import SourceManifest
 from ....shared.values.models.value_model import ValueModel
@@ -24,7 +25,7 @@ from .manifest_symbol import ManifestSymbol
 class ImplementationManifest(ValueModel):
     """A versioned, language-neutral statement of observed implementation facts and provenance."""
 
-    schema_version: Literal[12] = Field(default=12, description="Version of the published document schema.")
+    schema_version: Literal[13] = Field(default=13, description="Version of the published document schema.")
     producer: CodeMapProducer = Field(
         description="Modwire and extractor provenance with declared observation capabilities."
     )
@@ -36,9 +37,9 @@ class ImplementationManifest(ValueModel):
     callable_aliases: tuple[SourceCallableAlias, ...] = Field(
         description="Observed callable aliases in this inventory."
     )
-    member_relations: tuple[SourceMemberRelation, ...] = Field(
-        description="Observed member relations in this inventory."
-    )
+    member_relations: tuple[
+        Annotated[SourceMemberRelation | SourcePropertyCandidateRelation, Field(discriminator="kind")], ...
+    ] = Field(description="Observed accessor relationships and unresolved property candidates in this inventory.")
     parameters: tuple[ManifestParameter, ...] = Field(
         description="Parameters in source order, including explicit unsupported observations."
     )

@@ -23,7 +23,10 @@ class FileScanner:
         if "\0" in root:
             raise InvalidSourceRootError(root)
         try:
-            resolved = Path(root).resolve()
+            try:
+                resolved = Path(root).resolve()
+            except RuntimeError as error:
+                raise SourceAccessError(root, "inspect") from error
             if not stat.S_ISDIR(resolved.stat().st_mode):
                 raise InvalidSourceRootError(root)
             return resolved

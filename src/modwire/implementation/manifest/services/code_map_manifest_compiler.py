@@ -17,6 +17,7 @@ from ....shared.code.models.declarations.source_modifier_kind import SourceModif
 from ....shared.code.models.declarations.source_namespace_membership_kind import SourceNamespaceMembershipKind
 from ....shared.code.models.declarations.source_no_visibility_convention import SourceNoVisibilityConvention
 from ....shared.code.models.declarations.source_placement import SourcePlacement
+from ....shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ....shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from ....shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
 from ....shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
@@ -123,7 +124,7 @@ class CodeMapManifestCompiler(ManifestCompiler):
         parameters: list[ManifestParameter] = []
         signatures: list[ManifestSignature] = []
         callable_aliases: list[SourceCallableAlias] = []
-        member_relations: list[SourceMemberRelation] = []
+        member_relations: list[SourceMemberRelation | SourcePropertyCandidateRelation] = []
         attributes: list[ManifestAttribute] = []
         annotations: list[ManifestAnnotation] = []
         source_calls: list[SourceCall] = []

@@ -26,3 +26,20 @@ class ExampleOrdinary:
 
 class ExampleEmpty:
     pass
+
+from enum import Enum, member
+
+class ExampleEnum(Enum):
+    EXAMPLE_SIBLING = 1
+
+    @member
+    def example_sync(self):
+        pass
+
+    @member
+    async def example_async(self):
+        pass
+
+    @member
+    class ExampleNested:
+        pass

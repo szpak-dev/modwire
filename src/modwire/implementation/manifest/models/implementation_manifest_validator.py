@@ -7,6 +7,8 @@ from ....shared.code.models.callables.source_overload_membership_kind import Sou
 from ....shared.code.models.declarations.declaration_family import DeclarationFamily
 from ....shared.code.models.declarations.source_binding_kind import SourceBindingKind
 from ....shared.code.models.declarations.source_member_relation import SourceMemberRelation
+from ....shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
+from ....shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ....shared.code.models.declarations.source_scope_kind import SourceScopeKind
 from ....shared.code.models.dependencies.source_dependency_resolution import SourceDependencyResolution
 from ....shared.code.models.sources.source_manifest import SourceManifest
@@ -34,7 +36,7 @@ class ImplementationManifestValidator:
     callables: tuple[ManifestCallable, ...]
     signatures: tuple[ManifestSignature, ...]
     callable_aliases: tuple[SourceCallableAlias, ...]
-    member_relations: tuple[SourceMemberRelation, ...]
+    member_relations: tuple[SourceMemberRelation | SourcePropertyCandidateRelation, ...]
     parameters: tuple[ManifestParameter, ...]
     attributes: tuple[ManifestAttribute, ...]
     annotations: tuple[ManifestAnnotation, ...]
@@ -347,6 +349,27 @@ class ImplementationManifestValidator:
                     "callable alias target owner",
                 )
         for relation in self.member_relations:
+            if relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE:
+                self.require(
+                    (
+                        relation.source_declaration_id.canonical() in callable_ids
+                        or relation.source_declaration_id.canonical() in declaration_ids
+                    )
+                    and relation.owner_declaration_id.canonical() in declaration_ids
+                    and relation.source_declaration_id.source_id == relation.owner_declaration_id.source_id
+                    and relation.source_declaration_id.content_digest == relation.owner_declaration_id.content_digest,
+                    ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                    "property candidate source and owner",
+                )
+                if relation.source_declaration_id.canonical() in callable_ids:
+                    owner = callable_owners[relation.source_declaration_id.canonical()]
+                    self.require(
+                        owner.kind is SourceBindingKind.RESOLVED
+                        and owner.declaration_id == relation.owner_declaration_id,
+                        ImplementationManifestViolation.UNKNOWN_REFERENCE,
+                        "property candidate method owner",
+                    )
+                continue
             self.require(
                 relation.source_declaration_id.canonical() in callable_ids,
                 ImplementationManifestViolation.UNKNOWN_REFERENCE,

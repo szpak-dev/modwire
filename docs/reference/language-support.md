@@ -130,9 +130,15 @@ leave the member unresolved. Known ordinary method decorators, including
 `staticmethod`, `classmethod`, `abstractmethod`, `typing.final`, `typing.overload`
 and their supported `typing_extensions` equivalents, remain ordinary methods.
 
-An unresolved Python property candidate retains its method identity and an unresolved
-`PROPERTY_CANDIDATE` member relation. Only its owning declaration's property
-inventory becomes incomplete; reliable sibling properties remain available.
+An unresolved Python property candidate retains its authored method or directly
+nested declaration and a `SourcePropertyCandidateRelation`. The relation records
+the source identity, owner identity, source location, and unresolved reason; it has
+no property target. Only its owning declaration's property inventory becomes
+incomplete; reliable sibling properties remain available. Functions decorated with
+`enum.member` and nested declarations in proven enum owners retain this uncertainty
+instead of claiming complete absence. Nested declarations with proven `enum.nonmember`
+or enum name exclusions do not become candidates. Full function-backed and
+class-backed enum-member extraction remains unsupported.
 Public validation requires localized incomplete property coverage for unresolved
 candidate, getter, and setter relations. Removing that limitation while retaining
 the unresolved evidence cannot produce a valid complete inventory.

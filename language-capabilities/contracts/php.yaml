@@ -364,7 +364,7 @@ manifests:
   scenarios:
   - name: canonical
     source: canonical/src/Example.php
-    facts_digest: 3d3c5afccbb8a11f166a3b4373c3bd4814040dd32a83022eee59abb1bf9735b3
+    facts_digest: 0d8e7e0f71770f312a6edd403777375ad12abc8aa165c7f071c35f57ade45e60
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.php}
@@ -388,7 +388,7 @@ manifests:
       observation: {kind: dependency, source: src/Example.php, target: DateTimeImmutable, resolution: external}
   - name: calls
     source: calls/src/Example.php
-    facts_digest: 71269d8aeb43cce27cdc290e25ccc9e5133e4bbe9db85e04749e87829728c7ad
+    facts_digest: 73192b390193281234d8bd0cd7c96ff93de8d68ad087af93aefe8ea4d3639d6b
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.php}
@@ -396,7 +396,7 @@ manifests:
       observation: {kind: call, owner: exampleSource, target: exampleTarget, resolution: resolved}
   - name: no_calls
     source: no_calls/src/Example.php
-    facts_digest: e1cf590b1ad731283a4b2e147ce9843f778004215b9d56922e9030e446899fc5
+    facts_digest: d1b1fe957367068a6f79d43e96febe5c65e7e0d4ed065bc9edf8cd876f33ae78
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.php}
@@ -404,7 +404,7 @@ manifests:
       observation: {kind: call, owner: exampleSource, target: exampleTarget, resolution: resolved}
   - name: negative_members
     source: negative_members/src/Example.php
-    facts_digest: 04cc047e7c2991d8833e1f5904fcc0aaf203c43347e8d121cc1f0d020df9fc9b
+    facts_digest: 2b7830023638d41d03c682946b2f86d268fcfa6cba868f80ad9d54e5f1de4fdb
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.php}
@@ -412,7 +412,7 @@ manifests:
       observation: {kind: symbol, qualified_name: src/Example.ExampleAbstract, symbol_kind: abstract_class}
   - name: dependencies
     source: dependencies/src/Example.php
-    facts_digest: d3f1c3e361f5761d9bfe5752c6da41106b1dc15bc0d0cdd3b0bedb6aaf8274ce
+    facts_digest: a1fbc0a9e633b7afdd971ab940c5e3ccbe2276927261591e1618b355f0570414
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.php}
@@ -420,13 +420,13 @@ manifests:
       observation: {kind: dependency, source: src/Example.php, target: DateTimeImmutable, resolution: external}
   - name: source_edit_before
     source: source_edit_before/src/nested/Example.php
-    facts_digest: 62137b06a9cdce273695ae606671836590fc1040bead216949e7490b708153d4
+    facts_digest: 10984801460795969df1436782f761be77040ba48853ae595c9a9c3972b3d731
     claims:
     - state: present
       observation: {kind: source, relative_path: src/nested/Example.php}
   - name: source_edit_after
     source: source_edit_after/src/Example.php
-    facts_digest: 06009f2b2dc078859620956fbab5c7ff2933ab15561aab1c36593b9bd33116a7
+    facts_digest: d08a7d3c05db89c650b7bb3f7b4180bc3ece0361eb9a27da68f6dc21fb6efee8
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.php}

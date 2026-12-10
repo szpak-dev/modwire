@@ -14,6 +14,7 @@ from ..declarations.source_declaration import SourceDeclaration
 from ..declarations.source_declaration_relation import SourceDeclarationRelation
 from ..declarations.source_member_relation import SourceMemberRelation
 from ..declarations.source_namespace import SourceNamespace
+from ..declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ..dependencies.edge import Edge
 from ..queries.dependency_edge_result import DependencyEdgeResult
 from ..queries.dependency_node_result import DependencyNodeResult
@@ -111,7 +112,9 @@ class QueryableCodeMap(ValueModel):
     def callable_aliases(self) -> QueryBuilder[SourceItemResult[SourceCallableAlias]]:
         return self.source_items(lambda source_file: source_file.callable_aliases)
 
-    def member_relations(self) -> QueryBuilder[SourceItemResult[SourceMemberRelation]]:
+    def member_relations(
+        self,
+    ) -> QueryBuilder[SourceItemResult[SourceMemberRelation | SourcePropertyCandidateRelation]]:
         return self.source_items(lambda source_file: source_file.member_relations)
 
     def dependency_nodes(self) -> QueryBuilder[DependencyNodeResult]:

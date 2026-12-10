@@ -11,6 +11,7 @@ from ......shared.code.models.declarations.declaration_identity import Declarati
 from ......shared.code.models.declarations.source_binding_kind import SourceBindingKind
 from ......shared.code.models.declarations.source_member_relation import SourceMemberRelation
 from ......shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
+from ......shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ......shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from ......shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
 from ......shared.code.models.inventories.inventory_limitation import InventoryLimitation
@@ -31,6 +32,7 @@ from ..accessors.reader import PythonAccessorReader
 from ..catalog import PythonSemanticCatalog
 from ..contribution import PythonSemanticContribution
 from ..policies.declaration_identity_factory import PythonDeclarationIdentityFactory
+from ..policies.enum_reader import PythonEnumReader
 from ..policies.source_type_reader import PythonSourceTypeReader
 from ..properties.classifier import PythonPropertyClassifier
 from ..reader import PythonSemanticContributor
@@ -44,6 +46,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
     identities: PythonDeclarationIdentityFactory
     types: PythonSourceTypeReader
     accessors: PythonAccessorReader
+    enums: PythonEnumReader
 
     @cached_property
     def owner_dispatch(
@@ -68,7 +71,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
         by_class: dict[
             DeclarationIdentity, dict[tuple[str, SourceMemberKind, SourcePropertyPayloadKind], SourceClassProperty]
         ] = {}
-        member_relations: list[SourceMemberRelation] = []
+        member_relations: list[SourceMemberRelation | SourcePropertyCandidateRelation] = []
         active_properties: dict[tuple[ast.AST, str], DeclarationIdentity] = {}
         class_nodes = {catalog.scope_identities[item.node]: item.node for item in observation.classes}
         for candidate in observation.properties:
@@ -97,18 +100,13 @@ class PropertySemanticContributor(PythonSemanticContributor):
             owner_id = owner.declaration_id
             if accessor.kind is PythonAccessorKind.UNRESOLVED:
                 start, end = candidate.source_span
-                catalog.inventory.properties[class_nodes[owner_id]].append(
-                    InventoryLimitation(
-                        kind=InventoryLimitationKind.UNSUPPORTED_SYNTAX,
-                        location=InventorySourceLocation(start_line=start, end_line=end),
-                        description=f"Decorated method {candidate.name} has unresolved property semantics.",
-                    )
-                )
                 member_relations.append(
-                    SourceMemberRelation(
+                    SourcePropertyCandidateRelation(
                         source_declaration_id=catalog.scope_identities[candidate.statement],
                         kind=SourceMemberRelationKind.PROPERTY_CANDIDATE,
-                        target=SourceUnresolvedTarget(reason=accessor.reason),
+                        owner_declaration_id=owner_id,
+                        source_location=InventorySourceLocation(start_line=start, end_line=end),
+                        reason=accessor.reason,
                     )
                 )
                 continue
@@ -155,6 +153,19 @@ class PropertySemanticContributor(PythonSemanticContributor):
                         source_declaration_id=catalog.scope_identities[candidate.statement],
                         kind=accessor.relation_kind,
                         target=SourceResolvedTarget(declaration_id=properties[key].declaration_id),
+                    )
+                )
+        member_relations.extend(self.enums.unresolved_declarations(observation.classes, catalog, context))
+        for relation in member_relations:
+            if relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE:
+                catalog.inventory.properties[class_nodes[relation.owner_declaration_id]].append(
+                    InventoryLimitation(
+                        kind=InventoryLimitationKind.UNSUPPORTED_SYNTAX,
+                        location=relation.source_location,
+                        description=(
+                            f"Declaration {relation.source_declaration_id.qualified_name} "
+                            "has unresolved property semantics."
+                        ),
                     )
                 )
         return PythonSemanticContribution(

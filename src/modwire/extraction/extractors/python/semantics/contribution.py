@@ -10,6 +10,7 @@ from .....shared.code.models.declarations.source_declaration import SourceDeclar
 from .....shared.code.models.declarations.source_declaration_relation import SourceDeclarationRelation
 from .....shared.code.models.declarations.source_member_relation import SourceMemberRelation
 from .....shared.code.models.declarations.source_namespace import SourceNamespace
+from .....shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from .....shared.code.models.sources.source_export import SourceExport
 from .....shared.code.models.sources.source_import import SourceImport
 from .....shared.code.models.values.source_class_property import SourceClassProperty
@@ -29,7 +30,7 @@ class PythonSemanticContribution:
     anonymous_callables: tuple[SourceAnonymousCallable, ...] = field(default_factory=tuple)
     calls: tuple[SourceCall, ...] = field(default_factory=tuple)
     declaration_relations: tuple[SourceDeclarationRelation, ...] = field(default_factory=tuple)
-    member_relations: tuple[SourceMemberRelation, ...] = field(default_factory=tuple)
+    member_relations: tuple[SourceMemberRelation | SourcePropertyCandidateRelation, ...] = field(default_factory=tuple)
     properties: dict[DeclarationIdentity, tuple[SourceClassProperty, ...]] = field(
         default_factory=dict[DeclarationIdentity, tuple[SourceClassProperty, ...]]
     )

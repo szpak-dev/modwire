@@ -75,6 +75,12 @@ strings, integers, and constants do not acquire enum membership from their value
 Python enum members remain non-optional even when their backing value is `None`
 or their authored backing annotation is nullable.
 
+For `SourceMemberRelationKind.PROPERTY_CANDIDATE`, read the relation's
+`source_declaration_id`, `owner_declaration_id`, `source_location`, and `reason`.
+This variant records unresolved property semantics and has no `target`. Its owner
+must retain incomplete property coverage at that location. Getter and setter
+relations continue to expose their resolved or unresolved `target`.
+
 These are `CodeMap` contracts. The implementation manifest remains its documented
 projection of source facts, rather than a replacement for the complete type trees.
 

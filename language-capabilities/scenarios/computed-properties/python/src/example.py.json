@@ -14,6 +14,16 @@
       "kind": "declaration",
       "qualified_name": "ExampleEmpty",
       "declaration_kind": "class"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleEnum",
+      "declaration_kind": "enum"
+    },
+    {
+      "kind": "declaration",
+      "qualified_name": "ExampleEnum.ExampleNested",
+      "declaration_kind": "class"
     }
   ],
   "callables": [
@@ -41,6 +51,16 @@
       "kind": "callable",
       "qualified_name": "ExampleOrdinary.get_example",
       "callable_kind": "instance_method"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleEnum.example_sync",
+      "callable_kind": "instance_method"
+    },
+    {
+      "kind": "callable",
+      "qualified_name": "ExampleEnum.example_async",
+      "callable_kind": "instance_method"
     }
   ],
   "attributes": [
@@ -61,6 +81,12 @@
       "owner": "ExampleProperties",
       "name": "example_value",
       "member_kind": "instance"
+    },
+    {
+      "kind": "attribute",
+      "owner": "ExampleEnum",
+      "name": "EXAMPLE_SIBLING",
+      "member_kind": "static"
     }
   ],
   "property_types": [
@@ -127,6 +153,37 @@
         "accessor",
         "accessor"
       ]
+    },
+    {
+      "owner": "ExampleEnum",
+      "name": "EXAMPLE_SIBLING",
+      "is_optional": false,
+      "type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "ExampleEnum"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "payload": {
+        "kind": "enum_member",
+        "backing_type": {
+          "root": {
+            "form": {
+              "kind": "named",
+              "name": "int"
+            },
+            "children": []
+          },
+          "limitations": []
+        }
+      },
+      "origins": [
+        "enum_member"
+      ]
     }
   ],
   "namespaces": [],
@@ -139,14 +196,14 @@
         "family": "method",
         "qualified_name": "ExampleProperties.example_cached",
         "ordinal": 34359738373,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "source_id": "python/src/example.py",
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       }
     ],
     [
@@ -155,14 +212,14 @@
         "family": "method",
         "qualified_name": "ExampleProperties.example_value",
         "ordinal": 51539607557,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "source_id": "python/src/example.py",
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       }
     ],
     [
@@ -171,14 +228,14 @@
         "family": "method",
         "qualified_name": "ExampleProperties.example_value",
         "ordinal": 68719476741,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "source_id": "python/src/example.py",
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       }
     ],
     [
@@ -187,14 +244,14 @@
         "family": "method",
         "qualified_name": "ExampleProperties.example_uncertain",
         "ordinal": 85899345925,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "source_id": "python/src/example.py",
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       }
     ],
     [
@@ -203,14 +260,14 @@
         "family": "property",
         "qualified_name": "ExampleProperties.example_sibling",
         "ordinal": 21474836485,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "source_id": "python/src/example.py",
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       }
     ],
     [
@@ -219,14 +276,14 @@
         "family": "property",
         "qualified_name": "ExampleProperties.example_cached",
         "ordinal": 34359738373,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "source_id": "python/src/example.py",
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       }
     ],
     [
@@ -235,14 +292,14 @@
         "family": "property",
         "qualified_name": "ExampleProperties.example_value",
         "ordinal": 51539607557,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "source_id": "python/src/example.py",
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       }
     ],
     [
@@ -251,14 +308,62 @@
         "family": "method",
         "qualified_name": "ExampleOrdinary.get_example",
         "ordinal": 103079215109,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "source_id": "python/src/example.py",
         "family": "class",
         "qualified_name": "ExampleOrdinary",
         "ordinal": 98784247809,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "method",
+        "qualified_name": "ExampleEnum.example_sync",
+        "ordinal": 154618822661,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleEnum",
+        "ordinal": 137438953473,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "method",
+        "qualified_name": "ExampleEnum.example_async",
+        "ordinal": 171798691845,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleEnum",
+        "ordinal": 137438953473,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleEnum.EXAMPLE_SIBLING",
+        "ordinal": 141733920773,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleEnum",
+        "ordinal": 137438953473,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       }
     ]
   ],
@@ -272,7 +377,7 @@
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -289,7 +394,7 @@
         "family": "class",
         "qualified_name": "ExampleOrdinary",
         "ordinal": 98784247809,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -306,7 +411,7 @@
         "family": "class",
         "qualified_name": "ExampleEmpty",
         "ordinal": 115964116993,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -320,10 +425,51 @@
     [
       {
         "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleEnum",
+        "ordinal": 137438953473,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "lexical_scope": {
+          "kind": "file"
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleEnum.ExampleNested",
+        "ordinal": 188978561029,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleEnum",
+            "ordinal": 137438953473,
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
         "family": "method",
         "qualified_name": "ExampleProperties.example_cached",
         "ordinal": 34359738373,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -333,7 +479,7 @@
             "family": "class",
             "qualified_name": "ExampleProperties",
             "ordinal": 17179869185,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         },
         "namespace": {
@@ -347,7 +493,7 @@
         "family": "method",
         "qualified_name": "ExampleProperties.example_value",
         "ordinal": 51539607557,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -357,7 +503,7 @@
             "family": "class",
             "qualified_name": "ExampleProperties",
             "ordinal": 17179869185,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         },
         "namespace": {
@@ -371,7 +517,7 @@
         "family": "method",
         "qualified_name": "ExampleProperties.example_value",
         "ordinal": 68719476741,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -381,7 +527,7 @@
             "family": "class",
             "qualified_name": "ExampleProperties",
             "ordinal": 17179869185,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         },
         "namespace": {
@@ -395,7 +541,7 @@
         "family": "method",
         "qualified_name": "ExampleProperties.example_uncertain",
         "ordinal": 85899345925,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -405,7 +551,7 @@
             "family": "class",
             "qualified_name": "ExampleProperties",
             "ordinal": 17179869185,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         },
         "namespace": {
@@ -419,7 +565,7 @@
         "family": "method",
         "qualified_name": "ExampleOrdinary.get_example",
         "ordinal": 103079215109,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -429,7 +575,55 @@
             "family": "class",
             "qualified_name": "ExampleOrdinary",
             "ordinal": 98784247809,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "method",
+        "qualified_name": "ExampleEnum.example_sync",
+        "ordinal": 154618822661,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleEnum",
+            "ordinal": 137438953473,
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "method",
+        "qualified_name": "ExampleEnum.example_async",
+        "ordinal": 171798691845,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleEnum",
+            "ordinal": 137438953473,
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         },
         "namespace": {
@@ -443,7 +637,7 @@
         "family": "property",
         "qualified_name": "ExampleProperties.example_sibling",
         "ordinal": 21474836485,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -453,7 +647,7 @@
             "family": "class",
             "qualified_name": "ExampleProperties",
             "ordinal": 17179869185,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         },
         "namespace": {
@@ -467,7 +661,7 @@
         "family": "property",
         "qualified_name": "ExampleProperties.example_cached",
         "ordinal": 34359738373,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -477,7 +671,7 @@
             "family": "class",
             "qualified_name": "ExampleProperties",
             "ordinal": 17179869185,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         },
         "namespace": {
@@ -491,7 +685,7 @@
         "family": "property",
         "qualified_name": "ExampleProperties.example_value",
         "ordinal": 51539607557,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "lexical_scope": {
@@ -501,7 +695,31 @@
             "family": "class",
             "qualified_name": "ExampleProperties",
             "ordinal": 17179869185,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+          }
+        },
+        "namespace": {
+          "kind": "none"
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "property",
+        "qualified_name": "ExampleEnum.EXAMPLE_SIBLING",
+        "ordinal": 141733920773,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "lexical_scope": {
+          "kind": "declaration",
+          "declaration_id": {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleEnum",
+            "ordinal": 137438953473,
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         },
         "namespace": {
@@ -531,7 +749,7 @@
             "family": "class",
             "qualified_name": "ExampleProperties",
             "ordinal": 17179869185,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         ]
       }
@@ -556,7 +774,7 @@
             "family": "class",
             "qualified_name": "ExampleOrdinary",
             "ordinal": 98784247809,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         ]
       }
@@ -581,13 +799,64 @@
             "family": "class",
             "qualified_name": "ExampleEmpty",
             "ordinal": 115964116993,
-            "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExampleEnum",
+      "local_name": "ExampleEnum",
+      "kind": "class",
+      "crossing_type": "symbol",
+      "path": "",
+      "is_relative": false,
+      "normalized_path": "",
+      "is_reexport": false,
+      "is_default": false,
+      "is_aliased": false,
+      "statement_id": 0,
+      "binding": {
+        "kind": "resolved",
+        "declaration_ids": [
+          {
+            "source_id": "python/src/example.py",
+            "family": "class",
+            "qualified_name": "ExampleEnum",
+            "ordinal": 137438953473,
+            "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
           }
         ]
       }
     }
   ],
-  "relations": [],
+  "relations": [
+    {
+      "source_declaration_id": {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleEnum",
+        "ordinal": 137438953473,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      "kind": "extends",
+      "target_type": {
+        "root": {
+          "form": {
+            "kind": "named",
+            "name": "Enum"
+          },
+          "children": []
+        },
+        "limitations": []
+      },
+      "target_reference": "Enum",
+      "target": {
+        "kind": "unresolved",
+        "reason": "external"
+      }
+    }
+  ],
   "inventory": {
     "declarations": {
       "status": "complete",
@@ -637,7 +906,7 @@
         "family": "class",
         "qualified_name": "ExampleProperties",
         "ordinal": 17179869185,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "methods": {
@@ -658,7 +927,7 @@
                 "start_line": 20,
                 "end_line": 21
               },
-              "description": "Decorated method example_uncertain has unresolved property semantics."
+              "description": "Declaration ExampleProperties.example_uncertain has unresolved property semantics."
             }
           ]
         },
@@ -674,7 +943,7 @@
         "family": "class",
         "qualified_name": "ExampleOrdinary",
         "ordinal": 98784247809,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "methods": {
@@ -701,7 +970,89 @@
         "family": "class",
         "qualified_name": "ExampleEmpty",
         "ordinal": 115964116993,
-        "content_digest": "90e46eac4521d3b17e427fc9afd75d4977d1edd70975ed51a0b2b1af52011170"
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "complete",
+          "limitations": []
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleEnum",
+        "ordinal": 137438953473,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+      },
+      {
+        "methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "abstract_methods": {
+          "status": "complete",
+          "limitations": []
+        },
+        "properties": {
+          "status": "incomplete",
+          "limitations": [
+            {
+              "kind": "unsupported_syntax",
+              "location": {
+                "kind": "source",
+                "start_line": 36,
+                "end_line": 37
+              },
+              "description": "Declaration ExampleEnum.example_sync has unresolved property semantics."
+            },
+            {
+              "kind": "unsupported_syntax",
+              "location": {
+                "kind": "source",
+                "start_line": 40,
+                "end_line": 41
+              },
+              "description": "Declaration ExampleEnum.example_async has unresolved property semantics."
+            },
+            {
+              "kind": "unsupported_syntax",
+              "location": {
+                "kind": "source",
+                "start_line": 44,
+                "end_line": 45
+              },
+              "description": "Declaration ExampleEnum.ExampleNested has unresolved property semantics."
+            }
+          ]
+        },
+        "signatures": {
+          "status": "not_applicable",
+          "limitations": []
+        }
+      }
+    ],
+    [
+      {
+        "source_id": "python/src/example.py",
+        "family": "class",
+        "qualified_name": "ExampleEnum.ExampleNested",
+        "ordinal": 188978561029,
+        "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
       },
       {
         "methods": {
