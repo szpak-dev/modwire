@@ -449,7 +449,7 @@ manifests:
   scenarios:
   - name: canonical
     source: canonical/src/example.rb
-    facts_digest: e6bea64ea871ed0d962fd992ef5f6eaadfcc55d4d2ede4a96ed876cecab4b854
+    facts_digest: bff52f8d43ed88a2c3d7283e3b15857e49e563c5a3edc945ab66ca3e48acc26b
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.rb}
@@ -473,7 +473,7 @@ manifests:
       observation: {kind: dependency, source: src/example.rb, target: json, resolution: external}
   - name: calls
     source: calls/src/example.rb
-    facts_digest: 151a0fcf46e5f27e14eb75e129c74d6dc0e841569adece572ead498c153ac4dc
+    facts_digest: 81b87d2237cd566dec9a786c8883e2f50f1c42dee7ac724d1eed014c92fc9761
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.rb}
@@ -482,7 +482,7 @@ manifests:
           resolved}
   - name: no_calls
     source: no_calls/src/example.rb
-    facts_digest: f04d39c2a1b9e857c14ed2d07a9f2d43a7d26cc2f253edc99d3ece9c4b2fb327
+    facts_digest: f1d61b5e3af6ccc9df2ef3c5c7c1918b12f49ddcbc6ee757cbb9e6f595438a82
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.rb}
@@ -491,7 +491,7 @@ manifests:
           resolved}
   - name: negative_members
     source: negative_members/src/example.rb
-    facts_digest: 06be3744030027119a34110afc57ab510513d2eb8c920f7a90f764f2113a0e26
+    facts_digest: 31b778eb0d94982aa8dcc5508e592f9daa6b642c4362eab5482538e493b89ff0
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.rb}
@@ -500,7 +500,7 @@ manifests:
           symbol_kind: callable}
   - name: dependencies
     source: dependencies/src/example.rb
-    facts_digest: 7927823c3f02377b1e58178ee1f415f23614d638a1a90f941500523be7d3d5f1
+    facts_digest: 7e8fea8bf77ed42346b75c378e426b45031ae20d9c3f73b25662c4dd4aba5898
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.rb}
@@ -508,13 +508,13 @@ manifests:
       observation: {kind: dependency, source: src/example.rb, target: json, resolution: external}
   - name: source_edit_before
     source: source_edit_before/src/nested/example.rb
-    facts_digest: aefac39ce96e4824bf915d7cfe15c4c97e1baae5ba4cfecb5aa686775fa704d0
+    facts_digest: ab3160bafff60423d7b1df29adbcc0a752140bc196a96c00cdb19a0000b8df06
     claims:
     - state: present
       observation: {kind: source, relative_path: src/nested/example.rb}
   - name: source_edit_after
     source: source_edit_after/src/example.rb
-    facts_digest: 3775d8b15cf6b34c1d3b5816caf6812ea1ce7814c3544c370aaeef7e747d2515
+    facts_digest: 497261b1d0aa3b8a094bb77b938f52bc16470c0d6bdf6bfaaf5598536e2a2e85
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.rb}

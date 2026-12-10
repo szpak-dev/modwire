@@ -14,6 +14,7 @@ from modwire.application import (
     SourceDeclarationScope,
     SourceFile,
     SourceFileScope,
+    SourceMemberRelationKind,
     SourceNamespaceMembershipKind,
     SourceOverloadMembershipKind,
     SourcePlacement,
@@ -155,7 +156,11 @@ class FixtureSourceIdentities:
                     relation.model_copy(
                         update={
                             "source_declaration_id": self.declaration(relation.source_declaration_id),
-                            "target": self.target(relation.target),
+                            **(
+                                {"owner_declaration_id": self.declaration(relation.owner_declaration_id)}
+                                if relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
+                                else {"target": self.target(relation.target)}
+                            ),
                         }
                     )
                     for relation in value.member_relations

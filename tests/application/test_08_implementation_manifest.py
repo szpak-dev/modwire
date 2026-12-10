@@ -134,7 +134,7 @@ class TestImplementationManifest(ApplicationTestCase):
             )
 
             assert tuple(format.id for format in formats) == ("canonical-json",), language.value
-            assert manifest.schema_version == 12, language.value
+            assert manifest.schema_version == 13, language.value
             assert manifest.producer.extractor.language == language.value
             assert manifest.producer == code_map.producer
             assert manifest.source_manifest == code_map.extraction.manifest

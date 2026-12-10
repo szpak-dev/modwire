@@ -199,8 +199,8 @@ class PythonEnumReader:
             return True
         if scope not in context.catalog.enum_exclusions:
             context.catalog.enum_exclusions[scope] = self.enum_exclusions(scope)
-        ignored, _ = context.catalog.enum_exclusions[scope]
-        return name in ignored
+        ignored, complete = context.catalog.enum_exclusions[scope]
+        return complete and name in ignored
 
     def unresolved_declarations(
         self,

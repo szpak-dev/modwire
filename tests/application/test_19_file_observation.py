@@ -110,6 +110,29 @@ class TestFileObservation(ApplicationTestCase):
         assert raised.value.path == str(alias)
         assert raised.value.operation == "inspect"
 
+    @pytest.mark.parametrize("operation", ("observe_files", "observe_sources", "generate_map"))
+    def test_a_symlink_loop_root_reports_a_typed_failure_and_recovers(self, operation: str) -> None:
+        root = self.example_files("mixed")
+        alias = self.workspace / "example_loop"
+        alias.symlink_to(alias)
+
+        with pytest.raises(SourceAccessError) as raised:
+            if operation == "observe_files":
+                self.application.observe_files(str(alias), self.scan_policy())
+            elif operation == "observe_sources":
+                self.application.observe_sources("python", str(alias), self.scan_policy())
+            else:
+                self.application.generate_map("python", str(alias), self.scan_policy())
+
+        assert raised.value.code is ModwireErrorCode.SOURCE_ACCESS
+        assert raised.value.path == str(alias)
+        assert raised.value.operation == "inspect"
+        alias.unlink()
+        alias.symlink_to(root, target_is_directory=True)
+        assert (
+            self.application.observe_files(str(alias), self.scan_policy()).coverage.status is InventoryStatus.COMPLETE
+        )
+
     def test_an_unreadable_file_reports_a_read_failure(self) -> None:
         root = self.example_files("mixed")
         unreadable = root / "example.txt"

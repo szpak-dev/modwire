@@ -378,7 +378,7 @@ manifests:
   scenarios:
   - name: canonical
     source: canonical/src/example.ts
-    facts_digest: 1885ddaf0f1d0365bcc1bcbf9ddfd8b71242874c43799e610afd4af19e719524
+    facts_digest: 044f993391f11fe86e1626f7d67f52cbb898477307578869ed6958cd0b752d0d
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.ts}
@@ -400,7 +400,7 @@ manifests:
       observation: {kind: dependency, source: src/example.ts, target: node:path, resolution: external}
   - name: calls
     source: calls/src/example.ts
-    facts_digest: 1f8fdbc4326153a0acbd335cc1f978fdbee62c35d79d8d1d33bb09a9f77d03c8
+    facts_digest: 3f2106de87e0aba3456f25eeb1e0564021ca74d717bbb6f40ca6f824e95132be
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.ts}
@@ -408,7 +408,7 @@ manifests:
       observation: {kind: call, owner: exampleSource, target: exampleTarget, resolution: resolved}
   - name: no_calls
     source: no_calls/src/example.ts
-    facts_digest: abb2aba7a098e38343af1dfaa6f2034ba564223a424c7bc0f45edbaae709d940
+    facts_digest: 144c28708655d392df58b835ca21e63c717e3e4f237cc14779bc2fb9d9e1efc7
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.ts}
@@ -416,7 +416,7 @@ manifests:
       observation: {kind: call, owner: exampleSource, target: exampleTarget, resolution: resolved}
   - name: negative_members
     source: negative_members/src/example.ts
-    facts_digest: 61b810bb3317f24f3d1292c80c3f337aa1b0fefec834ad11ed325dec210e5e0a
+    facts_digest: fc3107f23f778defa390c5ae16193edf6b515f2f1e3ed50247f9c4ab97574dc6
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.ts}
@@ -424,7 +424,7 @@ manifests:
       observation: {kind: symbol, qualified_name: src/example.ExampleAbstract, symbol_kind: abstract_class}
   - name: dependencies
     source: dependencies/src/example.ts
-    facts_digest: f42a9b4a3310093e6c35b10503a1175efd93ff533809946b027a261fb36d95f2
+    facts_digest: b0dc5bdfaea8ed67ba4932125e3a2739702137167e137e72734cc8fc92b32000
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.ts}
@@ -432,13 +432,13 @@ manifests:
       observation: {kind: dependency, source: src/example.ts, target: node:path, resolution: external}
   - name: source_edit_before
     source: source_edit_before/src/nested/example.ts
-    facts_digest: 5754a77c5b06ac49f7d4267a04d25c5faa46988c7342c5649bd76dc8877e6ffa
+    facts_digest: 6f6f368990d4953a71ab7114ac68c7d0ffbadc064dfc002557cadda479ad3389
     claims:
     - state: present
       observation: {kind: source, relative_path: src/nested/example.ts}
   - name: source_edit_after
     source: source_edit_after/src/example.ts
-    facts_digest: 8a9a86ac5f2a91328f92e4880d8bbbb9b9b14fa7659db97a5d2999e28025074c
+    facts_digest: dbcfbc86db7430e4628512ec7acd60ad09cef07cf387deafb5c5fb9fefb77d14
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.ts}
