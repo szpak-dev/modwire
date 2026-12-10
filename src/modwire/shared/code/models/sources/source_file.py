@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from functools import cached_property
 from itertools import chain
-from typing import Self, assert_never
+from typing import Annotated, Self, assert_never
 
 from pydantic import Field, model_validator
 
@@ -11,6 +11,7 @@ from ..callables.source_call import SourceCall
 from ..callables.source_callable import SourceCallable
 from ..callables.source_callable_alias import SourceCallableAlias
 from ..callables.source_callable_value import SourceCallableValue
+from ..callables.source_class_method import SourceClassMethod
 from ..callables.source_function import SourceFunction
 from ..callables.source_overload_group_identity import SourceOverloadGroupIdentity
 from ..callables.source_overload_membership_kind import SourceOverloadMembershipKind
@@ -28,6 +29,7 @@ from ..declarations.source_namespace_membership import SourceNamespaceMembership
 from ..declarations.source_namespace_membership_kind import SourceNamespaceMembershipKind
 from ..declarations.source_no_namespace import SourceNoNamespace
 from ..declarations.source_placement import SourcePlacement
+from ..declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ..declarations.source_scope_kind import SourceScopeKind
 from ..declarations.source_symbol_kind import SourceSymbolKind
 from ..failures.code_validation_error import CodeValidationError
@@ -75,9 +77,9 @@ class SourceFile(ValueModel):
     callable_aliases: tuple[SourceCallableAlias, ...] = Field(
         description="Observed callable aliases in this inventory."
     )
-    member_relations: tuple[SourceMemberRelation, ...] = Field(
-        description="Observed member relations in this inventory."
-    )
+    member_relations: tuple[
+        Annotated[SourceMemberRelation | SourcePropertyCandidateRelation, Field(discriminator="kind")], ...
+    ] = Field(description="Observed accessor relationships and unresolved property candidates in this inventory.")
     inventory: FileInventoryCoverage = Field(description="Completeness evidence for the observed inventory.")
     line_count: int = Field(description="Number of source lines occupied by this item.")
     code_line_count: int = Field(description="Number of source lines counted as code by the extractor.")
@@ -363,7 +365,11 @@ class SourceFile(ValueModel):
         )
         properties = (
             {item.declaration_id: item for declaration in self.declarations for item in declaration.properties}
-            if any(relation.target.kind is SourceBindingKind.RESOLVED for relation in self.member_relations)
+            if any(
+                relation.kind is not SourceMemberRelationKind.PROPERTY_CANDIDATE
+                and relation.target.kind is SourceBindingKind.RESOLVED
+                for relation in self.member_relations
+            )
             else {}
         )
         for declaration in self.declarations:
@@ -375,12 +381,21 @@ class SourceFile(ValueModel):
                     if origin.line_end > self.line_count:
                         raise CodeValidationError(CodeViolation.INVALID_PROPERTY_ORIGIN, property_.name)
         unresolved_members: dict[DeclarationIdentity, list[InventorySourceLocation]] = {}
+        candidate_declarations = (
+            {item.declaration_id: item for item in self.declarations}
+            if any(relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE for relation in self.member_relations)
+            else {}
+        )
         for relation in self.member_relations:
+            if relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE:
+                self.validate_property_candidate(relation, methods, candidate_declarations)
+                if relation.owner_declaration_id not in unresolved_members:
+                    unresolved_members[relation.owner_declaration_id] = []
+                unresolved_members[relation.owner_declaration_id].append(relation.source_location)
+                continue
             if relation.source_declaration_id not in methods:
                 raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
             if relation.target.kind is SourceBindingKind.RESOLVED:
-                if relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE:
-                    raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
                 if relation.target.declaration_id not in properties:
                     raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
                 if (
@@ -440,3 +455,35 @@ class SourceFile(ValueModel):
         if any(count < 2 for count in groups.values()):
             raise CodeValidationError(CodeViolation.INVALID_OVERLOAD_GROUP, str(self.file_id))
         return self
+
+    def validate_property_candidate(
+        self,
+        candidate: SourcePropertyCandidateRelation,
+        methods: dict[DeclarationIdentity, SourceClassMethod],
+        declarations: dict[DeclarationIdentity, SourceDeclaration],
+    ) -> None:
+        source = candidate.source_declaration_id
+        owner = candidate.owner_declaration_id
+        location = candidate.source_location
+        if (
+            owner not in declarations
+            or source.source_id != self.file_id
+            or source.content_digest != owner.content_digest
+            or location.end_line > self.line_count
+        ):
+            raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
+        if source in methods:
+            method = methods[source]
+            if (
+                method.owner_declaration_id != owner
+                or location.start_line != method.line_start
+                or location.end_line != method.line_end
+            ):
+                raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
+        elif source in declarations:
+            scope = declarations[source].placement.lexical_scope
+            container = scope.container if scope.kind is SourceScopeKind.BLOCK else scope
+            if container.kind is not SourceScopeKind.DECLARATION or container.declaration_id != owner:
+                raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))
+        else:
+            raise CodeValidationError(CodeViolation.INVALID_MEMBER_RELATION, str(self.file_id))

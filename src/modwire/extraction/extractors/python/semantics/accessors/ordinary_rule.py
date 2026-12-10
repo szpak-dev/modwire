@@ -25,7 +25,6 @@ class OrdinaryMethodAccessorRule(PythonAccessorRule):
                 PythonLibrarySymbol.EXTENSIONS_FINAL_DECORATOR,
                 PythonLibrarySymbol.TYPING_OVERLOAD,
                 PythonLibrarySymbol.EXTENSIONS_OVERLOAD,
-                PythonLibrarySymbol.ENUM_MEMBER,
                 PythonLibrarySymbol.ENUM_NONMEMBER,
             )
             for symbol in symbols

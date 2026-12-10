@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from pydantic import Field
 
 from ....shared.code.models.callables.source_anonymous_callable import SourceAnonymousCallable
@@ -10,6 +12,7 @@ from ....shared.code.models.declarations.source_declaration import SourceDeclara
 from ....shared.code.models.declarations.source_declaration_relation import SourceDeclarationRelation
 from ....shared.code.models.declarations.source_member_relation import SourceMemberRelation
 from ....shared.code.models.declarations.source_namespace import SourceNamespace
+from ....shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ....shared.code.models.inventories.file_inventory_coverage import FileInventoryCoverage
 from ....shared.code.models.sources.source_export import SourceExport
 from ....shared.code.models.sources.source_import import SourceImport
@@ -19,7 +22,9 @@ from ....shared.values.models.value_model import ValueModel
 
 class ParsedSourceFile(ValueModel):
     callable_aliases: list[SourceCallableAlias]
-    member_relations: list[SourceMemberRelation]
+    member_relations: list[
+        Annotated[SourceMemberRelation | SourcePropertyCandidateRelation, Field(discriminator="kind")]
+    ]
     inventory: FileInventoryCoverage
     unresolved_methods: list[SourceUnresolvedMethod]
     imports: list[SourceImport] = Field(default_factory=list[SourceImport])

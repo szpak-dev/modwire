@@ -7,5 +7,5 @@ from .kind import PythonAccessorKind
 
 @dataclass(frozen=True)
 class PythonResolvedAccessor:
-    relation_kind: SourceMemberRelationKind
+    relation_kind: Literal[SourceMemberRelationKind.GETTER_OF, SourceMemberRelationKind.SETTER_OF]
     kind: Literal[PythonAccessorKind.RESOLVED] = PythonAccessorKind.RESOLVED

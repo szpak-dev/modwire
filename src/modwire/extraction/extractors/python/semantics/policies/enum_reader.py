@@ -4,6 +4,9 @@ from functools import singledispatchmethod
 
 from wireup import injectable
 
+from ......shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
+from ......shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
+from ......shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
 from ......shared.code.models.inventories.inventory_limitation import InventoryLimitation
 from ......shared.code.models.inventories.inventory_limitation_kind import InventoryLimitationKind
 from ......shared.code.models.inventories.inventory_source_location import InventorySourceLocation
@@ -19,7 +22,10 @@ from ......shared.code.models.values.source_property_origin_kind import SourcePr
 from ......shared.code.models.values.source_property_payload_kind import SourcePropertyPayloadKind
 from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
+from ...observations.class_candidate import PythonClassCandidate
 from ...observations.property_candidate import PythonPropertyCandidate
+from ...observations.source_context import PythonSourceContext
+from ..catalog import PythonSemanticCatalog
 from ..class_member_evidence import PythonClassMemberEvidence
 from ..library_symbol import PythonLibrarySymbol
 from ..type_context import PythonTypeContext
@@ -178,20 +184,69 @@ class PythonEnumReader:
     ) -> bool:
         if not self.is_enum(scope, context):
             return False
-        name = candidate.name
+        if self.excluded_member(scope, candidate.name, context):
+            return False
+        _, complete = context.catalog.enum_exclusions[scope]
+        if not complete:
+            return self.unresolved_enum_member(scope, candidate, context)
+        return self.enum_assignment(candidate.statement, scope, candidate, context)
+
+    def excluded_member(self, scope: ast.ClassDef, name: str, context: PythonTypeContext) -> bool:
         private = name.startswith("__") and not name.endswith("__")
         dunder = len(name) > 4 and name.startswith("__") and name.endswith("__") and name[2] != "_" and name[-3] != "_"
         sunder = len(name) > 2 and name.startswith("_") and name.endswith("_") and name[1] != "_" and name[-2] != "_"
         if private or dunder or sunder:
-            return False
+            return True
         if scope not in context.catalog.enum_exclusions:
             context.catalog.enum_exclusions[scope] = self.enum_exclusions(scope)
-        ignored, complete = context.catalog.enum_exclusions[scope]
-        if name in ignored:
-            return False
-        if not complete:
-            return self.unresolved_enum_member(scope, candidate, context)
-        return self.enum_assignment(candidate.statement, scope, candidate, context)
+        ignored, _ = context.catalog.enum_exclusions[scope]
+        return name in ignored
+
+    def unresolved_declarations(
+        self,
+        classes: tuple[PythonClassCandidate, ...],
+        catalog: PythonSemanticCatalog,
+        context: PythonSourceContext,
+    ) -> tuple[SourcePropertyCandidateRelation, ...]:
+        candidates: list[SourcePropertyCandidateRelation] = []
+        for candidate in classes:
+            if candidate.binding_scope not in catalog.inventory.properties:
+                continue
+            type_context = PythonTypeContext(context, catalog, candidate.binding_scope, frozenset()).for_declaration(
+                candidate.node
+            )
+            candidates.extend(self.unresolved_declaration(candidate.binding_scope, candidate, type_context))
+        return tuple(candidates)
+
+    @singledispatchmethod
+    def unresolved_declaration(
+        self, scope: ast.AST, candidate: PythonClassCandidate, context: PythonTypeContext
+    ) -> tuple[SourcePropertyCandidateRelation, ...]:
+        return ()
+
+    @unresolved_declaration.register
+    def nested_enum_declaration(
+        self, scope: ast.ClassDef, candidate: PythonClassCandidate, context: PythonTypeContext
+    ) -> tuple[SourcePropertyCandidateRelation, ...]:
+        if not self.is_enum(scope, context) or self.excluded_member(scope, candidate.node.name, context):
+            return ()
+        decorators = candidate.node.decorator_list
+        if (
+            len(decorators) == 1
+            and self.types.library_symbol(decorators[0], context) is PythonLibrarySymbol.ENUM_NONMEMBER
+        ):
+            return ()
+        return (
+            SourcePropertyCandidateRelation(
+                kind=SourceMemberRelationKind.PROPERTY_CANDIDATE,
+                source_declaration_id=context.catalog.scope_identities[candidate.node],
+                owner_declaration_id=context.catalog.scope_identities[scope],
+                source_location=InventorySourceLocation(
+                    start_line=candidate.source_span[0], end_line=candidate.source_span[1]
+                ),
+                reason=SourceUnresolvedReason.UNOBSERVED,
+            ),
+        )
 
     @singledispatchmethod
     def enum_assignment(

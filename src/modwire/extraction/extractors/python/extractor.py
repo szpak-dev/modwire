@@ -33,7 +33,7 @@ class PythonExtractor(SourceExtractor):
             output_format=NativeOutputFormat.INDEXED_JSONL,
             descriptor=ExtractorDescriptor(
                 id="modwire.python.ast",
-                version="10",
+                version="11",
                 language="python",
                 runtime="python",
             ),
