@@ -7,14 +7,13 @@ from ..callables.source_call_resolution import SourceCallResolution
 from ..callables.source_parameter_kind import SourceParameterKind
 from ..capabilities.capability_status import CapabilityStatus
 from ..capabilities.fact_capability import FactCapability
-from ..declarations.source_declaration_payload_kind import SourceDeclarationPayloadKind
+from ..declarations.source_symbol_kind import SourceSymbolKind
 from ..dependencies.dependency_graph import DependencyGraph
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..source_types.kind import SourceTypeKind
 from ..source_types.node import SourceTypeNode
 from ..source_types.observation import SourceTypeObservation
-from ..source_types.type_parameter import SourceTypeParameter
 from ..sources.source_extraction import SourceExtraction
 from ..sources.source_file import SourceFile
 from ..values.source_property_payload_kind import SourcePropertyPayloadKind
@@ -22,7 +21,7 @@ from .code_map_producer import CodeMapProducer
 
 
 class CodeMap(ValueModel):
-    schema_version: ClassVar[int] = 18
+    schema_version: ClassVar[int] = 19
     """Version of the published document schema."""
     language: str = Field(description="Source language identifier.")
     producer: CodeMapProducer = Field(
@@ -39,6 +38,7 @@ class CodeMap(ValueModel):
         self.validate_producer_language()
         self.validate_resolved_call_targets()
         self.validate_capabilities()
+        self.validate_enum_member_references()
         return self
 
     def validate_producer_language(self) -> None:
@@ -60,6 +60,25 @@ class CodeMap(ValueModel):
             }
             if not targets.issubset(callable_ids):
                 raise CodeValidationError(CodeViolation.UNKNOWN_RESOLVED_CALL_TARGET, self.language)
+
+    def validate_enum_member_references(self) -> None:
+        sources = [source for source in self.extraction.files.values() if source.enum_member_reference_candidates]
+        if not sources:
+            return
+        members = {
+            (declaration.declaration_id, member.declaration_id)
+            for source in self.extraction.files.values()
+            for declaration in source.declarations
+            if declaration.kind is SourceSymbolKind.ENUM
+            for member in declaration.properties
+            if member.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+            and member.owner_declaration_id == declaration.declaration_id
+        }
+        for source in sources:
+            if source.enum_member_reference_candidates.issubset(members):
+                continue
+            if not source.enum_member_references().issubset(members):
+                raise CodeValidationError(CodeViolation.UNKNOWN_ENUM_MEMBER_REFERENCE, self.language)
 
     def validate_capabilities(self) -> None:
         type_coverage = next(
@@ -120,33 +139,7 @@ class CodeMap(ValueModel):
             raise CodeValidationError(CodeViolation.OBSERVED_PARAMETER_WITH_UNSUPPORTED_CAPABILITY, self.language)
 
     def type_slots(self, source_file: SourceFile) -> tuple[SourceTypeObservation, ...]:
-        slots: list[SourceTypeObservation] = []
-        parameters: list[SourceTypeParameter] = []
-        for callable_ in source_file.canonical_callables():
-            slots.append(callable_.return_type)
-            slots.extend(item.type for item in callable_.parameters if item.kind is not SourceParameterKind.UNSUPPORTED)
-            parameters.extend(callable_.type_parameters)
-        for declaration in source_file.declarations:
-            slots.extend(property_.type for property_ in declaration.properties)
-            slots.extend(
-                property_.payload.backing_type
-                for property_ in declaration.properties
-                if property_.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
-            )
-            parameters.extend(declaration.type_parameters)
-            if declaration.payload.kind is SourceDeclarationPayloadKind.ALIAS:
-                slots.append(declaration.payload.target)
-            for signature in declaration.signatures:
-                slots.append(signature.return_type)
-                slots.extend(
-                    item.type for item in signature.parameters if item.kind is not SourceParameterKind.UNSUPPORTED
-                )
-                parameters.extend(signature.type_parameters)
-        for parameter in parameters:
-            slots.extend(parameter.bounds)
-            slots.append(parameter.default)
-        slots.extend(relation.target_type for relation in source_file.declaration_relations)
-        return tuple(slots)
+        return source_file.type_slots()
 
     def type_kinds(self, slot: SourceTypeObservation) -> tuple[SourceTypeKind, ...]:
         kinds: list[SourceTypeKind] = []

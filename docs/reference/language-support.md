@@ -89,6 +89,15 @@ relationship claim has one scenario owner and a valid evidence role.
 The same statuses and explanations travel with every public `CodeMap` in
 `code_map.producer.capabilities`.
 
+## Enum members in type arguments
+
+Python `Literal[State.READY, State.DONE]` and TypeScript `State.READY | State.DONE`
+preserve the two alternatives in source order. When the reader resolves a member to
+an enum declaration in the same file, its leaf has kind `SourceTypeKind.ENUM_MEMBER`.
+The leaf's `form.owner_declaration_id` identifies the enum and `form.member_declaration_id`
+identifies the member. For an unknown member of that enum, the limitation's `node_path`
+identifies the affected argument. The resolved alternatives keep their identities.
+
 ## Relationship-capability coverage
 
 Relationship coverage separates semantic understanding from inventory completeness.

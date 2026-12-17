@@ -15,12 +15,14 @@ from ..callables.source_class_method import SourceClassMethod
 from ..callables.source_function import SourceFunction
 from ..callables.source_overload_group_identity import SourceOverloadGroupIdentity
 from ..callables.source_overload_membership_kind import SourceOverloadMembershipKind
+from ..callables.source_parameter_kind import SourceParameterKind
 from ..callables.source_signature import SourceSignature
 from ..callables.source_unresolved_method import SourceUnresolvedMethod
 from ..declarations.declaration_family import DeclarationFamily
 from ..declarations.declaration_identity import DeclarationIdentity
 from ..declarations.source_binding_kind import SourceBindingKind
 from ..declarations.source_declaration import SourceDeclaration
+from ..declarations.source_declaration_payload_kind import SourceDeclarationPayloadKind
 from ..declarations.source_declaration_relation import SourceDeclarationRelation
 from ..declarations.source_member_relation import SourceMemberRelation
 from ..declarations.source_member_relation_kind import SourceMemberRelationKind
@@ -36,7 +38,11 @@ from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..inventories.file_inventory_coverage import FileInventoryCoverage
 from ..inventories.inventory_source_location import InventorySourceLocation
+from ..source_types.kind import SourceTypeKind
+from ..source_types.observation import SourceTypeObservation
+from ..source_types.type_parameter import SourceTypeParameter
 from ..values.source_class_property import SourceClassProperty
+from ..values.source_property_payload_kind import SourcePropertyPayloadKind
 from ..values.source_value import SourceValue
 from .file_id import FileId
 from .import_identity import ImportIdentity
@@ -166,6 +172,53 @@ class SourceFile(ValueModel):
             *self.unresolved_methods,
         )
         return tuple(sorted(callables, key=lambda item: item.declaration_id.ordinal))
+
+    @cached_property
+    def enum_member_reference_candidates(self) -> frozenset[tuple[DeclarationIdentity, DeclarationIdentity]]:
+        return self.enum_member_references()
+
+    def enum_member_references(self) -> frozenset[tuple[DeclarationIdentity, DeclarationIdentity]]:
+        references: set[tuple[DeclarationIdentity, DeclarationIdentity]] = set()
+        seen: set[int] = set()
+        pending = [slot.root for slot in self.type_slots()]
+        while pending:
+            node = pending.pop()
+            if id(node) in seen:
+                continue
+            seen.add(id(node))
+            if node.form.kind is SourceTypeKind.ENUM_MEMBER:
+                references.add((node.form.owner_declaration_id, node.form.member_declaration_id))
+            pending.extend(node.children)
+        return frozenset(references)
+
+    def type_slots(self) -> tuple[SourceTypeObservation, ...]:
+        slots: list[SourceTypeObservation] = []
+        parameters: list[SourceTypeParameter] = []
+        for callable_ in self.canonical_callables():
+            slots.append(callable_.return_type)
+            slots.extend(item.type for item in callable_.parameters if item.kind is not SourceParameterKind.UNSUPPORTED)
+            parameters.extend(callable_.type_parameters)
+        for declaration in self.declarations:
+            slots.extend(property_.type for property_ in declaration.properties)
+            slots.extend(
+                property_.payload.backing_type
+                for property_ in declaration.properties
+                if property_.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+            )
+            parameters.extend(declaration.type_parameters)
+            if declaration.payload.kind is SourceDeclarationPayloadKind.ALIAS:
+                slots.append(declaration.payload.target)
+            for signature in declaration.signatures:
+                slots.append(signature.return_type)
+                slots.extend(
+                    item.type for item in signature.parameters if item.kind is not SourceParameterKind.UNSUPPORTED
+                )
+                parameters.extend(signature.type_parameters)
+        for parameter in parameters:
+            slots.extend(parameter.bounds)
+            slots.append(parameter.default)
+        slots.extend(relation.target_type for relation in self.declaration_relations)
+        return tuple(slots)
 
     def declaration_placements(self) -> tuple[tuple[DeclarationIdentity, SourcePlacement], ...]:
         return tuple((item.declaration_id, item.placement) for item in self.placement_inventory)
@@ -317,6 +370,10 @@ class SourceFile(ValueModel):
             or copied.anonymous_callables is not self.anonymous_callables
             or copied.unresolved_methods is not self.unresolved_methods
         )
+        if (
+            callables_changed or copied.declaration_relations is not self.declaration_relations
+        ) and "enum_member_reference_candidates" in copied.__dict__:
+            del copied.enum_member_reference_candidates
         if callables_changed:
             del copied.callable_inventory
             copied.canonical_callables()

@@ -3,13 +3,47 @@ import shutil
 
 import pytest
 
-from modwire.application import ExtractorContractViolation, SourceParseError
+from modwire.application import (
+    CodeValidationError,
+    CodeViolation,
+    ExtractorContractViolation,
+    SourceParseError,
+    SourceTypeKind,
+)
 
 from ...support.extractor_contract_failure import ExtractorContractFailure
 from ..base_test import CliTestCase
 
 
 class TestRuntimeFailuresAndRecovery(CliTestCase):
+    def test_scan_rejects_runtime_output_that_uses_the_enum_owner_as_its_member(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        source = self.repository / "tests/fixtures/enum_type_arguments/typescript"
+        real_node = shutil.which("node")
+        assert real_node is not None
+        runtime = self.project({"node": self.fixture_source("runtime_environment/wrong-enum-member")})
+        (runtime / "node").chmod(0o755)
+        with monkeypatch.context() as environment:
+            environment.setenv("EXAMPLE_NODE", real_node)
+            environment.setenv("PATH", str(runtime), prepend=os.pathsep)
+            with pytest.raises(CodeValidationError) as error:
+                self.application.generate_map("typescript", source, self.scan_policy())
+        assert error.value.violation is CodeViolation.UNKNOWN_ENUM_MEMBER_REFERENCE
+
+        recovered = self.application.generate_map("typescript", source, self.scan_policy())
+        declarations = {item.name: item for item in recovered.extraction.files["example.ts"].declarations}
+        owner = declarations["ExampleFirst"]
+        member = next(prop for prop in owner.properties if prop.name == "EXAMPLE_END")
+        observed = next(
+            prop.type.root.form for prop in declarations["ExampleFields"].properties if prop.name == "example_single"
+        )
+        assert observed.kind is SourceTypeKind.ENUM_MEMBER
+        assert (observed.owner_declaration_id, observed.member_declaration_id) == (
+            owner.declaration_id,
+            member.declaration_id,
+        )
+
     @pytest.mark.parametrize("language", ("ruby", "typescript"))
     @pytest.mark.parametrize("output", ("{", "[]", "null", "example invalid output"))
     def test_invalid_runtime_output_is_rejected_and_real_runtime_recovers(self, language: str, output: str) -> None:

@@ -23,6 +23,7 @@ from .....shared.code.models.declarations.source_property_candidate_relation imp
 from .....shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from .....shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
 from .....shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
+from .....shared.code.models.source_types.enum_member_form import SourceEnumMemberTypeForm
 from .....shared.code.models.sources.source_export import SourceExport
 from .....shared.code.models.sources.source_import import SourceImport
 from .....shared.code.models.values.source_class_property import SourceClassProperty
@@ -55,6 +56,10 @@ class PythonSemanticCatalog:
     library_references: dict[tuple[str, ast.AST], PythonLibrarySymbol] = field(
         default_factory=dict[tuple[str, ast.AST], PythonLibrarySymbol]
     )
+    enum_members: dict[tuple[DeclarationIdentity, str], SourceEnumMemberTypeForm] = field(
+        default_factory=dict[tuple[DeclarationIdentity, str], SourceEnumMemberTypeForm]
+    )
+    enum_member_targets: set[ast.AST] = field(default_factory=set[ast.AST])
     enum_classes: dict[ast.ClassDef, bool] = field(default_factory=dict[ast.ClassDef, bool])
     enum_exclusions: dict[ast.ClassDef, tuple[frozenset[str], bool]] = field(
         default_factory=dict[ast.ClassDef, tuple[frozenset[str], bool]]
@@ -104,6 +109,8 @@ class PythonSemanticCatalog:
             type_observations=self.type_observations,
             library_references=self.library_references,
             enum_classes=self.enum_classes,
+            enum_members=self.enum_members,
+            enum_member_targets=self.enum_member_targets,
             enum_exclusions=self.enum_exclusions,
             placements=self.placements,
             generic_names=self.generic_names,

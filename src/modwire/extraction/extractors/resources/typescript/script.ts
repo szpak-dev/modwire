@@ -17,7 +17,7 @@ type ParameterBinding = { kind: 'named'; name: string } | { kind: 'pattern'; syn
 type ParameterDefault = { kind: 'absent' } | { kind: 'authored'; expression: string };
 interface ParameterMetadata { kind: 'positional_only' | 'variadic_positional'; binding: ParameterBinding; default: ParameterDefault; is_optional: boolean; is_by_reference: boolean }
 interface TypeLimitation { node_path: number[]; reason: 'unsupported_syntax'; location: { kind: 'source'; start_line: number; end_line: number }; syntax: { kind: 'observed'; expression: string } }
-type TypeForm = { kind: 'absent' | 'unsupported' } | { kind: 'named'; name: string } | { kind: 'union' | 'intersection' | 'array' } | { kind: 'tuple'; element_mode: 'fixed' | 'repeated' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
+type TypeForm = { kind: 'absent' | 'unsupported' } | { kind: 'named'; name: string } | { kind: 'enum_member'; owner_declaration_id: Identity; member_declaration_id: Identity } | { kind: 'union' | 'intersection' | 'array' } | { kind: 'tuple'; element_mode: 'fixed' | 'repeated' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
 interface TypeTree { form: TypeForm; children: TypeTree[] }
 interface SourceType { root: TypeTree; limitations: TypeLimitation[] }
 interface TypeParameter { name: string; kind: 'type'; bound_kind: 'none' | 'upper'; bounds: SourceType[]; default: SourceType; variance: 'undeclared' | 'invariant' | 'covariant' | 'contravariant' }
@@ -133,7 +133,7 @@ class NativeSourceRecord {
         const retained = this.references.get(value);
         if (retained !== undefined) return retained.local;
         const form = value.form;
-        const formKey = form.kind === 'named' ? [form.kind, form.name] : form.kind === 'tuple' ? [form.kind, form.element_mode] : form.kind === 'callable'
+        const formKey = form.kind === 'enum_member' ? [form.kind, this.identity(form.owner_declaration_id), this.identity(form.member_declaration_id)] : form.kind === 'named' ? [form.kind, form.name] : form.kind === 'tuple' ? [form.kind, form.element_mode] : form.kind === 'callable'
             ? [form.kind, form.parameter_mode, form.parameter_metadata.map(item => this.parameter_metadata.add(item, this.metadataKey(item)))] : [form.kind];
         return this.type_nodes.add(value, [formKey, value.children.map(child => this.typeNode(child))]);
     }
@@ -220,6 +220,7 @@ class NativeSourceRecord {
 
 class TypeScriptExtractor {
     readonly source: ts.SourceFile;
+    readonly program: ts.Program;
     readonly digest: string;
     readonly identities = new Map<ts.Node, Identity>();
     readonly names = new Map<Identity, string>();
@@ -231,6 +232,7 @@ class TypeScriptExtractor {
     readonly callableNodes = new Map<CallableNode, CallableKind>();
     readonly declarationNodes = new Map<DeclarationNode, string>();
     readonly aliasTypes = new Map<ts.TypeAliasDeclaration, ts.TypeNode>();
+    readonly enumOwners = new Set<ts.EnumDeclaration>();
     readonly enumBackingTypes = new Map<ts.EnumMember, SourceType>();
     readonly declarations = new Map<ts.Node, Declaration>();
     readonly callables = new Map<Identity, Callable>();
@@ -254,7 +256,8 @@ class TypeScriptExtractor {
         const scriptKind = extension === '.tsx' ? ScriptKind.TSX : extension === '.jsx' ? ScriptKind.JSX : extension === '.js' ? ScriptKind.JS : ScriptKind.TS;
         const file = project.createSourceFile(filePath, content, { scriptKind });
         this.source = file.compilerNode;
-        const diagnostics = project.getProgram().compilerObject.getSyntacticDiagnostics(this.source);
+        this.program = project.getProgram().compilerObject;
+        const diagnostics = this.program.getSyntacticDiagnostics(this.source);
         for (const diagnostic of diagnostics) {
             if (diagnostic.start === undefined) throw new SourceInvariantFailure('TypeScript syntax diagnostic has no source position.');
             const location = this.source.getLineAndCharacterOfPosition(diagnostic.start);
@@ -321,6 +324,7 @@ class TypeScriptExtractor {
             const name = node.name === undefined ? `<anonymous>@${node.getStart(this.source)}` : node.name.getText(this.source);
             this.identities.set(node, this.createIdentity(node, family, name, container));
             this.declarationNodes.set(node, kind);
+            if (ts.isEnumDeclaration(node)) this.enumOwners.add(node);
             if (ts.isTypeAliasDeclaration(node)) {
                 let type = node.type;
                 while (ts.isParenthesizedTypeNode(type)) type = type.type;
@@ -406,6 +410,26 @@ class TypeScriptExtractor {
         if (node === undefined) return { form: { kind: 'absent' }, children: [] };
         if (ts.isParenthesizedTypeNode(node)) return this.typeTree(node.type, position, limitations);
         if (ts.isTypeReferenceNode(node) || ts.isExpressionWithTypeArguments(node)) {
+            if (this.enumOwners.size && ts.isTypeReferenceNode(node) && ts.isQualifiedName(node.typeName)) {
+                const checker = this.program.getTypeChecker();
+                const members = checker.getSymbolAtLocation(node.typeName.right)?.declarations;
+                if (members?.some(ts.isEnumMember)) {
+                    const member = members[0];
+                    if (members.length !== 1 || !ts.isEnumMember(member) || !this.enumOwners.has(member.parent) || node.typeArguments !== undefined) {
+                        return this.unsupportedType(node, position, limitations);
+                    }
+                    const owner = this.identity(member.parent);
+                    return { form: { kind: 'enum_member', owner_declaration_id: owner,
+                        member_declaration_id: this.propertyIdentity(member, owner) }, children: [] };
+                }
+                if (!members?.length) {
+                    const symbol = checker.getSymbolAtLocation(node.typeName.left);
+                    const owner = symbol && (symbol.flags & ts.SymbolFlags.Alias) ? checker.getAliasedSymbol(symbol) : symbol;
+                    if (owner?.declarations?.some(declaration => ts.isEnumDeclaration(declaration) && this.enumOwners.has(declaration))) {
+                        return this.unsupportedType(node, position, limitations);
+                    }
+                }
+            }
             const arguments_ = node.typeArguments === undefined ? [] : node.typeArguments;
             const name = ts.isTypeReferenceNode(node) ? node.typeName.getText(this.source) : node.expression.getText(this.source);
             return { form: { kind: 'named', name }, children: arguments_.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
@@ -665,9 +689,13 @@ class TypeScriptExtractor {
         }
         return { kind: 'unassigned', expression: '', reference: '' };
     }
+    propertyIdentity(node: ts.NamedDeclaration, owner: Identity): Identity {
+        if (node.name === undefined) throw new SourceInvariantFailure('Property declaration requires a native name.');
+        return { ...owner, family: 'property', qualified_name: `${owner.qualified_name}.${node.name.getText(this.source)}`, ordinal: node.getStart(this.source) + 1 };
+    }
     emitProperty(node: ts.PropertyDeclaration | ts.PropertySignature | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration | ts.ParameterDeclaration | ts.EnumMember, owner: Declaration): Property {
         const name = node.name.getText(this.source);
-        const identity: Identity = { ...owner.declaration_id, family: 'property', qualified_name: `${owner.declaration_id.qualified_name}.${name}`, ordinal: node.getStart(this.source) + 1 };
+        const identity = this.propertyIdentity(node, owner.declaration_id);
         const optional = (ts.isPropertyDeclaration(node) || ts.isPropertySignature(node) || ts.isParameter(node)) && node.questionToken !== undefined;
         const placement = this.placement(node);
         return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: ts.isEnumMember(node) ? this.namedType(owner.name) : this.propertyType(node),
