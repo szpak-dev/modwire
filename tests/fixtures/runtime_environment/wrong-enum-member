@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+import json
+import os
+import subprocess
+import sys
+
+
+def substitute_owner(form: dict[str, object]) -> dict[str, object]:
+    if form.get("kind") == "enum_member" and "member_declaration_id" in form:
+        form["member_declaration_id"] = form["owner_declaration_id"]
+    return form
+
+
+runtime = subprocess.run([os.environ["EXAMPLE_NODE"], *sys.argv[1:]], stdout=subprocess.PIPE)
+if runtime.returncode or "--batch" not in sys.argv:
+    sys.stdout.buffer.write(runtime.stdout)
+else:
+    for record in runtime.stdout.splitlines():
+        print(json.dumps(json.loads(record, object_hook=substitute_owner)))
+sys.exit(runtime.returncode)

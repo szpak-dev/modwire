@@ -224,7 +224,8 @@ class BatchSourceReader(SourceReader):
                             process.stdin.close()
                             decoder = self.output.create(reuse)
                             for line in process.stdout:
-                                source_id, parsed = decoder.read(line)
+                                with self.files.collect_enum_member_references() as references:
+                                    source_id, parsed = decoder.read(line)
                                 if source_id in seen_source_ids:
                                     duplicate_source_ids.add(source_id)
                                 else:
@@ -234,6 +235,7 @@ class BatchSourceReader(SourceReader):
                                             source_id,
                                             self.identities.import_identity(root, sources[source_id]),
                                             parsed,
+                                            references,
                                         )
                                 del parsed
                         except (ValidationError, CodeValidationError, BrokenPipeError):

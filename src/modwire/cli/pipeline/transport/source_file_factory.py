@@ -1,8 +1,12 @@
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from wireup import injectable
 
 from ....extraction.extractors.models.parsed_source_file import ParsedSourceFile
+from ....shared.code.models.declarations.declaration_identity import DeclarationIdentity
+from ....shared.code.models.source_types.enum_member_form import SourceEnumMemberTypeForm
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
@@ -11,8 +15,25 @@ from ....shared.code.models.sources.source_file import SourceFile
 @injectable
 @dataclass(frozen=True)
 class SourceFileFactory:
-    def create(self, file_id: FileId, import_identity: ImportIdentity, parsed: ParsedSourceFile) -> SourceFile:
-        return SourceFile.model_construct(
+    @contextmanager
+    def collect_enum_member_references(
+        self,
+    ) -> Generator[set[tuple[DeclarationIdentity, DeclarationIdentity]], None, None]:
+        references: set[tuple[DeclarationIdentity, DeclarationIdentity]] = set()
+        token = SourceEnumMemberTypeForm.decoding_references.set(references)
+        try:
+            yield references
+        finally:
+            SourceEnumMemberTypeForm.decoding_references.reset(token)
+
+    def create(
+        self,
+        file_id: FileId,
+        import_identity: ImportIdentity,
+        parsed: ParsedSourceFile,
+        references: set[tuple[DeclarationIdentity, DeclarationIdentity]],
+    ) -> SourceFile:
+        source = SourceFile.model_construct(
             file_id=file_id,
             import_identity=import_identity,
             imports=parsed.imports,
@@ -33,3 +54,5 @@ class SourceFileFactory:
             code_line_count=parsed.code_line_count,
             public_symbol_count=parsed.public_symbol_count,
         ).validate_facts()
+        object.__setattr__(source, "enum_member_reference_candidates", frozenset(references))
+        return source
