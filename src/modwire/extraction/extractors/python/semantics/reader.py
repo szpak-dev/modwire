@@ -17,6 +17,7 @@ from .catalog import PythonSemanticCatalog
 from .classes.classifier import PythonClassClassifier
 from .contribution import PythonSemanticContribution
 from .policies.declaration_identity_factory import PythonDeclarationIdentityFactory
+from .policies.enum_reader import PythonEnumReader
 from .policies.type_alias_classifier import PythonTypeAliasClassifier
 from .type_context import PythonTypeContext
 
@@ -51,9 +52,11 @@ class OrderedPythonSemanticReader(PythonSemanticReader):
     callables: PythonCallableClassifier
     identities: PythonDeclarationIdentityFactory
     aliases: PythonTypeAliasClassifier
+    enums: PythonEnumReader
 
     def read(self, observation: PythonSourceObservation, context: PythonSourceContext) -> PythonSemanticCatalog:
         catalog = self.index(observation, context)
+        self.enums.index_members(observation.classes, observation.properties, catalog, context)
         for contributor in sorted(self.contributors.values(), key=lambda item: item.order):
             catalog = catalog.combine(contributor.contribute(observation, catalog, context))
         return catalog

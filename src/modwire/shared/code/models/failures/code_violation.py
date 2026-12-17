@@ -66,6 +66,7 @@ class CodeViolation(StrEnum):
     EMPTY_EXPORT_BINDING = "empty_export_binding"
     INCONSISTENT_DECLARATION_CAPTURE = "inconsistent_declaration_capture"
     INVALID_BLOCK_SCOPE = "invalid_block_scope"
+    UNKNOWN_ENUM_MEMBER_REFERENCE = "unknown_enum_member_reference"
     INVALID_TYPE_ARITY = "invalid_type_arity"
     INVALID_TYPE_LIMITATION = "invalid_type_limitation"
     MISSING_TYPE_LIMITATION = "missing_type_limitation"

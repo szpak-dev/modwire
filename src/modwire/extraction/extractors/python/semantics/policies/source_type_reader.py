@@ -8,6 +8,7 @@ from wireup import injectable
 
 from ......shared.code.models.callables.source_parameter_kind import SourceParameterKind
 from ......shared.code.models.callables.source_unsupported_parameter_metadata import SourceUnsupportedParameterMetadata
+from ......shared.code.models.declarations.source_binding_kind import SourceBindingKind
 from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ......shared.code.models.inventories.inventory_source_location import InventorySourceLocation
 from ......shared.code.models.source_types.callable_form import SourceCallableTypeForm
@@ -163,10 +164,7 @@ class PythonSourceTypeReader:
                 arguments = arguments[:1]
             form = SourceTupleTypeForm(kind=SourceTypeKind.TUPLE, element_mode=mode)
         if canonical in (PythonLibrarySymbol.TYPING_LITERAL, PythonLibrarySymbol.EXTENSIONS_LITERAL):
-            children = tuple(
-                self.unsupported(argument, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX)
-                for argument in arguments
-            )
+            children = tuple(self.literal_argument(argument, context, located, syntax_source) for argument in arguments)
         elif canonical in (PythonLibrarySymbol.TYPING_ANNOTATED, PythonLibrarySymbol.EXTENSIONS_ANNOTATED):
             if len(arguments) < 2:
                 return self.unsupported(
@@ -203,6 +201,27 @@ class PythonSourceTypeReader:
                 self.class_variable(canonical) or children[0].is_class_variable,
             )
         return self.combine(form, children, False, (), False)
+
+    def literal_argument(
+        self, argument: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str
+    ) -> PythonTypeObservation:
+        reference = self.reference_form_dispatch(argument)
+        if reference.kind is SourceTypeKind.NAMED:
+            owner, separator, member = reference.name.rpartition(".")
+            root = owner.partition(".")[0]
+            if separator and root not in context.type_parameter_names and root not in context.visible_names():
+                target, _ = context.catalog.resolve(owner, context.binding_scope)
+                if target.kind is SourceBindingKind.RESOLVED:
+                    key = (target.declaration_id, member)
+                    if key in context.catalog.enum_members:
+                        return PythonTypeObservation(
+                            root=SourceTypeNode(form=context.catalog.enum_members[key], children=()),
+                            limitations=(),
+                            is_optional=False,
+                            modifiers=(),
+                            is_class_variable=False,
+                        )
+        return self.unsupported(argument, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX)
 
     def class_variable(self, symbol: PythonLibrarySymbol) -> bool:
         return symbol in (PythonLibrarySymbol.TYPING_CLASS_VARIABLE, PythonLibrarySymbol.EXTENSIONS_CLASS_VARIABLE)

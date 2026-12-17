@@ -181,6 +181,7 @@ from .shared.code.models.queries.source_item_result import SourceItemResult
 from .shared.code.models.source_types.callable_form import SourceCallableTypeForm
 from .shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
 from .shared.code.models.source_types.composite_form import SourceCompositeTypeForm
+from .shared.code.models.source_types.enum_member_form import SourceEnumMemberTypeForm
 from .shared.code.models.source_types.kind import SourceTypeKind
 from .shared.code.models.source_types.limitation import SourceTypeLimitation
 from .shared.code.models.source_types.limitation_kind import SourceTypeLimitationKind
@@ -268,6 +269,7 @@ __all__ = [
     "SourceCompositeTypeForm",
     "SourceTypeLimitation",
     "SourceTypeLimitationKind",
+    "SourceEnumMemberTypeForm",
     "SourceNamedTypeForm",
     "SourceTypeNode",
     "SourceTypeObservation",

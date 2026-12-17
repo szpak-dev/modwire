@@ -4,12 +4,14 @@ from functools import singledispatchmethod
 
 from wireup import injectable
 
+from ......shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ......shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
 from ......shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ......shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
 from ......shared.code.models.inventories.inventory_limitation import InventoryLimitation
 from ......shared.code.models.inventories.inventory_limitation_kind import InventoryLimitationKind
 from ......shared.code.models.inventories.inventory_source_location import InventorySourceLocation
+from ......shared.code.models.source_types.enum_member_form import SourceEnumMemberTypeForm
 from ......shared.code.models.source_types.kind import SourceTypeKind
 from ......shared.code.models.source_types.limitation_kind import SourceTypeLimitationKind
 from ......shared.code.models.source_types.named_form import SourceNamedTypeForm
@@ -29,6 +31,7 @@ from ..catalog import PythonSemanticCatalog
 from ..class_member_evidence import PythonClassMemberEvidence
 from ..library_symbol import PythonLibrarySymbol
 from ..type_context import PythonTypeContext
+from .declaration_identity_factory import PythonDeclarationIdentityFactory
 from .source_type_reader import PythonSourceTypeReader
 
 
@@ -36,6 +39,69 @@ from .source_type_reader import PythonSourceTypeReader
 @dataclass(frozen=True)
 class PythonEnumReader:
     types: PythonSourceTypeReader
+    identities: PythonDeclarationIdentityFactory
+
+    def index_members(
+        self,
+        classes: tuple[PythonClassCandidate, ...],
+        properties: tuple[PythonPropertyCandidate, ...],
+        catalog: PythonSemanticCatalog,
+        source: PythonSourceContext,
+    ) -> None:
+        scopes = {
+            candidate.node
+            for candidate in classes
+            if self.is_enum(candidate.node, PythonTypeContext(source, catalog, candidate.binding_scope, frozenset()))
+        }
+        if not scopes:
+            return
+        seen: set[tuple[DeclarationIdentity, str]] = set()
+        for candidate in properties:
+            if candidate.binding_scope not in scopes:
+                continue
+            self.index_target(
+                candidate.target,
+                candidate,
+                PythonTypeContext(source, catalog, candidate.binding_scope, frozenset()),
+                seen,
+            )
+
+    @singledispatchmethod
+    def index_target(
+        self,
+        target: ast.AST,
+        candidate: PythonPropertyCandidate,
+        context: PythonTypeContext,
+        seen: set[tuple[DeclarationIdentity, str]],
+    ) -> None:
+        return
+
+    @index_target.register
+    def index_named_target(
+        self,
+        target: ast.Name,
+        candidate: PythonPropertyCandidate,
+        context: PythonTypeContext,
+        seen: set[tuple[DeclarationIdentity, str]],
+    ) -> None:
+        catalog = context.catalog
+        if target in catalog.scope_identities:
+            return
+        owner = catalog.scope_identities[candidate.binding_scope]
+        key = (owner, candidate.name)
+        if self.enum_member(candidate.binding_scope, candidate, context):
+            catalog.enum_member_targets.add(target)
+            if key not in seen:
+                catalog.enum_members[key] = SourceEnumMemberTypeForm(
+                    kind=SourceTypeKind.ENUM_MEMBER,
+                    owner_declaration_id=owner,
+                    member_declaration_id=self.identities.property_identity(
+                        context.source, owner, candidate.name, candidate.ordinal
+                    ),
+                )
+        if key in seen:
+            catalog.enum_members.pop(key, None)
+        seen.add(key)
 
     @singledispatchmethod
     def is_enum(self, scope: ast.AST, context: PythonTypeContext) -> bool:
@@ -68,7 +134,7 @@ class PythonEnumReader:
         ordinary_optional: bool,
         context: PythonTypeContext,
     ) -> PythonClassMemberEvidence:
-        if self.enum_member(candidate.binding_scope, candidate, context):
+        if candidate.target in context.catalog.enum_member_targets:
             return PythonClassMemberEvidence(
                 type=self.owner_type(candidate.binding_scope, context),
                 is_optional=False,

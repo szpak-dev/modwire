@@ -12,6 +12,7 @@ from ..immutable_code_value import ImmutableCodeValue
 from .callable_form import SourceCallableTypeForm
 from .callable_parameter_mode import SourceCallableTypeParameterMode
 from .composite_form import SourceCompositeTypeForm
+from .enum_member_form import SourceEnumMemberTypeForm
 from .kind import SourceTypeKind
 from .named_form import SourceNamedTypeForm
 from .state_form import SourceTypeStateForm
@@ -24,6 +25,7 @@ from .wildcard_form import SourceWildcardTypeForm
 class SourceTypeNode(ImmutableCodeValue):
     form: Annotated[
         SourceNamedTypeForm
+        | SourceEnumMemberTypeForm
         | SourceCompositeTypeForm
         | SourceTupleTypeForm
         | SourceCallableTypeForm
@@ -77,7 +79,7 @@ class SourceTypeNode(ImmutableCodeValue):
                 valid = count == len(form.parameter_metadata) + 1
         elif form.kind is SourceTypeKind.WILDCARD:
             valid = count == (0 if form.bound_kind is SourceWildcardBoundKind.UNBOUNDED else 1)
-        elif form.kind is SourceTypeKind.ABSENT or form.kind is SourceTypeKind.UNSUPPORTED:
+        elif form.kind in (SourceTypeKind.ABSENT, SourceTypeKind.UNSUPPORTED, SourceTypeKind.ENUM_MEMBER):
             valid = count == 0
         if not valid:
             raise CodeValidationError(CodeViolation.INVALID_TYPE_ARITY, form.kind.value)

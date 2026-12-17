@@ -7,7 +7,9 @@ from ..callables.source_call_resolution import SourceCallResolution
 from ..callables.source_parameter_kind import SourceParameterKind
 from ..capabilities.capability_status import CapabilityStatus
 from ..capabilities.fact_capability import FactCapability
+from ..declarations.declaration_identity import DeclarationIdentity
 from ..declarations.source_declaration_payload_kind import SourceDeclarationPayloadKind
+from ..declarations.source_symbol_kind import SourceSymbolKind
 from ..dependencies.dependency_graph import DependencyGraph
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
@@ -22,7 +24,7 @@ from .code_map_producer import CodeMapProducer
 
 
 class CodeMap(ValueModel):
-    schema_version: ClassVar[int] = 18
+    schema_version: ClassVar[int] = 19
     """Version of the published document schema."""
     language: str = Field(description="Source language identifier.")
     producer: CodeMapProducer = Field(
@@ -39,6 +41,7 @@ class CodeMap(ValueModel):
         self.validate_producer_language()
         self.validate_resolved_call_targets()
         self.validate_capabilities()
+        self.validate_enum_member_references()
         return self
 
     def validate_producer_language(self) -> None:
@@ -60,6 +63,32 @@ class CodeMap(ValueModel):
             }
             if not targets.issubset(callable_ids):
                 raise CodeValidationError(CodeViolation.UNKNOWN_RESOLVED_CALL_TARGET, self.language)
+
+    def validate_enum_member_references(self) -> None:
+        references: set[tuple[DeclarationIdentity, DeclarationIdentity]] = set()
+        seen: set[int] = set()
+        for source in self.extraction.files.values():
+            pending = [slot.root for slot in self.type_slots(source)]
+            while pending:
+                node = pending.pop()
+                if id(node) in seen:
+                    continue
+                seen.add(id(node))
+                if node.form.kind is SourceTypeKind.ENUM_MEMBER:
+                    references.add((node.form.owner_declaration_id, node.form.member_declaration_id))
+                pending.extend(node.children)
+        if references:
+            members = {
+                (declaration.declaration_id, member.declaration_id)
+                for source in self.extraction.files.values()
+                for declaration in source.declarations
+                if declaration.kind is SourceSymbolKind.ENUM
+                for member in declaration.properties
+                if member.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+                and member.owner_declaration_id == declaration.declaration_id
+            }
+            if not references.issubset(members):
+                raise CodeValidationError(CodeViolation.UNKNOWN_ENUM_MEMBER_REFERENCE, self.language)
 
     def validate_capabilities(self) -> None:
         type_coverage = next(

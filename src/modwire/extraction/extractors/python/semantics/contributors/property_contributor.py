@@ -139,9 +139,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
                     )
                 )
                 continue
-            identity = self.identities.create(
-                context, DeclarationFamily.PROPERTY, f"{owner_id.qualified_name}.{candidate.name}", candidate.ordinal
-            )
+            identity = self.identities.property_identity(context, owner_id, candidate.name, candidate.ordinal)
             incoming = self.properties.classify(
                 candidate, identity, owner_id, kind, catalog.placement(candidate.binding_scope), annotation_context
             )

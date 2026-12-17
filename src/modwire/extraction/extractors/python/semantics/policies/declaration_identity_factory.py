@@ -9,6 +9,11 @@ from ...observations.source_context import PythonSourceContext
 
 
 class PythonDeclarationIdentityFactory(ABC):
+    def property_identity(
+        self, context: PythonSourceContext, owner: DeclarationIdentity, name: str, ordinal: int
+    ) -> DeclarationIdentity:
+        return self.create(context, DeclarationFamily.PROPERTY, f"{owner.qualified_name}.{name}", ordinal)
+
     @abstractmethod
     def create(
         self,
