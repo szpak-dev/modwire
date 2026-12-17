@@ -121,40 +121,39 @@ class TestEnumTypeArguments(ApplicationTestCase):
             SourceTypeNode(form=node.form, children=(node,))
         assert error.value.violation is CodeViolation.INVALID_TYPE_ARITY
 
+    def with_target(self, python_map: CodeMap, slot: str, identity: DeclarationIdentity) -> CodeMap:
+        file_id = FileId("example_consumer.py")
+        consumer = python_map.extraction.files[file_id]
+        observed = self.property_type(python_map, "example_single")
+        member = self.member(python_map, "ExampleFirst", "EXAMPLE_END")
+        reference = member.model_copy(update={"member_declaration_id": identity})
+        result = SourceTypeObservation(
+            root=observed.root.model_copy(update={"children": (SourceTypeNode(form=reference, children=()),)}),
+            limitations=(),
+        )
+        if slot == "return_type":
+            (function,) = consumer.functions
+            changed = consumer.model_copy(update={"functions": (function.model_copy(update={"return_type": result}),)})
+        else:
+            (relation,) = consumer.declaration_relations
+            changed = consumer.model_copy(update={"declaration_relations": (replace(relation, target_type=result),)})
+        extraction = python_map.extraction.model_copy(
+            update={"files": {**python_map.extraction.files, file_id: changed}}
+        )
+        return CodeMap.model_validate(python_map.model_copy(update={"extraction": extraction}))
+
     @pytest.mark.parametrize("slot", ("return_type", "relation_target"))
     def test_copied_file_checks_new_cross_file_reference_against_exact_capture(
         self, python_map: CodeMap, slot: str
     ) -> None:
         file_id = FileId("example_consumer.py")
-        consumer = python_map.extraction.files[file_id]
         observed = self.property_type(python_map, "example_single")
         member = self.member(python_map, "ExampleFirst", "EXAMPLE_END")
 
-        def with_target(identity: DeclarationIdentity) -> CodeMap:
-            reference = member.model_copy(update={"member_declaration_id": identity})
-            result = SourceTypeObservation(
-                root=observed.root.model_copy(update={"children": (SourceTypeNode(form=reference, children=()),)}),
-                limitations=(),
-            )
-            if slot == "return_type":
-                (function,) = consumer.functions
-                changed = consumer.model_copy(
-                    update={"functions": (function.model_copy(update={"return_type": result}),)}
-                )
-            else:
-                (relation,) = consumer.declaration_relations
-                changed = consumer.model_copy(
-                    update={"declaration_relations": (replace(relation, target_type=result),)}
-                )
-            extraction = python_map.extraction.model_copy(
-                update={"files": {**python_map.extraction.files, file_id: changed}}
-            )
-            return CodeMap.model_validate(python_map.model_copy(update={"extraction": extraction}))
-
         with pytest.raises(CodeValidationError) as error:
-            with_target(replace(member.member_declaration_id, content_digest="0" * 64))
+            self.with_target(python_map, slot, replace(member.member_declaration_id, content_digest="0" * 64))
         assert error.value.violation is CodeViolation.UNKNOWN_ENUM_MEMBER_REFERENCE
-        valid = with_target(member.member_declaration_id)
+        valid = self.with_target(python_map, slot, member.member_declaration_id)
         changed = valid.extraction.files[file_id]
         actual = (
             changed.functions[0].return_type if slot == "return_type" else changed.declaration_relations[0].target_type
