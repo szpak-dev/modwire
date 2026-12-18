@@ -71,7 +71,9 @@ class OrderedPythonSemanticReader(PythonSemanticReader):
         }
         wildcard_scopes: set[ast.AST] = set()
         import_bindings: dict[tuple[ast.AST, str], list[PythonImportCandidate]] = {}
-        for imported in observation.imports:
+        import_positions: dict[ast.alias, int] = {}
+        for position, imported in enumerate(observation.imports):
+            import_positions[imported.alias] = position
             if imported.alias.name == "*":
                 wildcard_scopes.add(imported.binding_scope)
                 continue
@@ -110,6 +112,7 @@ class OrderedPythonSemanticReader(PythonSemanticReader):
             binding_scopes=scopes,
             bindings={key: tuple(nodes) for key, nodes in bindings.items()},
             import_bindings={key: tuple(imports) for key, imports in import_bindings.items()},
+            import_positions=import_positions,
             assignment_bindings=observation.assignment_bindings,
             scope_directives=observation.scope_directives,
             member_mutations=observation.member_mutations,

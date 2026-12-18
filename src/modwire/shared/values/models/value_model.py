@@ -21,9 +21,12 @@ class ValueModel(BaseModel):
 
     def reuse_indexed_fields[T](self, fields: ValueFieldReuse[T]) -> Self:
         supplied = self.__pydantic_fields_set__
-        if fields.names != supplied:
-            fields.names = fields.reuse.field_names(supplied)
-        return self.reuse_fields(fields.names)
+        names = fields.names
+        if names is supplied:
+            return self
+        if names != supplied:
+            names = fields.names = fields.reuse.field_names(supplied)
+        return self.reuse_fields(names)
 
     def reuse_fields(self, supplied: set[str]) -> Self:
         object.__setattr__(self, "__pydantic_fields_set__", supplied)

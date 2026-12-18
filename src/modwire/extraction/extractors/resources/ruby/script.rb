@@ -103,6 +103,7 @@ class RubySourceExtractor
     @callable_facts = []
     @relations = []
     @callable_aliases = []
+    @alias_references = {}
     @callable_bindings = {}
     @binding_certain = true
     @visibility_origins = {}.compare_by_identity
@@ -135,6 +136,7 @@ class RubySourceExtractor
     @placements = NativeValueTable.new
     @placements_by_scope = {}.compare_by_identity
     @assignments = NativeValueTable.new
+    @assignment_values = {}
     @unassigned = @assignments.add({"kind" => "unassigned", "expression" => "", "reference" => ""})
     @parameters = NativeValueTable.new
     @parameter_values = {}
@@ -234,8 +236,8 @@ class RubySourceExtractor
       @declaration_nodes[node] = {
         "declaration_id" => identity(module_declaration ? "type" : "class", name, ordinal(node.location)),
         "kind" => module_declaration ? "module" : "class", "name" => name,
-        **symbol_metadata("public"), "declaration_annotations" => [],
-        "type_parameters" => [], "payload" => @ordinary_payload,
+        **symbol_metadata("public"), "declaration_annotations" => EMPTY_ITEMS,
+        "type_parameters" => EMPTY_ITEMS, "payload" => @ordinary_payload,
         "line_count" => line_count(node.location.start_line, node.location.end_line), "methods" => [], "abstract_methods" => [], "properties" => {}, "signatures" => [],
         "inventory" => member_inventory
       }
@@ -245,6 +247,8 @@ class RubySourceExtractor
     when :call_node
       calls << node unless calls.nil?
       collect_import(node)
+    when :alias_method_node
+      @alias_references[node.old_name.unescaped] = true if node.old_name.is_a?(Prism::SymbolNode)
     when :def_node, :lambda_node, :block_node
       nested_calls = nil
       body = node.body
@@ -418,7 +422,7 @@ class RubySourceExtractor
       @unresolved_methods << fact
     end
     binding_owner = target.nil? ? :file : target.fetch("kind") == "resolved" ? target.fetch("declaration_id") : :unresolved
-    if binding_owner != :unresolved
+    if binding_owner != :unresolved && @alias_references.key?(name)
       retain_callable_binding(binding_owner, singleton, name, target_fact({"kind" => "resolved", "declaration_id" => fact.fetch("declaration_id")}))
     end
     @callable_facts << {"node" => node, "json" => fact, "owner" => target_owner}
@@ -433,16 +437,16 @@ class RubySourceExtractor
     {"declaration_id" => identity(family, qualified_name, ordinal(location)), "source_id" => @source_id_reference,
      "name" => name, "qualified_name" => qualified_name, "kind" => kind,
      "visibility" => visibility, "visibility_origin" => "language_default",
-     "visibility_convention" => @no_visibility_convention, "modifiers" => [], "declaration_annotations" => [],
-     "type_parameters" => [], "role" => "body", "overload" => @standalone_callable,
+     "visibility_convention" => @no_visibility_convention, "modifiers" => EMPTY_ITEMS, "declaration_annotations" => EMPTY_ITEMS,
+     "type_parameters" => EMPTY_ITEMS, "role" => "body", "overload" => @standalone_callable,
      "line_start" => first_line, "line_end" => last_line, "line_count" => line_count(first_line, last_line),
-     "parameters" => parameters(node.parameters), "return_type" => absent_type, "decorators" => [], "docstring" => "",
+     "parameters" => parameters(node.parameters), "return_type" => absent_type, "decorators" => EMPTY_ITEMS, "docstring" => "",
      "placement" => placement(lexical_scope, owner)}
   end
 
   def symbol_metadata(visibility, origin = "language_default")
     {"visibility" => visibility, "visibility_origin" => origin,
-     "visibility_convention" => @no_visibility_convention, "modifiers" => []}
+     "visibility_convention" => @no_visibility_convention, "modifiers" => EMPTY_ITEMS}
   end
 
   def collect_property(name, node, declaration, lexical_scope, owner, member_kind, origin_kind, visibility, visibility_origin)
@@ -453,8 +457,9 @@ class RubySourceExtractor
     origin = {"kind" => origin_kind, "placement" => occurrence_placement,
               "line_start" => location.start_line, "line_end" => location.end_line}
     assigned = if node.is_a?(Prism::InstanceVariableWriteNode)
-                 @assignments.add({"kind" => LITERAL_NODES.include?(node.value.class) ? "literal" : "unresolved",
-                                   "expression" => node.value.slice, "reference" => ""})
+                 document = {"kind" => LITERAL_NODES.include?(node.value.class) ? "literal" : "unresolved",
+                             "expression" => node.value.slice, "reference" => ""}
+                 @assignment_values[document] ||= @assignments.add(document)
                else
                  @unassigned
                end
@@ -472,7 +477,7 @@ class RubySourceExtractor
     properties[key] = {"declaration_id" => identity("property", "#{owner_id.fetch("qualified_name")}.#{name}", ordinal(location)),
       "owner_declaration_id" => owner_id, "name" => name, "is_optional" => false, "type" => absent_type,
       "visibility" => visibility, "visibility_origin" => visibility_origin,
-      "visibility_convention" => @no_visibility_convention, "modifiers" => [],
+      "visibility_convention" => @no_visibility_convention, "modifiers" => EMPTY_ITEMS,
       "member_kind" => member_kind, "placement" => occurrence_placement,
       "origins" => [origin], "assigned_values" => [assigned], "payload" => @ordinary_property_payload}
   end
@@ -1035,15 +1040,19 @@ class Script
     input = JSON.parse($stdin.read)
     raise ArgumentError, "Expected a JSON object mapping source ids to Ruby file paths." unless input.is_a?(Hash)
 
+    serializer = JSON::State.new
+    first = true
     input.each do |source_id, path|
       unless source_id.is_a?(String) && path.is_a?(String)
         raise ArgumentError, "Expected source ids and paths to be strings."
       end
 
       record = RubySourceExtractor.new(root, path, source_id).record
-      puts JSON.generate(record)
-      $stdout.flush
+      $stdout.write(serializer.generate(record) << "\n")
+      $stdout.flush if first
+      first = false
     end
+    $stdout.flush
     0
   rescue SourceParseFailure => error
     warn "modwire-error:#{JSON.generate(error.document)}"

@@ -1,5 +1,6 @@
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -12,6 +13,7 @@ from modwire.application import (
     FileId,
     InventoryStatus,
     ModwireApplication,
+    ScanPolicy,
     SourceDeclaration,
     SourceMemberRelationKind,
     SourcePropertyPayloadKind,
@@ -20,21 +22,29 @@ from modwire.application import (
 from .base_test import ApplicationTestCase
 
 
-class TestEnumCandidateBoundaries(ApplicationTestCase):
-    def example_map(self) -> CodeMap:
-        shutil.copyfile(
-            self.repository / "tests/fixtures/computed_properties/python/enum_members.py",
-            self.workspace / "example.py",
-        )
-        return self.application.generate_map("python", str(self.workspace), self.scan_policy())
+@pytest.fixture(scope="module")
+def candidate_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("example-candidates")
+    source = ApplicationTestCase.repository / "tests/fixtures/computed_properties/python/enum_members.py"
+    shutil.copyfile(source, root / "example.py")
+    return root
 
+
+@pytest.fixture(scope="module")
+def candidate_map(candidate_root: Path) -> CodeMap:
+    return ModwireApplication.create().generate_map("python", candidate_root, ScanPolicy())
+
+
+class TestEnumCandidateBoundaries(ApplicationTestCase):
     def owner(self, code_map: CodeMap, name: str) -> SourceDeclaration:
         return next(item for item in code_map.extraction.files[FileId("example.py")].declarations if item.name == name)
 
     @pytest.mark.parametrize("candidate_name", ("example_sync", "ExampleNested"))
     @pytest.mark.parametrize("attack", ("missing_source", "foreign_capture", "wrong_owner", "out_of_bounds"))
-    def test_candidate_identity_owner_and_location_cannot_be_forged(self, candidate_name: str, attack: str) -> None:
-        original = self.example_map()
+    def test_candidate_identity_owner_and_location_cannot_be_forged(
+        self, candidate_map: CodeMap, candidate_name: str, attack: str
+    ) -> None:
+        original = candidate_map
         source = original.extraction.files[FileId("example.py")]
         candidate = next(
             item
@@ -63,8 +73,8 @@ class TestEnumCandidateBoundaries(ApplicationTestCase):
         assert CodeMap.model_validate_json(original.to_json()) == original
 
     @pytest.mark.parametrize("field", ("owner_declaration_id", "source_location", "reason"))
-    def test_candidate_contract_requires_explicit_evidence(self, field: str) -> None:
-        original = self.example_map()
+    def test_candidate_contract_requires_explicit_evidence(self, candidate_map: CodeMap, field: str) -> None:
+        original = candidate_map
         candidate = original.extraction.files[FileId("example.py")].member_relations[0]
         forged = candidate.model_dump(mode="json")
         del forged[field]
@@ -75,8 +85,10 @@ class TestEnumCandidateBoundaries(ApplicationTestCase):
         assert any(error["type"] == "missing" and error["loc"][-1] == field for error in raised.value.errors())
 
     @pytest.mark.parametrize("attack", ("complete", "missing_nested", "mislocated_nested"))
-    def test_nested_candidate_requires_its_own_local_incomplete_coverage(self, attack: str) -> None:
-        original = self.example_map()
+    def test_nested_candidate_requires_its_own_local_incomplete_coverage(
+        self, candidate_map: CodeMap, attack: str
+    ) -> None:
+        original = candidate_map
         owner = self.owner(original, "ExampleValues")
         coverage = owner.inventory.properties
         candidate = next(
@@ -107,27 +119,22 @@ class TestEnumCandidateBoundaries(ApplicationTestCase):
             else CodeViolation.INVALID_INVENTORY_SOURCE_RANGE
         )
 
-    @pytest.mark.parametrize("mutation", ("", "    _ignore_.clear()\n", "    _ignore_ = []\n"))
-    def test_only_proven_ignore_exclusions_suppress_nested_candidates(self, mutation: str) -> None:
-        self.write_files(
-            {
-                "example.py": "from enum import Enum, member\nclass ExampleValues(Enum):\n"
-                '    _ignore_ = ["ExampleNested"]\n'
-                + mutation
-                + "    @member\n    class ExampleNested:\n        pass\n"
-            }
-        )
+    @pytest.mark.parametrize("variant, mutated", (("unchanged", False), ("cleared", True), ("reassigned", True)))
+    def test_only_proven_ignore_exclusions_suppress_nested_candidates(self, variant: str, mutated: bool) -> None:
+        self.write_files(self.fixture_files(f"behavioral/application/20_enum_candidates/{variant}"))
         result = self.application.generate_map("python", str(self.workspace), self.scan_policy())
         owner = self.owner(result, "ExampleValues")
         candidates = result.extraction.files[FileId("example.py")].member_relations
-        assert len(candidates) == (1 if mutation else 0)
+        assert len(candidates) == (1 if mutated else 0)
         assert owner.inventory.properties.status is (
-            InventoryStatus.INCOMPLETE if mutation else InventoryStatus.COMPLETE
+            InventoryStatus.INCOMPLETE if mutated else InventoryStatus.COMPLETE
         )
         assert CodeMap.model_validate_json(result.to_json()) == result
 
-    def test_enum_candidates_preserve_authored_members_siblings_and_ordinary_controls(self) -> None:
-        result = self.example_map()
+    def test_enum_candidates_preserve_authored_members_siblings_and_ordinary_controls(
+        self, candidate_map: CodeMap
+    ) -> None:
+        result = candidate_map
         owner = self.owner(result, "ExampleValues")
         source = result.extraction.files[FileId("example.py")]
         assert {item.name for item in owner.methods} == {"example_sync", "example_async"}
@@ -160,14 +167,16 @@ class TestEnumCandidateBoundaries(ApplicationTestCase):
             assert self.owner(result, name).inventory.properties.status is InventoryStatus.COMPLETE
         assert {item.name for item in source.declarations} >= {"ExampleExcluded", "ExampleIgnored", "ExampleNested"}
 
-    def test_json_reopened_cache_and_manifest_preserve_candidate_contract(self) -> None:
-        expected = self.example_map()
+    def test_json_reopened_cache_and_manifest_preserve_candidate_contract(
+        self, candidate_root: Path, candidate_map: CodeMap
+    ) -> None:
+        expected = candidate_map
         cache = self.cache_options("example-enum-candidates")
         cold = self.application.generate_map_cached_with_diagnostics(
-            "python", str(self.workspace), self.scan_policy(), cache
+            "python", candidate_root, self.scan_policy(), cache
         )
         warm = ModwireApplication.create().generate_map_cached_with_diagnostics(
-            "python", str(self.workspace), self.scan_policy(), cache
+            "python", candidate_root, self.scan_policy(), cache
         )
         assert cold.value == warm.value == expected
         assert warm.outcome(CacheStage.CODE_MAP).hits == 1
@@ -177,6 +186,6 @@ class TestEnumCandidateBoundaries(ApplicationTestCase):
             self.application.implementation_manifest(expected, self.application.implementation_manifest_formats()[0])
         )
         assert set(manifest.member_relations) == set(expected.extraction.files[FileId("example.py")].member_relations)
-        assert expected.schema_version == 19
-        assert expected.producer.extractor.version == "12"
+        assert expected.schema_version == 20
+        assert expected.producer.extractor.version == "13"
         assert manifest.schema_version == 13

@@ -690,16 +690,16 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
             assert applicability.evidence == ((binding.scenario,) if language in supported else ())
 
     @pytest.mark.parametrize(
-        "language, original, changed, subject",
+        "language, variant, subject",
         (
-            ("python", "EXAMPLE_NONE = None", "EXAMPLE_NONE = 1", "EXAMPLE_NONE:type evidence"),
-            ("python", "tuple[int, str]", "tuple[int, ...]", "example_fixed"),
-            ("typescript", "EXAMPLE_STRING = 'example'", "EXAMPLE_STRING = 1", "EXAMPLE_STRING:type evidence"),
-            ("typescript", "[number, string]", "[...number[]]", "example_fixed"),
+            ("python", "backing", "EXAMPLE_NONE:type evidence"),
+            ("python", "tuple", "example_fixed"),
+            ("typescript", "backing", "EXAMPLE_STRING:type evidence"),
+            ("typescript", "tuple", "example_fixed"),
         ),
     )
     def test_tuple_enum_matrix_rejects_source_semantic_changes_and_recovers(
-        self, language: str, original: str, changed: str, subject: str
+        self, language: str, variant: str, subject: str
     ) -> None:
         binding = next(
             binding
@@ -710,8 +710,9 @@ class TestPolyglotCodeMapContract(ApplicationTestCase):
         shutil.copytree(self.contract.binding_root(binding), root)
         source = root / binding.fixture.sources[0].value
         content = source.read_text()
-        assert original in content
-        source.write_text(content.replace(original, changed))
+        mutation = self.repository / "tests/fixtures/behavioral/application/13_polyglot_code_map_contract"
+        shutil.copyfile(mutation / variant / language / source.name, source)
+        assert content != source.read_text()
         observed = self.application.generate_map(language, root, self.contract.binding_policy(binding))
         results = self.contract.evaluate_binding(self.application, LanguageId(language), observed, binding)
         assert any(subject in item.subject and not item.satisfied for item in results)

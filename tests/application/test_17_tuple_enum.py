@@ -283,32 +283,20 @@ class TestTupleEnumBoundaries(ApplicationTestCase):
         assert serialized.count('"rule_name":"allow_optional_class_properties"') == 1
         assert "EXAMPLE_NONE" not in serialized and "EXAMPLE_STRING" not in serialized
 
-    @pytest.mark.parametrize("method_first", (True, False))
+    @pytest.mark.parametrize("order", ("method_first", "member_first"))
     @pytest.mark.parametrize(
-        "receiver, decorator, write_kind",
-        (("self", "", SourceMemberKind.INSTANCE), ("cls", "    @classmethod\n", SourceMemberKind.STATIC)),
+        "receiver, write_kind",
+        (("self", SourceMemberKind.INSTANCE), ("cls", SourceMemberKind.STATIC)),
     )
     @pytest.mark.parametrize(
-        "annotation, value, backing",
-        ((": int", "1", "int"), (": str | None", "None", "None"), ("", "1", "int")),
+        "variant, value, backing",
+        (("integer", "1", "int"), ("nullable", "None", "None"), ("inferred", "1", "int")),
     )
     def test_python_enum_and_same_named_receiver_writes_keep_separate_evidence(
-        self,
-        method_first: bool,
-        receiver: str,
-        decorator: str,
-        write_kind: SourceMemberKind,
-        annotation: str,
-        value: str,
-        backing: str,
+        self, order: str, receiver: str, write_kind: SourceMemberKind, variant: str, value: str, backing: str
     ) -> None:
-        declaration = f"    EXAMPLE{annotation} = {value}\n"
-        method = (
-            f"{decorator}    def example({receiver}) -> None:\n"
-            f"        {receiver}.EXAMPLE = 2\n        {receiver}.EXAMPLE = 3\n"
-        )
-        body = method + declaration if method_first else declaration + method
-        self.write_files({"example.py": "from enum import Enum\nclass ExampleValues(Enum):\n" + body})
+        fixture = f"behavioral/application/17_tuple_enum/receiver/{order}/{receiver}_{variant}.py"
+        self.write_files({"example.py": self.fixture_source(fixture)})
         code_map = self.application.generate_map("python", self.workspace, self.scan_policy())
         properties = self.example_properties(code_map, "ExampleValues")
         assert len(properties) == 2
@@ -363,7 +351,8 @@ class TestTupleEnumBoundaries(ApplicationTestCase):
     def test_large_implicit_typescript_enum_preserves_every_member(self) -> None:
         count = 10_000
         names = tuple(f"EXAMPLE_{index}" for index in range(count))
-        self.write_files({"example.ts": "enum ExampleValues {" + ",".join(names) + "}"})
+        template = self.fixture_source("behavioral/application/17_tuple_enum/large/example.ts.template")
+        self.write_files({"example.ts": template.replace("@MEMBERS@", ", ".join(names))})
         code_map = self.application.generate_map("typescript", self.workspace, self.scan_policy())
         members = self.example_properties(code_map, "ExampleValues")
         assert tuple(item.name for item in members) == names
@@ -374,21 +363,7 @@ class TestTupleEnumBoundaries(ApplicationTestCase):
             assert not member.payload.backing_type.limitations
 
     def test_typescript_implicit_enum_backing_keeps_local_uncertainty_and_numeric_resets(self) -> None:
-        self.write_files(
-            {
-                "example.ts": (
-                    "enum ExampleValues {\n"
-                    "EXAMPLE_STRING = 'example',\n"
-                    "EXAMPLE_AFTER_STRING,\n"
-                    "EXAMPLE_DYNAMIC = Number('1'),\n"
-                    "EXAMPLE_AFTER_DYNAMIC,\n"
-                    "EXAMPLE_RESET = -4,\n"
-                    "EXAMPLE_NEXT\n"
-                    "}\n"
-                    "enum ExampleOther { EXAMPLE_FIRST, EXAMPLE_SECOND }\n"
-                )
-            }
-        )
+        self.write_files(self.fixture_files("behavioral/application/17_tuple_enum/numeric_reset"))
         code_map = self.application.generate_map("typescript", self.workspace, self.scan_policy())
         members = {item.name: item for item in self.example_properties(code_map, "ExampleValues")}
         for name in ("EXAMPLE_AFTER_STRING", "EXAMPLE_AFTER_DYNAMIC"):

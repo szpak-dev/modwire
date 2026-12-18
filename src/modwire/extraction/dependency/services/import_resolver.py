@@ -11,11 +11,14 @@ from ....shared.code.models.sources.source_import import SourceImport
 from ..domain import ImportResolver
 from .import_identity_index import ImportIdentityIndex
 from .import_identity_normalizer import ImportIdentityNormalizer
+from .imported_member_resolver import ImportedMemberResolver
 
 
 @injectable(as_type=ImportResolver)
 @dataclass(frozen=True)
 class SourceImportResolver(ImportResolver):
+    members: ImportedMemberResolver
+
     def resolve(
         self, files: dict[FileId, SourceFile], identities: dict[FileId, tuple[ImportIdentity, ...]]
     ) -> dict[FileId, SourceFile]:
@@ -38,7 +41,7 @@ class SourceImportResolver(ImportResolver):
                 resolved[file_id] = source_file
             else:
                 resolved[file_id] = source_file.model_copy(update={"imports": imports})
-        return resolved
+        return self.members.resolve(resolved)
 
     def resolve_import(
         self,

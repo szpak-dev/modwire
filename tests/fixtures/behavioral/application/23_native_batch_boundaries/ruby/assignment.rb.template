@@ -1,0 +1,7 @@
+class Example@INDEX@
+  def example_write
+    @example_item = '@VALUE@'
+    @example_item = '@VALUE@'
+    @example_item = example_other
+  end
+end
