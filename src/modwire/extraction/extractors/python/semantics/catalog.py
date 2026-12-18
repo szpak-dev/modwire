@@ -24,6 +24,8 @@ from .....shared.code.models.declarations.source_resolved_target import SourceRe
 from .....shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
 from .....shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
 from .....shared.code.models.source_types.enum_member_form import SourceEnumMemberTypeForm
+from .....shared.code.models.source_types.imported_member_form import SourceImportedMemberTypeForm
+from .....shared.code.models.source_types.kind import SourceTypeKind
 from .....shared.code.models.sources.source_export import SourceExport
 from .....shared.code.models.sources.source_import import SourceImport
 from .....shared.code.models.values.source_class_property import SourceClassProperty
@@ -43,6 +45,7 @@ class PythonSemanticCatalog:
     binding_scopes: dict[ast.AST, ast.AST]
     bindings: dict[tuple[ast.AST, str], tuple[ast.AST, ...]]
     import_bindings: dict[tuple[ast.AST, str], tuple[PythonImportCandidate, ...]]
+    import_positions: dict[ast.alias, int]
     assignment_bindings: dict[tuple[ast.AST, str], tuple[ast.expr, ...]]
     scope_directives: dict[tuple[ast.AST, str], ast.Global | ast.Nonlocal]
     member_mutations: tuple[tuple[ast.Attribute, ast.AST], ...]
@@ -99,6 +102,7 @@ class PythonSemanticCatalog:
             binding_scopes=self.binding_scopes,
             bindings=self.bindings,
             import_bindings=self.import_bindings,
+            import_positions=self.import_positions,
             assignment_bindings=self.assignment_bindings,
             scope_directives=self.scope_directives,
             member_mutations=self.member_mutations,
@@ -259,6 +263,57 @@ class PythonSemanticCatalog:
             scope = self.binding_scopes[scope]
             if callable_scope:
                 scope = self.lookup_parent(scope)
+
+    def imported_member(
+        self, owner: str, member: str, binding_scope: ast.AST
+    ) -> SourceImportedMemberTypeForm | SourceUnresolvedTarget:
+        root = owner.partition(".")[0]
+        key = (binding_scope, root)
+        if (
+            binding_scope in self.wildcard_scopes
+            or root in self.parameter_names(binding_scope)
+            or key in self.library_shadowed_bindings
+            or key in self.assignment_bindings
+            or (key in self.bindings and self.bindings[key])
+        ):
+            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
+        if key not in self.import_bindings or len(self.import_bindings[key]) != 1:
+            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS)
+        imported = self.import_bindings[key][0]
+        return self.member_from_import(imported.node, imported.alias, owner, member)
+
+    @singledispatchmethod
+    def member_from_import(
+        self, node: ast.Import | ast.ImportFrom, alias: ast.alias, owner: str, member: str
+    ) -> SourceImportedMemberTypeForm | SourceUnresolvedTarget:
+        raise ExtractorInvariantError(ExtractorInvariantViolation.UNSUPPORTED_IMPORT_CANDIDATE, type(node).__name__)
+
+    @member_from_import.register
+    def module_member(
+        self, node: ast.Import, alias: ast.alias, owner: str, member: str
+    ) -> SourceImportedMemberTypeForm | SourceUnresolvedTarget:
+        module, separator, name = owner.rpartition(".")
+        if not separator or module != (alias.asname or alias.name):
+            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED)
+        return SourceImportedMemberTypeForm(
+            kind=SourceTypeKind.IMPORTED_MEMBER,
+            import_index=self.import_positions[alias],
+            owner_name=name,
+            member_name=member,
+        )
+
+    @member_from_import.register
+    def symbol_member(
+        self, node: ast.ImportFrom, alias: ast.alias, owner: str, member: str
+    ) -> SourceImportedMemberTypeForm | SourceUnresolvedTarget:
+        if owner != (alias.asname or alias.name):
+            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED)
+        return SourceImportedMemberTypeForm(
+            kind=SourceTypeKind.IMPORTED_MEMBER,
+            import_index=self.import_positions[alias],
+            owner_name=alias.name,
+            member_name=member,
+        )
 
     def previous_binding(
         self, name: str, scope: ast.AST, before: DeclarationIdentity

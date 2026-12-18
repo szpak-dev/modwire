@@ -21,7 +21,7 @@ from .code_map_producer import CodeMapProducer
 
 
 class CodeMap(ValueModel):
-    schema_version: ClassVar[int] = 19
+    schema_version: ClassVar[int] = 20
     """Version of the published document schema."""
     language: str = Field(description="Source language identifier.")
     producer: CodeMapProducer = Field(
@@ -62,6 +62,9 @@ class CodeMap(ValueModel):
                 raise CodeValidationError(CodeViolation.UNKNOWN_RESOLVED_CALL_TARGET, self.language)
 
     def validate_enum_member_references(self) -> None:
+        for source in self.extraction.files.values():
+            for form in source.imported_members:
+                source.member_import(form)
         sources = [source for source in self.extraction.files.values() if source.enum_member_reference_candidates]
         if not sources:
             return
@@ -118,7 +121,7 @@ class CodeMap(ValueModel):
                 seen.add(key)
                 form = node.form
                 if type_coverage is not CapabilityStatus.PARTIAL:
-                    if form.kind is SourceTypeKind.UNSUPPORTED:
+                    if form.kind is SourceTypeKind.UNSUPPORTED or form.kind is SourceTypeKind.IMPORTED_MEMBER:
                         unknown_type = True
                     else:
                         known_type = True

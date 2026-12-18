@@ -13,6 +13,7 @@ from .callable_form import SourceCallableTypeForm
 from .callable_parameter_mode import SourceCallableTypeParameterMode
 from .composite_form import SourceCompositeTypeForm
 from .enum_member_form import SourceEnumMemberTypeForm
+from .imported_member_form import SourceImportedMemberTypeForm
 from .kind import SourceTypeKind
 from .named_form import SourceNamedTypeForm
 from .state_form import SourceTypeStateForm
@@ -26,6 +27,7 @@ class SourceTypeNode(ImmutableCodeValue):
     form: Annotated[
         SourceNamedTypeForm
         | SourceEnumMemberTypeForm
+        | SourceImportedMemberTypeForm
         | SourceCompositeTypeForm
         | SourceTupleTypeForm
         | SourceCallableTypeForm
@@ -39,14 +41,14 @@ class SourceTypeNode(ImmutableCodeValue):
 
     @cached_property
     def required_limitation_paths(self) -> frozenset[tuple[int, ...]]:
-        """Child-index paths that require explicit unsupported-type limitations."""
+        """Child-index paths that require explicit type limitations."""
 
         required: set[tuple[int, ...]] = set()
         pending: list[tuple[SourceTypeNode, tuple[int, ...]]] = [(self, ())]
         while pending:
             node, path = pending.pop()
             form = node.form
-            if form.kind is SourceTypeKind.UNSUPPORTED:
+            if form.kind is SourceTypeKind.UNSUPPORTED or form.kind is SourceTypeKind.IMPORTED_MEMBER:
                 required.add(path)
             elif form.kind is SourceTypeKind.CALLABLE:
                 for index, metadata in enumerate(form.parameter_metadata):
@@ -79,7 +81,12 @@ class SourceTypeNode(ImmutableCodeValue):
                 valid = count == len(form.parameter_metadata) + 1
         elif form.kind is SourceTypeKind.WILDCARD:
             valid = count == (0 if form.bound_kind is SourceWildcardBoundKind.UNBOUNDED else 1)
-        elif form.kind in (SourceTypeKind.ABSENT, SourceTypeKind.UNSUPPORTED, SourceTypeKind.ENUM_MEMBER):
+        elif form.kind in (
+            SourceTypeKind.ABSENT,
+            SourceTypeKind.UNSUPPORTED,
+            SourceTypeKind.ENUM_MEMBER,
+            SourceTypeKind.IMPORTED_MEMBER,
+        ):
             valid = count == 0
         if not valid:
             raise CodeValidationError(CodeViolation.INVALID_TYPE_ARITY, form.kind.value)

@@ -10,6 +10,7 @@ from ......shared.code.models.callables.source_parameter_kind import SourceParam
 from ......shared.code.models.callables.source_unsupported_parameter_metadata import SourceUnsupportedParameterMetadata
 from ......shared.code.models.declarations.source_binding_kind import SourceBindingKind
 from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
+from ......shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
 from ......shared.code.models.inventories.inventory_source_location import InventorySourceLocation
 from ......shared.code.models.source_types.callable_form import SourceCallableTypeForm
 from ......shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
@@ -210,13 +211,26 @@ class PythonSourceTypeReader:
             owner, separator, member = reference.name.rpartition(".")
             root = owner.partition(".")[0]
             if separator and root not in context.type_parameter_names and root not in context.visible_names():
-                target, _ = context.catalog.resolve(owner, context.binding_scope)
+                target, scope = context.catalog.resolve(owner, context.binding_scope)
                 if target.kind is SourceBindingKind.RESOLVED:
                     key = (target.declaration_id, member)
                     if key in context.catalog.enum_members:
                         return PythonTypeObservation(
                             root=SourceTypeNode(form=context.catalog.enum_members[key], children=()),
                             limitations=(),
+                            is_optional=False,
+                            modifiers=(),
+                            is_class_variable=False,
+                        )
+                elif target.reason is SourceUnresolvedReason.EXTERNAL:
+                    imported = context.catalog.imported_member(owner, member, scope)
+                    if imported.kind is SourceTypeKind.IMPORTED_MEMBER:
+                        limitation = self.limitation(
+                            argument, context, located, syntax_source, SourceTypeLimitationKind.UNRESOLVED_MEMBER
+                        )
+                        return PythonTypeObservation(
+                            root=SourceTypeNode(form=imported, children=()),
+                            limitations=(limitation,),
                             is_optional=False,
                             modifiers=(),
                             is_class_variable=False,

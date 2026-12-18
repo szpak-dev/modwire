@@ -38,6 +38,7 @@ from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..inventories.file_inventory_coverage import FileInventoryCoverage
 from ..inventories.inventory_source_location import InventorySourceLocation
+from ..source_types.imported_member_form import SourceImportedMemberTypeForm
 from ..source_types.kind import SourceTypeKind
 from ..source_types.observation import SourceTypeObservation
 from ..source_types.type_parameter import SourceTypeParameter
@@ -172,6 +173,17 @@ class SourceFile(ValueModel):
             *self.unresolved_methods,
         )
         return tuple(sorted(callables, key=lambda item: item.declaration_id.ordinal))
+
+    @cached_property
+    def imported_members(self) -> frozenset[SourceImportedMemberTypeForm]:
+        return frozenset(
+            form for slot in self.type_slots() if slot.limitations for form in slot.imported_members().values()
+        )
+
+    def member_import(self, form: SourceImportedMemberTypeForm) -> SourceImport:
+        if form.import_index >= len(self.imports):
+            raise CodeValidationError(CodeViolation.IMPORT_IDENTITY_INDEX_MISMATCH, str(self.file_id))
+        return self.imports[form.import_index]
 
     @cached_property
     def enum_member_reference_candidates(self) -> frozenset[tuple[DeclarationIdentity, DeclarationIdentity]]:
@@ -370,10 +382,11 @@ class SourceFile(ValueModel):
             or copied.anonymous_callables is not self.anonymous_callables
             or copied.unresolved_methods is not self.unresolved_methods
         )
-        if (
-            callables_changed or copied.declaration_relations is not self.declaration_relations
-        ) and "enum_member_reference_candidates" in copied.__dict__:
-            del copied.enum_member_reference_candidates
+        if callables_changed or copied.declaration_relations is not self.declaration_relations:
+            if "enum_member_reference_candidates" in copied.__dict__:
+                del copied.enum_member_reference_candidates
+            if "imported_members" in copied.__dict__:
+                del copied.imported_members
         if callables_changed:
             del copied.callable_inventory
             copied.canonical_callables()
