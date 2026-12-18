@@ -7,6 +7,7 @@ from wireup import injectable
 from ....extraction.extractors.models.parsed_source_file import ParsedSourceFile
 from ....shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ....shared.code.models.source_types.enum_member_form import SourceEnumMemberTypeForm
+from ....shared.code.models.source_types.imported_member_form import SourceImportedMemberTypeForm
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
@@ -21,9 +22,11 @@ class SourceFileFactory:
     ) -> Generator[set[tuple[DeclarationIdentity, DeclarationIdentity]], None, None]:
         references: set[tuple[DeclarationIdentity, DeclarationIdentity]] = set()
         token = SourceEnumMemberTypeForm.decoding_references.set(references)
+        imported = SourceImportedMemberTypeForm.decoded_in_file.set(False)
         try:
             yield references
         finally:
+            SourceImportedMemberTypeForm.decoded_in_file.reset(imported)
             SourceEnumMemberTypeForm.decoding_references.reset(token)
 
     def create(
@@ -55,4 +58,6 @@ class SourceFileFactory:
             public_symbol_count=parsed.public_symbol_count,
         ).validate_facts()
         object.__setattr__(source, "enum_member_reference_candidates", frozenset(references))
+        if SourceImportedMemberTypeForm.decoded_in_file.get(None) is False:
+            object.__setattr__(source, "imported_members", frozenset[SourceImportedMemberTypeForm]())
         return source

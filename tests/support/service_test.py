@@ -1,9 +1,8 @@
 import subprocess
 import sys
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
+from functools import cached_property
 from pathlib import Path
-
-import pytest
 
 from modwire.application import ModwireApplication, ScanPolicy
 
@@ -11,12 +10,9 @@ from .base_test import BaseTestCase
 
 
 class ServiceTestCase(BaseTestCase):
-    application: ModwireApplication
-
-    @pytest.fixture(autouse=True)
-    def _service_lifecycle(self) -> Iterator[None]:
-        self.application = ModwireApplication.create()
-        yield
+    @cached_property
+    def application(self) -> ModwireApplication:
+        return ModwireApplication.create()
 
     def example_configuration(self):
         return self.application.configure({"shape": {"realms": [{"name": "example-source", "match": "src"}]}})

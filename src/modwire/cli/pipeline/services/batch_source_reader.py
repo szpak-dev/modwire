@@ -226,17 +226,17 @@ class BatchSourceReader(SourceReader):
                             for line in process.stdout:
                                 with self.files.collect_enum_member_references() as references:
                                     source_id, parsed = decoder.read(line)
-                                if source_id in seen_source_ids:
-                                    duplicate_source_ids.add(source_id)
-                                else:
-                                    seen_source_ids.add(source_id)
-                                    if source_id in sources:
-                                        extracted[source_id] = self.files.create(
-                                            source_id,
-                                            self.identities.import_identity(root, sources[source_id]),
-                                            parsed,
-                                            references,
-                                        )
+                                    if source_id in seen_source_ids:
+                                        duplicate_source_ids.add(source_id)
+                                    else:
+                                        seen_source_ids.add(source_id)
+                                        if source_id in sources:
+                                            extracted[source_id] = self.files.create(
+                                                source_id,
+                                                self.identities.import_identity(root, sources[source_id]),
+                                                parsed,
+                                                references,
+                                            )
                                 del parsed
                         except (ValidationError, CodeValidationError, BrokenPipeError):
                             for _ in process.stdout:

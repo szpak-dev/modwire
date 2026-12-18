@@ -1,0 +1,5 @@
+class Example@INDEX@
+  def example_call
+    example_target
+  end
+end

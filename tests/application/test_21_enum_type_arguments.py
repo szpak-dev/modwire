@@ -12,6 +12,7 @@ from modwire.application import (
     DeclarationIdentity,
     FileId,
     ModwireApplication,
+    ScanPolicy,
     SourceDeclaration,
     SourceEnumMemberTypeForm,
     SourceTypeKind,
@@ -24,13 +25,15 @@ from modwire.application import (
 from .base_test import ApplicationTestCase
 
 
+@pytest.fixture(scope="module")
+def python_map() -> CodeMap:
+    root = ApplicationTestCase.repository / "tests/fixtures/enum_type_arguments/python"
+    return ModwireApplication.create().generate_map("python", root, ScanPolicy())
+
+
 class TestEnumTypeArguments(ApplicationTestCase):
     def fixture_root(self, language: str) -> Path:
         return self.repository / "tests/fixtures/enum_type_arguments" / language
-
-    @pytest.fixture
-    def python_map(self) -> CodeMap:
-        return self.application.generate_map("python", self.fixture_root("python"), self.scan_policy())
 
     def declaration(self, code_map: CodeMap, name: str) -> SourceDeclaration:
         return next(d for source in code_map.extraction.files.values() for d in source.declarations if d.name == name)
@@ -162,20 +165,7 @@ class TestEnumTypeArguments(ApplicationTestCase):
         assert CodeMap.model_validate_json(valid.to_json()) == valid
 
     def test_python_ordinary_ignored_and_ambiguous_names_cannot_impersonate_enum_members(self) -> None:
-        root = self.project(
-            {
-                "example.py": (
-                    "from enum import Enum\nfrom typing import Literal\n"
-                    "class ExampleEnum(Enum):\n"
-                    "    _ignore_ = 'EXAMPLE_IGNORED'\n    EXAMPLE_IGNORED = 0\n"
-                    "    EXAMPLE_DUP = 1\n    EXAMPLE_DUP = 2\n    EXAMPLE_REAL = 3\n"
-                    "class ExampleOrdinary:\n    EXAMPLE_REAL = 3\n"
-                    "class ExampleFields:\n"
-                    "    example_partial: Literal[ExampleOrdinary.EXAMPLE_REAL, ExampleEnum.EXAMPLE_IGNORED, "
-                    "ExampleEnum.EXAMPLE_DUP, ExampleEnum.EXAMPLE_REAL]\n"
-                )
-            }
-        )
+        root = self.project(self.fixture_files("behavioral/application/21_enum_type_arguments/ambiguous"))
         code_map = self.application.generate_map("python", root, self.scan_policy())
         observed = self.property_type(code_map, "example_partial")
         assert [leaf.form.kind for leaf in observed.root.children] == [SourceTypeKind.UNSUPPORTED] * 3 + [
@@ -185,19 +175,7 @@ class TestEnumTypeArguments(ApplicationTestCase):
         assert observed.root.children[3].form == self.member(code_map, "ExampleEnum", "EXAMPLE_REAL")
 
     def test_python_shadowed_enum_and_field_default_cannot_supply_a_literal_target(self) -> None:
-        root = self.project(
-            {
-                "example.py": (
-                    "from enum import Enum\nfrom typing import Literal\nfrom pydantic import Field\n"
-                    "class ExampleMode(Enum):\n    EXAMPLE_FIRST = 1\n    EXAMPLE_SECOND = 2\n"
-                    "class ExampleFields:\n"
-                    "    example_default: Literal[ExampleMode.EXAMPLE_FIRST] = "
-                    "Field(default=ExampleMode.EXAMPLE_SECOND)\n"
-                    "class ExampleShadow[ExampleMode]:\n"
-                    "    example_shadow: Literal[ExampleMode.EXAMPLE_FIRST]\n"
-                )
-            }
-        )
+        root = self.project(self.fixture_files("behavioral/application/21_enum_type_arguments/shadowed"))
         code_map = self.application.generate_map("python", root, self.scan_policy())
         annotation = self.property_type(code_map, "example_default")
         assert annotation.root.children[0].form == self.member(code_map, "ExampleMode", "EXAMPLE_FIRST")
@@ -206,15 +184,7 @@ class TestEnumTypeArguments(ApplicationTestCase):
         assert [item.node_path for item in shadow.type.limitations] == [(0,)]
 
     def test_typescript_illegal_member_type_arguments_do_not_erase_a_valid_alternative(self) -> None:
-        root = self.project(
-            {
-                "example.ts": (
-                    "enum ExampleMode { EXAMPLE_FIRST, EXAMPLE_SECOND }\n"
-                    "interface ExampleFields {\n"
-                    "  example_partial: ExampleMode.EXAMPLE_FIRST<number> | ExampleMode.EXAMPLE_SECOND;\n}\n"
-                )
-            }
-        )
+        root = self.project(self.fixture_files("behavioral/application/21_enum_type_arguments/illegal_arguments"))
         code_map = self.application.generate_map("typescript", root, self.scan_policy())
         observed = self.property_type(code_map, "example_partial")
         invalid, valid = observed.root.children
@@ -225,20 +195,7 @@ class TestEnumTypeArguments(ApplicationTestCase):
         assert limitation.syntax.expression == "ExampleMode.EXAMPLE_FIRST<number>"
 
     def test_typescript_alias_of_merged_enum_points_to_the_declaring_owner(self) -> None:
-        root = self.project(
-            {
-                "example.ts": (
-                    "namespace ExampleScope {\n"
-                    "  export enum ExampleMode { EXAMPLE_FIRST }\n"
-                    "  export enum ExampleMode { EXAMPLE_SECOND = 2 }\n"
-                    "  export type ExampleOrdinary = number;\n}\n"
-                    "import ExampleAlias = ExampleScope.ExampleMode;\n"
-                    "interface ExampleFields {\n"
-                    "  example_many: ExampleScope.ExampleMode.EXAMPLE_FIRST | ExampleAlias.EXAMPLE_SECOND;\n"
-                    "  example_ordinary: ExampleScope.ExampleOrdinary;\n}\n"
-                )
-            }
-        )
+        root = self.project(self.fixture_files("behavioral/application/21_enum_type_arguments/merged_alias"))
         code_map = self.application.generate_map("typescript", root, self.scan_policy())
         owners = {
             prop.name: (owner.declaration_id, prop.declaration_id)
@@ -296,7 +253,9 @@ class TestEnumTypeArguments(ApplicationTestCase):
         original = self.application.generate_map_cached("python", root, self.scan_policy(), cache)
         previous = self.member(original, "ExampleFirst", "EXAMPLE_END")
         path = root / "example.py"
-        path.write_text(path.read_text().replace('    EXAMPLE_END = "example_end"\n', ""), encoding="utf-8")
+        path.write_text(
+            self.fixture_source("behavioral/application/21_enum_type_arguments/removed/example.py"), encoding="utf-8"
+        )
         edited = ModwireApplication.create().generate_map_cached("python", root, self.scan_policy(), cache)
         after = self.property_type(edited, "example_single")
         assert after.root.children[0].form.kind is SourceTypeKind.UNSUPPORTED

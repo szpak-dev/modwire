@@ -280,7 +280,34 @@ class PythonSemanticCatalog:
         if key not in self.import_bindings or len(self.import_bindings[key]) != 1:
             return SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS)
         imported = self.import_bindings[key][0]
+        if self.member_mutations:
+            reference = self.import_reference(imported, f"{owner}.{member}")
+            while "." in reference:
+                if reference in self.mutated_import_references:
+                    return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
+                reference = reference.rpartition(".")[0]
         return self.member_from_import(imported.node, imported.alias, owner, member)
+
+    def import_reference(self, imported: PythonImportCandidate, reference: str) -> str:
+        origin = (
+            f"{imported.path}.{imported.alias.name}"
+            if imported.is_relative
+            else self.imported_name(imported.node, imported.alias)
+        )
+        return f"{origin}.{reference.partition('.')[2]}"
+
+    @cached_property
+    def mutated_import_references(self) -> frozenset[str]:
+        mutations: set[str] = set()
+        for target, scope in self.member_mutations:
+            for reference in self.assignment_references(target):
+                root = reference.partition(".")[0]
+                _, binding_scope = self.resolve(root, scope)
+                key = (binding_scope, root)
+                if key in self.import_bindings:
+                    for imported in self.import_bindings[key]:
+                        mutations.add(self.import_reference(imported, reference))
+        return frozenset(mutations)
 
     @singledispatchmethod
     def member_from_import(

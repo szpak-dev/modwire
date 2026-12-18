@@ -14,6 +14,7 @@ from modwire.application import (
     InventoryLocationKind,
     InventoryStatus,
     ModwireApplication,
+    ScanPolicy,
     SourceBindingKind,
     SourceDeclaration,
     SourceMemberRelationKind,
@@ -29,6 +30,20 @@ from ..support.code_map_fixture.language_capability_matrix.values.names.identifi
 from ..support.code_map_fixture.language_capability_matrix.values.names.language_id import LanguageId
 from ..support.code_map_fixture.language_capability_matrix.values.names.scenario_id import ScenarioId
 from .base_test import ApplicationTestCase
+
+
+@pytest.fixture(scope="module")
+def python_scenarios() -> CodeMap:
+    root = ApplicationTestCase.repository / "tests/fixtures/computed_properties/python"
+    result = ModwireApplication.create().generate_map("python", root, ScanPolicy())
+    assert CodeMap.model_validate_json(result.to_json()) == result
+    return result
+
+
+@pytest.fixture(scope="module")
+def property_map() -> CodeMap:
+    root = ApplicationTestCase.repository / "tests/fixtures/code_map/computed_properties/python"
+    return ModwireApplication.create().generate_map("python", root, ScanPolicy())
 
 
 class TestComputedPropertyBoundaries(ApplicationTestCase):
@@ -82,10 +97,11 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
             "builtin_shadow",
         ),
     )
-    def test_unknown_shadowed_and_wrapped_decorators_keep_local_uncertainty(self, scenario: str) -> None:
-        self.copy_python_scenario(f"attacks/{scenario}.py")
-        code_map = self.application.generate_map("python", str(self.workspace), self.scan_policy())
-        owner = self.owner(code_map, "ExampleProperties")
+    def test_unknown_shadowed_and_wrapped_decorators_keep_local_uncertainty(
+        self, scenario: str, python_scenarios: CodeMap
+    ) -> None:
+        source = python_scenarios.extraction.files[FileId(f"attacks/{scenario}.py")]
+        owner = next(item for item in source.declarations if item.name == "ExampleProperties")
         assert "example_value" not in {item.name for item in owner.properties}
         assert "example_sibling" in {item.name for item in owner.properties}
         method = next(item for item in owner.methods if item.name == "example_value")
@@ -94,12 +110,13 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         location = owner.inventory.properties.limitations[0].location
         assert location.kind is InventoryLocationKind.SOURCE
         assert (location.start_line, location.end_line) == (method.line_start, method.line_end)
-        relation = code_map.extraction.files[FileId("example.py")].member_relations[0]
+        relation = source.member_relations[0]
         assert relation.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
         assert relation.source_declaration_id == method.declaration_id
         assert relation.owner_declaration_id == owner.declaration_id
         assert relation.source_location == location
-        assert self.owner(code_map, "ExampleEmpty").inventory.properties.status is InventoryStatus.COMPLETE
+        empty = next(item for item in source.declarations if item.name == "ExampleEmpty")
+        assert empty.inventory.properties.status is InventoryStatus.COMPLETE
 
     @pytest.mark.parametrize(
         "scenario",
@@ -149,10 +166,11 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
             "member_annotated_target_alias",
         ),
     )
-    def test_mutated_library_members_keep_method_local_uncertainty(self, scenario: str) -> None:
-        self.copy_python_scenario(f"attacks/{scenario}.py")
-        code_map = self.application.generate_map("python", str(self.workspace), self.scan_policy())
-        owner = self.owner(code_map, "ExampleProperties")
+    def test_mutated_library_members_keep_method_local_uncertainty(
+        self, scenario: str, python_scenarios: CodeMap
+    ) -> None:
+        source = python_scenarios.extraction.files[FileId(f"attacks/{scenario}.py")]
+        owner = next(item for item in source.declarations if item.name == "ExampleProperties")
         assert {item.name for item in owner.properties} == {"example_sibling"}
         method = next(item for item in owner.methods if item.name == "example_value")
         assert owner.inventory.properties.status is InventoryStatus.INCOMPLETE
@@ -161,7 +179,7 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
             and (limitation.location.start_line, limitation.location.end_line) == (method.line_start, method.line_end)
             for limitation in owner.inventory.properties.limitations
         )
-        relations = code_map.extraction.files[FileId("example.py")].member_relations
+        relations = source.member_relations
         assert len(relations) == 1
         assert relations[0].kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
         assert relations[0].source_declaration_id == method.declaration_id
@@ -170,15 +188,13 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
             method.line_start,
             method.line_end,
         )
-        assert CodeMap.model_validate_json(code_map.to_json()) == code_map
 
     @pytest.mark.parametrize("accessor", ("getter", "setter", "deleter"))
     @pytest.mark.parametrize("initial", ("cached_property", "property"))
-    def test_rebound_or_cached_properties_do_not_grant_accessor_bindings(self, initial: str, accessor: str) -> None:
-        self.copy_python_scenario(f"bindings/{initial}_{accessor}.py")
-        source = self.application.generate_map("python", str(self.workspace), self.scan_policy()).extraction.files[
-            FileId("example.py")
-        ]
+    def test_rebound_or_cached_properties_do_not_grant_accessor_bindings(
+        self, initial: str, accessor: str, python_scenarios: CodeMap
+    ) -> None:
+        source = python_scenarios.extraction.files[FileId(f"bindings/{initial}_{accessor}.py")]
         owner = source.declarations[0]
         assert owner.inventory.properties.status is InventoryStatus.INCOMPLETE
         assert source.member_relations[-1].kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
@@ -188,9 +204,9 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
     @pytest.mark.parametrize("relation_kind", ("property_candidate", "getter_of", "setter_of"))
     @pytest.mark.parametrize("attack", ("complete", "mislocated", "scope_only"))
     def test_public_map_rejects_erased_or_unrelated_completeness_evidence(
-        self, relation_kind: str, attack: str
+        self, property_map: CodeMap, relation_kind: str, attack: str
     ) -> None:
-        original = self.example_map("python")
+        original = property_map
         coverage = self.owner(original, "ExampleProperties").inventory.properties
         candidate = next(
             item
@@ -221,8 +237,8 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
             CodeMap.model_validate_json(serialized.replace(marker, replacement, 1))
         assert CodeMap.model_validate_json(original.model_dump_json()) == original
 
-    def test_public_map_rejects_resolved_property_candidate(self) -> None:
-        original = self.example_map("python")
+    def test_public_map_rejects_resolved_property_candidate(self, property_map: CodeMap) -> None:
+        original = property_map
         source = original.extraction.files[FileId("src/example.py")]
         candidate = next(
             item for item in source.member_relations if item.kind is SourceMemberRelationKind.PROPERTY_CANDIDATE
@@ -308,10 +324,11 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         assert results and all(item.satisfied for item in results)
 
     @pytest.mark.parametrize("scenario", ("direct", "alias", "qualified", "module_alias"))
-    def test_cached_property_forms_keep_exact_owner_type_and_origin(self, scenario: str) -> None:
-        self.copy_python_scenario(f"supported/{scenario}.py")
-        result = self.application.generate_map("python", str(self.workspace), self.scan_policy())
-        owner = self.owner(result, "ExampleProperties")
+    def test_cached_property_forms_keep_exact_owner_type_and_origin(
+        self, scenario: str, python_scenarios: CodeMap
+    ) -> None:
+        source = python_scenarios.extraction.files[FileId(f"supported/{scenario}.py")]
+        owner = next(item for item in source.declarations if item.name == "ExampleProperties")
         assert len(owner.properties) == 1
         property_ = owner.properties[0]
         assert property_.owner_declaration_id == owner.declaration_id
@@ -320,7 +337,7 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
         assert property_.type.root.form.name == "str"
         assert [item.kind for item in property_.origins] == [SourcePropertyOriginKind.ACCESSOR]
         assert owner.inventory.properties.status is InventoryStatus.COMPLETE
-        relation = result.extraction.files[FileId("example.py")].member_relations[0]
+        relation = source.member_relations[0]
         assert relation.kind is SourceMemberRelationKind.GETTER_OF
         assert relation.target.kind is SourceBindingKind.RESOLVED
         assert relation.target.declaration_id == property_.declaration_id
@@ -341,10 +358,11 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
             "member_global_declaration_only",
         ),
     )
-    def test_unrelated_member_statements_preserve_proven_cached_properties(self, scenario: str) -> None:
-        self.copy_python_scenario(f"supported/{scenario}.py")
-        result = self.application.generate_map("python", str(self.workspace), self.scan_policy())
-        owner = self.owner(result, "ExampleProperties")
+    def test_unrelated_member_statements_preserve_proven_cached_properties(
+        self, scenario: str, python_scenarios: CodeMap
+    ) -> None:
+        source = python_scenarios.extraction.files[FileId(f"supported/{scenario}.py")]
+        owner = next(item for item in source.declarations if item.name == "ExampleProperties")
         assert len(owner.properties) == 1
         property_ = owner.properties[0]
         assert property_.name == "example_value"
@@ -357,7 +375,7 @@ class TestComputedPropertyBoundaries(ApplicationTestCase):
             and (limitation.location.start_line, limitation.location.end_line) == (method.line_start, method.line_end)
             for limitation in owner.inventory.properties.limitations
         )
-        relations = result.extraction.files[FileId("example.py")].member_relations
+        relations = source.member_relations
         assert len(relations) == 1
         assert relations[0].kind is SourceMemberRelationKind.GETTER_OF
         assert relations[0].source_declaration_id == method.declaration_id

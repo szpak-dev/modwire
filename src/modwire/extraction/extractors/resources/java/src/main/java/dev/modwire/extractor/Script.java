@@ -103,24 +103,25 @@ public final class Script {
         if (!input.isJsonObject()) {
             throw new IllegalArgumentException("Expected a JSON object mapping source ids to Java file paths.");
         }
-        BufferedOutputStream output = new BufferedOutputStream(System.out, 65536);
         int workers = 2;
         ExecutorService executor = Executors.newFixedThreadPool(workers);
         ArrayDeque<Future<NativeRecordBuffer>> pending = new ArrayDeque<>();
         ThreadLocal<JavaSourceExtractor> extractors = ThreadLocal.withInitial(JavaSourceExtractor::new);
         Iterator<Map.Entry<String, JsonElement>> sources = input.getAsJsonObject().entrySet().iterator();
-        try {
+        try (BufferedOutputStream output = new BufferedOutputStream(System.out, 65536)) {
             for (int worker = 0; worker < workers * 4 && sources.hasNext(); worker++) {
                 pending.addLast(submit(executor, extractors, sources.next()));
             }
+            boolean first = true;
             while (!pending.isEmpty()) {
                 NativeRecordBuffer result = complete(pending.removeFirst());
-                result.writeTo(output);
-                output.write('\n');
-                output.flush();
                 if (sources.hasNext()) {
                     pending.addLast(submit(executor, extractors, sources.next()));
                 }
+                result.writeTo(output);
+                output.write('\n');
+                if (first || (!pending.isEmpty() && !pending.getFirst().isDone())) output.flush();
+                first = false;
             }
         } finally {
             for (Future<NativeRecordBuffer> result : pending) result.cancel(true);
@@ -131,10 +132,10 @@ public final class Script {
     private Future<NativeRecordBuffer> submit(
         ExecutorService executor, ThreadLocal<JavaSourceExtractor> extractors, Map.Entry<String, JsonElement> entry
     ) {
-        if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isString()) {
-            throw new IllegalArgumentException("Expected source ids and paths to be strings.");
-        }
         return executor.submit(() -> {
+            if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isString()) {
+                throw new IllegalArgumentException("Expected source ids and paths to be strings.");
+            }
             JavaSourceExtractor extractor = extractors.get();
             JsonObject facts = extractor.extract(Path.of(entry.getValue().getAsString()), entry.getKey());
             NativeRecordBuffer buffer = new NativeRecordBuffer();
@@ -347,6 +348,7 @@ final class JavaSourceExtractor {
         new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_25).setDetectOriginalLineSeparator(false)
     ));
     private final List<CallableFact> callableFacts = new ArrayList<>();
+    private final Map<Node, List<Node>> callsByOwner = new IdentityHashMap<>();
     private final Map<JsonObject, List<CallableFact>> callablesByIdentity = new IdentityHashMap<>();
     private final Map<JsonObject, List<CallableFact>> constructorsByOwner = new IdentityHashMap<>();
     private final Map<Expression, String> renderedReceivers = new IdentityHashMap<>();
@@ -378,6 +380,7 @@ final class JavaSourceExtractor {
         namespaceMembership.addProperty("kind", "none");
         record.namespaces.add(namespaceMembership);
         callableFacts.clear();
+        callsByOwner.clear();
         callablesByIdentity.clear();
         constructorsByOwner.clear();
         renderedReceivers.clear();
@@ -420,6 +423,7 @@ final class JavaSourceExtractor {
         JsonArray callableValues = new JsonArray();
         JsonArray anonymousCallables = new JsonArray();
         unit.walk(node -> {
+            if (node instanceof MethodCallExpr || node instanceof ObjectCreationExpr) indexCall(node);
             if (node instanceof Parameter parameter) indexValueBinding(parameter.getNameAsString(), parameter);
             else if (node instanceof VariableDeclarator variable) indexValueBinding(variable.getNameAsString(), variable);
             if (node instanceof TypeDeclaration<?> declaration) {
@@ -462,7 +466,7 @@ final class JavaSourceExtractor {
                 .filter(entry -> entry.getValue() == relation.getAsJsonObject("source_declaration_id"))
                 .map(Map.Entry::getKey).findFirst()
                 .orElseThrow(() -> new ExtractorInvariantFailure("Relation source has no indexed native declaration.", null));
-            relation.add("target", resolveTarget(relation.get("target_reference").getAsString(), source, false));
+            relation.add("target", record.targets.add(resolveTarget(relation.get("target_reference").getAsString(), source, false)));
         }
 
         JsonObject result = new JsonObject();
@@ -1075,13 +1079,8 @@ final class JavaSourceExtractor {
             }
         }
         for (CallableFact source : callableFacts) {
-            List<Node> expressions = new ArrayList<>();
-            source.node().walk(expression -> {
-                if ((expression instanceof MethodCallExpr || expression instanceof ObjectCreationExpr)
-                    && belongsTo(expression, source.node())) {
-                    expressions.add(expression);
-                }
-            });
+            List<Node> expressions = callsByOwner.get(source.node());
+            if (expressions == null) continue;
             expressions.sort((left, right) -> {
                 int start = sourceRange(left).begin.compareTo(sourceRange(right).begin);
                 return start != 0 ? start : sourceRange(right).end.compareTo(sourceRange(left).end);
@@ -1180,16 +1179,16 @@ final class JavaSourceExtractor {
         return call;
     }
 
-    private boolean belongsTo(Node expression, Node owner) {
+    private void indexCall(Node expression) {
         Optional<Node> current = expression.getParentNode();
         while (current.isPresent()) {
             Node candidate = current.get();
             if (candidate instanceof CallableDeclaration<?> || candidate instanceof CompactConstructorDeclaration || candidate instanceof LambdaExpr) {
-                return candidate == owner;
+                callsByOwner.computeIfAbsent(candidate, key -> new ArrayList<>()).add(expression);
+                return;
             }
             current = candidate.getParentNode();
         }
-        return false;
     }
 
     private JsonObject declarationIdentity(String family, String qualifiedName, long ordinal) {
@@ -1485,7 +1484,7 @@ final class JavaSourceExtractor {
         JsonObject target = new JsonObject();
         target.addProperty("kind", "unresolved");
         target.addProperty("reason", reason);
-        return record.targets.add(target);
+        return target;
     }
 
     private JsonObject resolveTarget(String reference, Node source, boolean valueReference) {
@@ -1523,7 +1522,7 @@ final class JavaSourceExtractor {
                 JsonObject target = new JsonObject();
                 target.addProperty("kind", "resolved");
                 target.add("declaration_id", identities.get(scope));
-                return record.targets.add(target);
+                return target;
             }
         }
     }

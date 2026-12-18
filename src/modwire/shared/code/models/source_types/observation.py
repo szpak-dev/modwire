@@ -27,11 +27,19 @@ class SourceTypeObservation(ImmutableCodeValue):
             raise CodeValidationError(CodeViolation.INVALID_TYPE_LIMITATION, str(observed - required))
         if not required.issubset(observed):
             raise CodeValidationError(CodeViolation.MISSING_TYPE_LIMITATION, str(required - observed))
+        if not self.limitations:
+            return self
+        imported_paths: set[tuple[int, ...]] = set()
         for limitation in self.limitations:
             form = self.node_at(limitation.node_path).form
-            if (form.kind is SourceTypeKind.IMPORTED_MEMBER) != (
-                limitation.reason is SourceTypeLimitationKind.UNRESOLVED_MEMBER
-            ):
+            if form.kind is SourceTypeKind.IMPORTED_MEMBER:
+                if (
+                    limitation.reason is not SourceTypeLimitationKind.UNRESOLVED_MEMBER
+                    or limitation.node_path in imported_paths
+                ):
+                    raise CodeValidationError(CodeViolation.INVALID_TYPE_LIMITATION, str(limitation.node_path))
+                imported_paths.add(limitation.node_path)
+            elif limitation.reason is SourceTypeLimitationKind.UNRESOLVED_MEMBER:
                 raise CodeValidationError(CodeViolation.INVALID_TYPE_LIMITATION, str(limitation.node_path))
         return self
 
