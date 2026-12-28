@@ -17,7 +17,7 @@ type ParameterBinding = { kind: 'named'; name: string } | { kind: 'pattern'; syn
 type ParameterDefault = { kind: 'absent' } | { kind: 'authored'; expression: string };
 interface ParameterMetadata { kind: 'positional_only' | 'variadic_positional'; binding: ParameterBinding; default: ParameterDefault; is_optional: boolean; is_by_reference: boolean }
 interface TypeLimitation { node_path: number[]; reason: 'unsupported_syntax'; location: { kind: 'source'; start_line: number; end_line: number }; syntax: { kind: 'observed'; expression: string } }
-type TypeForm = { kind: 'absent' | 'unsupported' } | { kind: 'named'; name: string; target: Target } | { kind: 'enum_member'; owner_declaration_id: Identity; member_declaration_id: Identity } | { kind: 'union' | 'intersection' | 'array' } | { kind: 'tuple'; element_mode: 'fixed' | 'repeated' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
+type TypeForm = { kind: 'absent' | 'unsupported' | 'no_result' } | { kind: 'named'; name: string; target: Target } | { kind: 'enum_member'; owner_declaration_id: Identity; member_declaration_id: Identity } | { kind: 'union' | 'intersection' | 'array' } | { kind: 'tuple'; element_mode: 'fixed' | 'repeated' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
 interface TypeTree { form: TypeForm; children: TypeTree[] }
 interface SourceType { root: TypeTree; limitations: TypeLimitation[] }
 interface TypeParameter { name: string; kind: 'type'; bound_kind: 'none' | 'upper'; bounds: SourceType[]; default: SourceType; variance: 'undeclared' | 'invariant' | 'covariant' | 'contravariant' }
@@ -205,7 +205,7 @@ class NativeSourceRecord {
         let limit = offset;
         return JSON.stringify(record, function (this: object, key: string, value: unknown): unknown {
             if (this === record) limit = key === 'facts' ? offset : 0;
-            const table = limits.get(this);
+            const table = Array.isArray(this) ? limits.get(this) : undefined;
             if (table !== undefined) limit = table.offset + (table.recursive ? Number(key) : 0);
             if (this !== record && key === 'source_id' && value === sourceId && limit >= 2) return 0;
             if (key === 'content_digest' && value === digest && limit >= 2) return 1;
@@ -228,7 +228,7 @@ class TypeScriptExtractor {
     readonly membersByContainer = new Map<ts.Node, Map<string, ts.Node[]>>();
     readonly overloadsByParent = new Map<ts.Node, Map<string, Map<CallableKind, OverloadEvidence>>>();
     readonly blockSpans = new Map<ts.Block, BlockSpan>();
-    readonly containers = new Map<ts.Node, ts.Node>();
+    readonly containers = new Set<ts.Node>();
     readonly callableNodes = new Map<CallableNode, CallableKind>();
     readonly declarationNodes = new Map<DeclarationNode, string>();
     readonly aliasTypes = new Map<ts.TypeAliasDeclaration, ts.TypeNode>();
@@ -238,6 +238,7 @@ class TypeScriptExtractor {
     readonly callables = new Map<Identity, Callable>();
     readonly inventory: FileInventory;
     readonly methods = new Map<Identity, MethodCallable>();
+    readonly callNodes: (ts.CallExpression | ts.NewExpression)[] = [];
     readonly functions: FunctionCallable[] = [];
     readonly callableValues: ValueCallable[] = [];
     readonly anonymousCallables: AnonymousCallable[] = [];
@@ -299,9 +300,10 @@ class TypeScriptExtractor {
         return identity;
     }
     container(node: ts.Node): ts.Node {
-        const container = this.containers.get(node);
-        if (container === undefined) throw new SourceInvariantFailure(`Missing native scope at ${node.getStart(this.source)}.`);
-        return container;
+        for (let parent = node.parent; parent !== undefined; parent = parent.parent) {
+            if (parent === this.source || this.containers.has(parent)) return parent;
+        }
+        throw new SourceInvariantFailure(`Missing native scope at ${node.getStart(this.source)}.`);
     }
     aliasType(node: ts.TypeAliasDeclaration): ts.TypeNode {
         const type = this.aliasTypes.get(node);
@@ -325,7 +327,6 @@ class TypeScriptExtractor {
             || ts.isMethodSignature(node) || ts.isConstructorDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node);
     }
     index(node: ts.Node, container: ts.Node, blocks: ts.Block[]): void {
-        this.containers.set(node, container);
         if (ts.isBlock(node)) blocks.push(node);
         let nested = container;
         if (ts.isClassDeclaration(node) || ts.isClassExpression(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isEnumDeclaration(node)) {
@@ -359,6 +360,7 @@ class TypeScriptExtractor {
         } else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
             if (node.initializer === undefined || !this.callableNode(node.initializer)) this.identities.set(node, this.createIdentity(node, 'value', node.name.text, container));
         }
+        if (nested === node) this.containers.add(node);
         ts.forEachChild(node, child => this.index(child, nested, blocks));
     }
     indexBlockSpans(blocks: readonly ts.Block[]): void {
@@ -406,9 +408,9 @@ class TypeScriptExtractor {
         }
         return { lexical_scope: scope, namespace };
     }
-    type(node: ts.TypeNode | undefined): SourceType {
+    type(node: ts.TypeNode | undefined, resultPosition = false): SourceType {
         const limitations: TypeLimitation[] = [];
-        return { root: this.typeTree(node, [], limitations), limitations };
+        return { root: this.typeTree(node, [], limitations, resultPosition), limitations };
     }
     unsupportedType(node: ts.Node, position: number[], limitations: TypeLimitation[]): TypeTree {
         limitations.push({ node_path: position, reason: 'unsupported_syntax',
@@ -429,9 +431,10 @@ class TypeScriptExtractor {
         if (ts.isImportSpecifier(declaration) || ts.isImportClause(declaration)) return { kind: 'unresolved', reason: 'external' };
         return { kind: 'resolved', declaration_id: this.identity(declaration) };
     }
-    typeTree(node: ts.TypeNode | undefined, position: number[], limitations: TypeLimitation[]): TypeTree {
+    typeTree(node: ts.TypeNode | undefined, position: number[], limitations: TypeLimitation[], resultPosition = false): TypeTree {
         if (node === undefined) return { form: { kind: 'absent' }, children: [] };
-        if (ts.isParenthesizedTypeNode(node)) return this.typeTree(node.type, position, limitations);
+        if (ts.isParenthesizedTypeNode(node)) return this.typeTree(node.type, position, limitations, resultPosition);
+        if (resultPosition && node.kind === ts.SyntaxKind.VoidKeyword) return { form: { kind: 'no_result' }, children: [] };
         if (ts.isTypeReferenceNode(node) || ts.isExpressionWithTypeArguments(node)) {
             if (this.enumOwners.size && ts.isTypeReferenceNode(node) && ts.isQualifiedName(node.typeName)) {
                 const checker = this.program.getTypeChecker();
@@ -481,7 +484,7 @@ class TypeScriptExtractor {
             if (node.typeParameters !== undefined && node.typeParameters.length !== 0) return this.unsupportedType(node, position, limitations);
             return { form: { kind: 'callable', parameter_mode: 'ordered', parameter_metadata: this.parameterMetadata(node.parameters) },
                 children: [...node.parameters.map((parameter, index) => this.typeTree(parameter.type, [...position, index], limitations)),
-                    this.typeTree(node.type, [...position, node.parameters.length], limitations)] };
+                    this.typeTree(node.type, [...position, node.parameters.length], limitations, true)] };
         }
         if ([ts.SyntaxKind.StringKeyword, ts.SyntaxKind.NumberKeyword, ts.SyntaxKind.BooleanKeyword, ts.SyntaxKind.VoidKeyword,
             ts.SyntaxKind.AnyKeyword, ts.SyntaxKind.UnknownKeyword, ts.SyntaxKind.NeverKeyword, ts.SyntaxKind.ObjectKeyword,
@@ -635,7 +638,7 @@ class TypeScriptExtractor {
         const fact: Callable = { declaration_id: identity, source_id: this.sourceId, name, qualified_name: identity.qualified_name, kind,
             ...this.symbolMetadata(node), declaration_annotations: this.decorators(node),
             line_start: this.line(node.getStart(this.source)), line_end: this.line(node.end - 1), line_count: this.lineCount(node),
-            parameters: this.parameters(node.parameters), return_type: this.type(node.type), type_parameters: this.typeParameters(node.typeParameters),
+            parameters: this.parameters(node.parameters), return_type: this.type(node.type, kind !== 'constructor'), type_parameters: this.typeParameters(node.typeParameters),
             role: ts.isMethodSignature(node) || node.body === undefined ? 'declaration' : 'body',
             overload: this.overload(node, kind, name, placement), decorators: this.decorators(node), docstring: '', placement };
         if (kind === 'function') {
@@ -795,7 +798,7 @@ class TypeScriptExtractor {
     }
     emitSignature(node: SignatureNode, kind: Signature['kind'], owner: DeclarationNode): Signature {
         return { declaration_id: this.createIdentity(node, 'signature', `<${kind}@${node.getStart(this.source)}>`, owner),
-            owner_declaration_id: this.identity(owner), kind, parameters: this.parameters(node.parameters), return_type: this.type(node.type),
+            owner_declaration_id: this.identity(owner), kind, parameters: this.parameters(node.parameters), return_type: this.type(node.type, kind === 'call'),
             type_parameters: this.typeParameters(node.typeParameters), line_start: this.line(node.getStart(this.source)),
             line_end: this.line(node.end - 1), placement: this.placement(node) };
     }
@@ -831,6 +834,7 @@ class TypeScriptExtractor {
         throw new SourceParseFailure(this.filePath, location.line + 1, location.character + 1, 'Module specifier must be a string literal.');
     }
     observe(node: ts.Node): void {
+        if (ts.isCallExpression(node) || ts.isNewExpression(node)) this.callNodes.push(node);
         if (ts.isModuleDeclaration(node)) this.namespaces.push({ kind: ts.isStringLiteral(node.name) ? 'module' : 'namespace', declaration_id: this.identity(node), placement: this.placement(node) });
         if (ts.isImportDeclaration(node)) {
             const specifier = this.moduleSpecifier(node.moduleSpecifier);
@@ -887,24 +891,22 @@ class TypeScriptExtractor {
             if (entries === undefined) constructors.set(method.owner_declaration_id, [method]);
             else entries.push(method);
         }
-        const visit = (node: ts.Node): void => {
-            if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
-                let owner = this.container(node);
-                while (owner !== this.source && !this.callables.has(this.identity(owner))) owner = this.container(owner);
-                const source = owner === this.source ? undefined : this.callables.get(this.identity(owner));
-                if (source !== undefined) {
-                    const expression = node.expression.getText(this.source);
-                    const target = this.resolve(expression, node);
-                    const callable = target.kind === 'resolved' ? this.callables.get(target.declaration_id) : undefined;
-                    let candidates = callable === undefined ? [] : [callable];
-                    if (ts.isNewExpression(node) && target.kind === 'resolved') candidates = constructors.get(target.declaration_id) ?? [];
-                    const ordinal = (ordinals.get(owner) ?? 0) + 1; ordinals.set(owner, ordinal);
-                    result.push({ source_callable_id: source.declaration_id, ordinal, target_callable_id: candidates.length === 1 ? candidates[0].declaration_id : null,
-                        source_id: this.sourceId, line: this.line(node.getStart(this.source)), expression, resolution: candidates.length === 1 ? 'resolved' : ts.isIdentifier(node.expression) || ts.isPropertyAccessExpression(node.expression) ? 'unresolved' : 'dynamic', target_name: expression.split('.').pop() ?? expression });
-                }
+        for (const node of this.callNodes) {
+            let owner = this.container(node);
+            while (owner !== this.source && !this.callables.has(this.identity(owner))) owner = this.container(owner);
+            const source = owner === this.source ? undefined : this.callables.get(this.identity(owner));
+            if (source !== undefined) {
+                const expression = node.expression.getText(this.source);
+                const target = this.resolve(expression, node);
+                const callable = target.kind === 'resolved' ? this.callables.get(target.declaration_id) : undefined;
+                let candidates = callable === undefined ? [] : [callable];
+                if (ts.isNewExpression(node) && target.kind === 'resolved') candidates = constructors.get(target.declaration_id) ?? [];
+                const ordinal = (ordinals.get(owner) ?? 0) + 1; ordinals.set(owner, ordinal);
+                result.push({ source_callable_id: source.declaration_id, ordinal, target_callable_id: candidates.length === 1 ? candidates[0].declaration_id : null,
+                    source_id: this.sourceId, line: this.line(node.getStart(this.source)), expression, resolution: candidates.length === 1 ? 'resolved' : ts.isIdentifier(node.expression) || ts.isPropertyAccessExpression(node.expression) ? 'unresolved' : 'dynamic', target_name: expression.slice(expression.lastIndexOf('.') + 1) });
             }
-            ts.forEachChild(node, visit);
-        }; visit(this.source); return result;
+        }
+        return result;
     }
     extract(): ExtractedFile {
         const blocks: ts.Block[] = [];
@@ -914,9 +916,15 @@ class TypeScriptExtractor {
         for (const [node, kind] of this.callableNodes) this.callables.set(this.identity(node), this.emitCallable(node, kind));
         for (const [node, kind] of this.declarationNodes) this.declarations.set(node, this.emitDeclaration(node, kind));
         this.observe(this.source);
+        const lines = this.content.split('\n');
+        let codeLines = 0;
+        for (const line of lines) {
+            const text = line.trimStart();
+            if (text !== '' && !text.startsWith('//')) codeLines++;
+        }
         return { imports: this.imports, exports: this.exports, namespaces: this.namespaces, declarations: [...this.declarations.values()], functions: this.functions, values: this.values,
             callable_values: this.callableValues, anonymous_callables: this.anonymousCallables, unresolved_methods: this.unresolvedMethods, callable_aliases: [], member_relations: this.memberRelations, calls: this.calls(), declaration_relations: this.relations, inventory: this.inventory,
-            line_count: this.content.split('\n').length, code_line_count: this.content.split('\n').filter(line => line.trim() !== '' && !line.trim().startsWith('//')).length, public_symbol_count: new Set(this.exports.filter(item => !item.is_reexport).map(item => item.name)).size };
+            line_count: lines.length, code_line_count: codeLines, public_symbol_count: new Set(this.exports.filter(item => !item.is_reexport).map(item => item.name)).size };
     }
 }
 

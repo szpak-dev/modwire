@@ -185,10 +185,10 @@ final class PhpSourceTypeReader {
     private ?NativeValueReference $absent = null;
     public function __construct(private readonly NativeSourceRecord $record, private readonly string $content, private readonly array $classes) {}
 
-    public function read(?Node $type): NativeValueReference {
+    public function read(?Node $type, bool $resultPosition = false): NativeValueReference {
         if ($type === null && $this->absent !== null) return $this->absent;
         $limitations = [];
-        $root = $this->node($type, [], $limitations);
+        $root = $this->node($type, [], $limitations, $resultPosition);
         $value = $this->record->value('types', ['root' => $root, 'limitations' => $limitations]);
         if ($type === null) $this->absent = $value;
         return $value;
@@ -220,10 +220,12 @@ final class PhpSourceTypeReader {
         return $this->record->value('types', ['root' => $node, 'limitations' => []]);
     }
 
-    private function node(?Node $type, array $path, array &$limitations): NativeValueReference {
+    private function node(?Node $type, array $path, array &$limitations, bool $resultPosition = false): NativeValueReference {
         $children = [];
         if ($type === null) {
             $form = ['kind' => 'absent'];
+        } elseif ($resultPosition && $type instanceof Node\Identifier && $type->toLowerString() === 'void') {
+            $form = ['kind' => 'no_result'];
         } elseif ($type instanceof Name || $type instanceof Node\Identifier) {
             $name = source_text($type, $this->content);
             $form = ['kind' => 'named', 'name' => $name, 'target' => $this->binding($type)];
@@ -440,7 +442,10 @@ final class NativeSourceRecord {
 final class PhpStructuralIndex {
     public readonly NativeSourceRecord $record;
     public readonly PhpSourceTypeReader $types;
-    public array $nodes = [];
+    public array $importNodes = [];
+    public array $definitionNodes = [];
+    public array $bindingNodes = [];
+    public array $callNodes = [];
     public array $identities = [];
     public array $identitiesByQualifiedName = [];
     public array $parents = [];
@@ -457,7 +462,11 @@ final class PhpStructuralIndex {
         $this->record = new NativeSourceRecord($sourceId, $contentDigest);
         walk_nodes($nodes, function (Node $node, array $parents): void {
             $id = spl_object_id($node);
-            $this->nodes[$id] = $node;
+            if ($node instanceof Stmt\Use_ || $node instanceof Stmt\GroupUse) $this->importNodes[] = $node;
+            if ($node instanceof Stmt\Function_ || $node instanceof Stmt\ClassLike) $this->definitionNodes[$id] = $node;
+            if ($node instanceof Expr\Assign || $node instanceof Stmt\Const_ || $node instanceof Stmt\ClassConst
+                || $node instanceof Node\FunctionLike) $this->bindingNodes[$id] = $node;
+            if ($node instanceof Expr\CallLike) $this->callNodes[$id] = $node;
             $this->parents[$id] = $parents;
             if ($node instanceof Node\PropertyHook) {
                 $this->limit('member_relations', $node, 'Property hook method binding is not represented.');
@@ -487,32 +496,29 @@ final class PhpStructuralIndex {
             if ($family !== null) {
                 $owner = $this->nearestIdentity($parents);
                 $qualified = $owner === null || $family === 'namespace' ? $name : $owner['qualified_name'] . '.' . $name;
-                $this->identities[spl_object_id($node)] = $this->createIdentity($family, $qualified, $node);
-                $this->scopes[spl_object_id($node)] = $this->identities[spl_object_id($node)];
+                $this->identities[$id] = $this->createIdentity($family, $qualified, $node);
+                $this->scopes[$id] = $this->identities[$id];
                 if ($node instanceof Stmt\Namespace_) {
-                    $this->namespaces[] = ['kind' => 'namespace', 'declaration_id' => $this->identities[spl_object_id($node)],
+                    $this->namespaces[] = ['kind' => 'namespace', 'declaration_id' => $this->identities[$id],
                         'placement' => $this->placement($node)];
                 }
             } elseif ($node instanceof Expr\Assign && $node->var instanceof Expr\Variable && is_string($node->var->name) &&
                 !($node->expr instanceof Expr\Closure || $node->expr instanceof Expr\ArrowFunction)) {
-                $this->identities[spl_object_id($node)] = $this->createIdentity('value', $this->qualifiedName($node->var->name, $node), $node);
+                $this->identities[$id] = $this->createIdentity('value', $this->qualifiedName($node->var->name, $node), $node);
             } elseif ($node instanceof Node\Const_) {
-                $this->identities[spl_object_id($node)] = $this->createIdentity('value', $this->qualifiedName($node->name->toString(), $node), $node);
+                $this->identities[$id] = $this->createIdentity('value', $this->qualifiedName($node->name->toString(), $node), $node);
             }
         });
         $classes = [];
         foreach ($this->identities as $key => $identity) {
             $this->identitiesByQualifiedName[$identity['qualified_name']][] = $key;
-            $node = $this->nodes[$key];
+        }
+        foreach ($this->definitionNodes as $key => $node) {
             if ($node instanceof Stmt\ClassLike && $node->namespacedName !== null) {
-                $classes[strtolower($node->namespacedName->toString())][] = $identity;
+                $classes[strtolower($node->namespacedName->toString())][] = $this->identities[$key];
             }
         }
         $this->types = new PhpSourceTypeReader($this->record, $content, $classes);
-    }
-
-    public function visit(callable $callback): void {
-        foreach ($this->nodes as $id => $node) $callback($node, $this->parents[$id]);
     }
 
     public function createIdentity(string $family, string $name, Node $node): NativeValueReference {
@@ -622,7 +628,7 @@ function source_callable_entry(
         'line_end' => $node->getEndLine(),
         'line_count' => line_span($node),
         'parameters' => $parameters,
-        'return_type' => $index->types->read($returnType),
+        'return_type' => $index->types->read($returnType, resultPosition: true),
         'type_parameters' => [],
         'role' => $node instanceof Stmt\ClassMethod && $node->stmts === null ? 'declaration' : 'body',
         'overload' => $index->record->state('callable_memberships', 'membership_kind', 'standalone'),
@@ -775,13 +781,10 @@ function collect_imports(string $content, PhpStructuralIndex $index): array {
     $imports = [];
     $statementId = 0;
 
-    $index->visit(function (Node $node, array $parents) use ($content, $index, &$imports, &$statementId): void {
-        if (!$node instanceof Stmt\Use_ && !$node instanceof Stmt\GroupUse) {
-            return;
-        }
+    foreach ($index->importNodes as $node) {
         $scope = $index->nearestIdentity($index->parents[spl_object_id($node)]);
         if ($scope !== null && $scope['family'] !== 'namespace') {
-            return;
+            continue;
         }
 
         $statementId++;
@@ -811,7 +814,7 @@ function collect_imports(string $content, PhpStructuralIndex $index): array {
                 ]],
             ];
         }
-    });
+    }
 
     return $imports;
 }
@@ -820,14 +823,13 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
     $declarations = [];
     $exports = [];
     $relations = [];
-    $index->visit(function (Node $node, array $parents) use ($index, $callables, &$declarations, &$exports, &$relations): void {
+    foreach ($index->definitionNodes as $id => $node) {
         if ($node instanceof Stmt\Function_) {
-            $identity = $index->identities[spl_object_id($node)];
+            $identity = $index->identities[$id];
             $exports[] = source_export_entry($identity['qualified_name'], 'function', $identity);
-            return;
+            continue;
         }
-        if (!$node instanceof Stmt\ClassLike) return;
-        $identity = $index->identities[spl_object_id($node)];
+        $identity = $index->identities[$id];
         $kind = $node instanceof Stmt\Trait_ ? 'trait' : ($node instanceof Stmt\Enum_ ? 'enum' : $identity['family']);
         $properties = [];
         foreach ($node->stmts as $member) {
@@ -855,13 +857,9 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
         $methods = [];
         $abstract = [];
         foreach ($node->getMethods() as $method) {
-            $methodId = $index->identities[spl_object_id($method)];
-            foreach ($callables as $callable) {
-                if ($callable['declaration_id'] === $methodId) {
-                    if ($method->isAbstract() || $node instanceof Stmt\Interface_) $abstract[] = $callable;
-                    else $methods[] = $callable;
-                }
-            }
+            $callable = $callables[spl_object_id($method)];
+            if ($method->isAbstract() || $node instanceof Stmt\Interface_) $abstract[] = $callable;
+            else $methods[] = $callable;
         }
         $targets = [];
         if ($node instanceof Stmt\Class_) {
@@ -880,25 +878,16 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
             'signatures' => [], 'inventory' => member_inventory($index->record), 'placement' => $index->placement($node)];
         if ($node->name !== null) $exports[] = source_export_entry($identity['qualified_name'],
             in_array($kind, ['trait', 'enum'], true) ? 'type' : $kind, $identity);
-    });
+    }
     return ['declarations' => $declarations, 'exports' => $exports, 'declaration_relations' => $relations];
 }
 
 function collect_values_and_callables(PhpStructuralIndex $index): array {
     $values = [];
     $callables = [];
-    $callableRanges = [];
 
-    $addCallable = function (array $entry, Node $node) use (&$callables, &$callableRanges): void {
-        $callables[] = $entry;
-        $callableRanges[spl_object_id($node)] = $entry['declaration_id'];
-    };
-
-    $index->visit(function (Node $node, array $parents) use (
-        $index,
-        &$values,
-        $addCallable
-    ): void {
+    foreach ($index->bindingNodes as $id => $node) {
+        $parents = $index->parents[$id];
         if ($node instanceof Expr\Assign && $node->var instanceof Expr\Variable && is_string($node->var->name)) {
             if (!$node->expr instanceof Expr\Closure && !$node->expr instanceof Expr\ArrowFunction) {
                 $values[] = source_value_entry(
@@ -943,7 +932,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
 
         if ($node instanceof Stmt\Function_) {
             $name = node_name($node->name);
-            $addCallable(source_callable_entry(
+            $callables[$id] = source_callable_entry(
                 $index,
                 $name,
                 null,
@@ -952,8 +941,8 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                 $node,
                 parameter_definitions($node->params, $index),
                 $node->returnType
-            ), $node);
-            return;
+            );
+            continue;
         }
 
         if ($node instanceof Stmt\ClassMethod) {
@@ -962,7 +951,7 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
             $ownerDeclarationId = $index->identities[spl_object_id($owner)];
             $name = node_name($node->name);
             $kind = $name === '__construct' ? 'constructor' : ($node->isStatic() ? 'static_method' : 'instance_method');
-            $addCallable(source_callable_entry(
+            $callables[$id] = source_callable_entry(
                 $index,
                 $name,
                 $ownerDeclarationId,
@@ -971,15 +960,15 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                 $node,
                 parameter_definitions($node->params, $index),
                 $node->returnType
-            ), $node);
-            return;
+            );
+            continue;
         }
 
         if ($node instanceof Expr\Closure || $node instanceof Expr\ArrowFunction) {
             $parent = $parents[count($parents) - 1];
             $bound = $parent instanceof Expr\Assign && $parent->var instanceof Expr\Variable && is_string($parent->var->name);
             $name = $bound ? $parent->var->name : '<anonymous>@' . declaration_ordinal($node);
-            $addCallable(source_callable_entry(
+            $callables[$id] = source_callable_entry(
                 $index,
                 $name,
                 null,
@@ -990,18 +979,17 @@ function collect_values_and_callables(PhpStructuralIndex $index): array {
                 $node->returnType,
                 'assignment',
                 function_parent($parents) === null ? 'module' : 'local'
-            ), $node);
+            );
         }
-    });
+    }
 
     return [
         'values' => $values,
         'callables' => $callables,
-        'callable_ranges' => $callableRanges,
     ];
 }
 
-function collect_calls(PhpStructuralIndex $index, array $callables, array $callableRanges): array {
+function collect_calls(PhpStructuralIndex $index, array $callables): array {
     $calls = [];
     $targets = [];
     $constructors = [];
@@ -1011,12 +999,12 @@ function collect_calls(PhpStructuralIndex $index, array $callables, array $calla
             $constructors[spl_object_id($callable['owner_declaration_id'])][] = $callable['declaration_id'];
         }
     }
-    $nextOrdinalByOwner = array_fill_keys(array_keys($callableRanges), 1);
-    $index->visit(function (Node $node, array $parents) use (&$calls, &$nextOrdinalByOwner, $index, $callableRanges, $targets, $constructors): void {
-        if (!$node instanceof Expr\FuncCall && !$node instanceof Expr\MethodCall && !$node instanceof Expr\NullsafeMethodCall && !$node instanceof Expr\StaticCall && !$node instanceof Expr\New_) return;
+    $nextOrdinalByOwner = array_fill_keys(array_keys($callables), 1);
+    foreach ($index->callNodes as $id => $node) {
+        $parents = $index->parents[$id];
         $owner = function_parent($parents);
-        if ($owner === null) return;
-        $range = $callableRanges[spl_object_id($owner)];
+        if ($owner === null) continue;
+        $range = $callables[spl_object_id($owner)]['declaration_id'];
         $expression = $node instanceof Expr\FuncCall ? expr_name($node->name) : ($node instanceof Expr\New_ ? expr_name($node->class) : expr_name($node));
         $reference = $expression;
         $dynamic = false;
@@ -1047,7 +1035,7 @@ function collect_calls(PhpStructuralIndex $index, array $callables, array $calla
             'target_callable_id' => count($candidates) === 1 ? $candidates[0] : null, 'source_id' => $index->record->sourceId,
             'line' => $node->getStartLine(), 'expression' => $expression === '' ? (new Standard())->prettyPrintExpr($node) : $expression,
             'resolution' => count($candidates) === 1 ? 'resolved' : ($dynamic ? 'dynamic' : 'unresolved'), 'target_name' => expression_target_name($expression)];
-    });
+    }
     return $calls;
 }
 
@@ -1116,7 +1104,7 @@ function extract_file(Parser $parser, string $path, ?string $sourceId = null, ?s
             $graph['callables'],
             fn (array $callable): bool => $callable['kind'] === 'anonymous'
         )),
-        'calls' => collect_calls($index, $graph['callables'], $graph['callable_ranges']),
+        'calls' => collect_calls($index, $graph['callables']),
         'declaration_relations' => $definitions['declaration_relations'],
         'line_count' => line_count_for_content($content),
         'code_line_count' => code_line_count_for_content($content),

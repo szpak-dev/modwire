@@ -28,11 +28,12 @@ class TypeScriptExtractor(SourceExtractor):
     def __init__(self) -> None:
         descriptor = ExtractorDescriptor(
             id="modwire.typescript.ts-morph",
-            version="9",
+            version="10",
             language="typescript",
             runtime="node",
             type_forms={
                 SourceTypeKind.NAMED: CapabilityStatus.PARTIAL,
+                SourceTypeKind.NO_RESULT: CapabilityStatus.SUPPORTED,
                 SourceTypeKind.ENUM_MEMBER: CapabilityStatus.PARTIAL,
                 SourceTypeKind.IMPORTED_MEMBER: CapabilityStatus.UNSUPPORTED,
                 SourceTypeKind.UNION: CapabilityStatus.SUPPORTED,

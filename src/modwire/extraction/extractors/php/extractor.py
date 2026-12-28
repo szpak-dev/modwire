@@ -29,11 +29,12 @@ class PhpExtractor(SourceExtractor):
     def __init__(self) -> None:
         descriptor = ExtractorDescriptor(
             id="modwire.php.php-parser",
-            version="9",
+            version="10",
             language="php",
             runtime="php",
             type_forms={
                 SourceTypeKind.NAMED: CapabilityStatus.PARTIAL,
+                SourceTypeKind.NO_RESULT: CapabilityStatus.SUPPORTED,
                 SourceTypeKind.ENUM_MEMBER: CapabilityStatus.UNSUPPORTED,
                 SourceTypeKind.IMPORTED_MEMBER: CapabilityStatus.UNSUPPORTED,
                 SourceTypeKind.UNION: CapabilityStatus.SUPPORTED,

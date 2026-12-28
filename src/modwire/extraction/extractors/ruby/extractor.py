@@ -29,11 +29,12 @@ class RubyExtractor(SourceExtractor):
     def __init__(self) -> None:
         descriptor = ExtractorDescriptor(
             id="modwire.ruby.prism",
-            version="7",
+            version="8",
             language="ruby",
             runtime="ruby",
             type_forms={
                 SourceTypeKind.NAMED: CapabilityStatus.PARTIAL,
+                SourceTypeKind.NO_RESULT: CapabilityStatus.UNSUPPORTED,
                 SourceTypeKind.ENUM_MEMBER: CapabilityStatus.UNSUPPORTED,
                 SourceTypeKind.IMPORTED_MEMBER: CapabilityStatus.UNSUPPORTED,
                 SourceTypeKind.UNION: CapabilityStatus.UNSUPPORTED,

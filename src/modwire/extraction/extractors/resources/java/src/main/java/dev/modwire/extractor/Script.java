@@ -891,7 +891,9 @@ final class JavaSourceExtractor {
         callable.addProperty("line_end", endLine(declaration));
         callable.addProperty("line_count", lineCount(declaration));
         callable.add("parameters", parameters(parameters));
-        callable.add("return_type", sourceType(returnAnnotation));
+        callable.add("return_type", returnAnnotation != null && returnAnnotation.isVoidType()
+            ? record.plainType(record.stateNode("no_result"))
+            : sourceType(returnAnnotation));
         callable.add("decorators", annotationsForNode(declaration));
         callable.addProperty("docstring", "");
         if ("method".equals(family)) callable.add("owner_declaration_id", ownerIdentity);

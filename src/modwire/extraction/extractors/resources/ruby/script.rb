@@ -107,9 +107,9 @@ class RubySourceExtractor
     @callable_bindings = {}
     @binding_certain = true
     @visibility_origins = {}.compare_by_identity
-    @declaration_nodes = {}
+    @declaration_nodes = {}.compare_by_identity
     @declarations_by_qualified_name = {}
-    @call_nodes = {}
+    @call_nodes = {}.compare_by_identity
     @loads = []
     @namespaces_by_owner = {}
     @targets_by_owner = Hash.new { |hash, owner| hash[owner] = {} }
@@ -156,8 +156,11 @@ class RubySourceExtractor
     @relations.map! { |identity, kind, target| relation(identity, kind, target) }
     callable_values = []
     anonymous_callables = []
+    targets = {}
     @callable_facts.each do |fact|
       callable = fact.fetch("json")
+      name = callable.fetch("qualified_name")
+      targets[name] = targets.key?(name) ? nil : callable.fetch("declaration_id")
       callable_values << callable if callable.fetch("kind") == "callable_value"
       anonymous_callables << callable if callable.fetch("kind") == "anonymous"
     end
@@ -180,7 +183,7 @@ class RubySourceExtractor
       "callable_aliases" => @callable_aliases,
       "member_relations" => [],
       "inventory" => file_inventory,
-      "calls" => calls,
+      "calls" => calls(targets),
       "declaration_relations" => @relations,
       "line_count" => total_lines,
       "code_line_count" => code_lines,
@@ -832,20 +835,20 @@ class RubySourceExtractor
     normalized.sub(/\.rb\z/, "").sub(%r{\A/+}, "")
   end
 
-  def calls
-    facts_by_qualified_name = @callable_facts.group_by do |fact|
-      fact.fetch("json").fetch("qualified_name")
-    end
+  def calls(targets)
     result = []
     @callable_facts.each do |source|
+      nodes = @call_nodes.fetch(source.fetch("node"))
+      next if nodes.empty?
+
       source_identity = source.fetch("json").fetch("declaration_id")
       owner = source.fetch("owner")
       ordinal = 0
-      @call_nodes.fetch(source.fetch("node")).each do |node|
+      nodes.each do |node|
         ordinal += 1
+        location = node.location
         target = call_target(node, owner)
-        candidates = facts_by_qualified_name[target]
-        resolved = candidates && candidates.length == 1 ? candidates.first.fetch("json").fetch("declaration_id") : nil
+        resolved = targets[target]
         resolution = if target.nil?
                        "dynamic"
                      elsif resolved
@@ -853,17 +856,16 @@ class RubySourceExtractor
                      else
                        "unresolved"
                      end
-        fact = {
+        result << {
           "source_callable_id" => source_identity,
           "ordinal" => ordinal,
           "target_callable_id" => resolved,
           "source_id" => @source_id_reference,
-          "line" => node.location.start_line,
-          "expression" => node.slice,
+          "line" => location.start_line,
+          "expression" => location.slice,
           "resolution" => resolution,
           "target_name" => call_name(node)
         }
-        result << fact
       end
     end
     result

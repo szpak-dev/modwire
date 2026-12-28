@@ -48,7 +48,7 @@ class PythonSourceTypeReader:
     metadata: PythonParameterMetadataReader
 
     @cached_property
-    def visit_dispatch(self) -> Callable[[ast.expr, PythonTypeContext, bool, str], PythonTypeObservation]:
+    def visit_dispatch(self) -> Callable[[ast.expr, PythonTypeContext, bool, str, bool], PythonTypeObservation]:
         return self.visit
 
     @cached_property
@@ -70,19 +70,22 @@ class PythonSourceTypeReader:
     def read(self, annotation: ast.expr | None, context: PythonTypeContext) -> SourceTypeObservation:
         return self.observe(annotation, context).type
 
+    def read_result(self, annotation: ast.expr, context: PythonTypeContext) -> SourceTypeObservation:
+        return self.visit_dispatch(annotation, context, True, context.source.content, True).type
+
     def observe(self, annotation: ast.expr | None, context: PythonTypeContext) -> PythonTypeObservation:
         if annotation is None:
             return self.absent
         key = (annotation, context.binding_scope, context.type_parameter_names)
         if key in context.catalog.type_observations:
             return context.catalog.type_observations[key]
-        result = self.visit_dispatch(annotation, context, True, context.source.content)
+        result = self.visit_dispatch(annotation, context, True, context.source.content, False)
         context.catalog.type_observations[key] = result
         return result
 
     @singledispatchmethod
     def visit(
-        self, annotation: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str
+        self, annotation: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str, result_position: bool
     ) -> PythonTypeObservation:
         return self.unsupported(
             annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
@@ -90,13 +93,18 @@ class PythonSourceTypeReader:
 
     @visit.register
     def visit_name(
-        self, annotation: ast.Name, context: PythonTypeContext, located: bool, syntax_source: str
+        self, annotation: ast.Name, context: PythonTypeContext, located: bool, syntax_source: str, result_position: bool
     ) -> PythonTypeObservation:
         return self.named_observation(self.named_form(annotation.id, context), context)
 
     @visit.register
     def visit_attribute(
-        self, annotation: ast.Attribute, context: PythonTypeContext, located: bool, syntax_source: str
+        self,
+        annotation: ast.Attribute,
+        context: PythonTypeContext,
+        located: bool,
+        syntax_source: str,
+        result_position: bool,
     ) -> PythonTypeObservation:
         form = self.reference_form_dispatch(annotation, context)
         if form.kind is not SourceTypeKind.NAMED:
@@ -121,7 +129,12 @@ class PythonSourceTypeReader:
 
     @visit.register
     def visit_subscript(
-        self, annotation: ast.Subscript, context: PythonTypeContext, located: bool, syntax_source: str
+        self,
+        annotation: ast.Subscript,
+        context: PythonTypeContext,
+        located: bool,
+        syntax_source: str,
+        result_position: bool,
     ) -> PythonTypeObservation:
         head = self.reference_form_dispatch(annotation.value, context)
         if head.kind is not SourceTypeKind.NAMED:
@@ -176,7 +189,7 @@ class PythonSourceTypeReader:
                     annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
                 )
             children = (
-                self.visit_dispatch(arguments[0], context, located, syntax_source),
+                self.visit_dispatch(arguments[0], context, located, syntax_source, False),
                 *(
                     self.unsupported(
                         argument, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
@@ -185,7 +198,9 @@ class PythonSourceTypeReader:
                 ),
             )
         else:
-            children = tuple(self.visit_dispatch(argument, context, located, syntax_source) for argument in arguments)
+            children = tuple(
+                self.visit_dispatch(argument, context, located, syntax_source, False) for argument in arguments
+            )
         if (
             canonical
             in (
@@ -262,7 +277,12 @@ class PythonSourceTypeReader:
 
     @visit.register
     def visit_binary(
-        self, annotation: ast.BinOp, context: PythonTypeContext, located: bool, syntax_source: str
+        self,
+        annotation: ast.BinOp,
+        context: PythonTypeContext,
+        located: bool,
+        syntax_source: str,
+        result_position: bool,
     ) -> PythonTypeObservation:
         return self.binary_type(annotation.op, annotation, context, located, syntax_source)
 
@@ -291,8 +311,8 @@ class PythonSourceTypeReader:
         return self.combine(
             SourceCompositeTypeForm(kind=SourceTypeKind.UNION),
             (
-                self.visit_dispatch(annotation.left, context, located, syntax_source),
-                self.visit_dispatch(annotation.right, context, located, syntax_source),
+                self.visit_dispatch(annotation.left, context, located, syntax_source, False),
+                self.visit_dispatch(annotation.right, context, located, syntax_source, False),
             ),
             False,
             (),
@@ -301,18 +321,26 @@ class PythonSourceTypeReader:
 
     @visit.register
     def visit_constant(
-        self, annotation: ast.Constant, context: PythonTypeContext, located: bool, syntax_source: str
+        self,
+        annotation: ast.Constant,
+        context: PythonTypeContext,
+        located: bool,
+        syntax_source: str,
+        result_position: bool,
     ) -> PythonTypeObservation:
         value: object = annotation.value
         if value is None:
+            form = (
+                SourceTypeStateForm(kind=SourceTypeKind.NO_RESULT) if result_position else self.named_form("None", context)
+            )
             return PythonTypeObservation(
-                root=SourceTypeNode(form=self.named_form("None", context), children=()),
+                root=SourceTypeNode(form=form, children=()),
                 limitations=(),
-                is_optional=True,
+                is_optional=not result_position,
                 modifiers=(),
                 is_class_variable=False,
             )
-        return self.quoted_type(value, annotation, context, located, syntax_source)
+        return self.quoted_type(value, annotation, context, located, syntax_source, result_position)
 
     @singledispatchmethod
     def quoted_type(
@@ -322,6 +350,7 @@ class PythonSourceTypeReader:
         context: PythonTypeContext,
         located: bool,
         syntax_source: str,
+        result_position: bool,
     ) -> PythonTypeObservation:
         return self.unsupported(
             annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
@@ -335,6 +364,7 @@ class PythonSourceTypeReader:
         context: PythonTypeContext,
         located: bool,
         syntax_source: str,
+        result_position: bool,
     ) -> PythonTypeObservation:
         try:
             quoted = ast.parse(value, mode="eval")
@@ -342,13 +372,13 @@ class PythonSourceTypeReader:
             return self.unsupported(
                 annotation, context, located, syntax_source, SourceTypeLimitationKind.INVALID_TYPE_SYNTAX
             )
-        return self.visit_dispatch(quoted.body, context, False, value)
+        return self.visit_dispatch(quoted.body, context, False, value, result_position)
 
     @singledispatchmethod
     def callable(
         self, parameters: ast.expr, result: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str
     ) -> PythonTypeObservation:
-        parameter = self.visit_dispatch(parameters, context, located, syntax_source)
+        parameter = self.visit_dispatch(parameters, context, located, syntax_source, False)
         if parameter.root.form.kind is not SourceTypeKind.UNSUPPORTED:
             parameter = replace(
                 parameter,
@@ -367,7 +397,7 @@ class PythonSourceTypeReader:
             ),
             (
                 parameter,
-                self.visit_dispatch(result, context, located, syntax_source),
+                self.visit_dispatch(result, context, located, syntax_source, True),
             ),
             False,
             (),
@@ -385,8 +415,8 @@ class PythonSourceTypeReader:
                 parameter_metadata=self.metadata.callable_type(parameters, context.source),
             ),
             (
-                *tuple(self.visit_dispatch(item, context, located, syntax_source) for item in parameters.elts),
-                self.visit_dispatch(result, context, located, syntax_source),
+                *tuple(self.visit_dispatch(item, context, located, syntax_source, False) for item in parameters.elts),
+                self.visit_dispatch(result, context, located, syntax_source, True),
             ),
             False,
             (),
@@ -405,7 +435,7 @@ class PythonSourceTypeReader:
                     parameter_mode=SourceCallableTypeParameterMode.UNSPECIFIED,
                     parameter_metadata=(),
                 ),
-                (self.visit_dispatch(result, context, located, syntax_source),),
+                (self.visit_dispatch(result, context, located, syntax_source, True),),
                 False,
                 (),
                 False,
@@ -420,7 +450,7 @@ class PythonSourceTypeReader:
                 self.unsupported(
                     parameters, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
                 ),
-                self.visit_dispatch(result, context, located, syntax_source),
+                self.visit_dispatch(result, context, located, syntax_source, True),
             ),
             False,
             (),

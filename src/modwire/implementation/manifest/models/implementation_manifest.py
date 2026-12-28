@@ -25,7 +25,7 @@ from .manifest_symbol import ManifestSymbol
 class ImplementationManifest(ValueModel):
     """A versioned, language-neutral statement of observed implementation facts and provenance."""
 
-    schema_version: Literal[13] = Field(default=13, description="Version of the published document schema.")
+    schema_version: Literal[14] = Field(default=14, description="Version of the published document schema.")
     producer: CodeMapProducer = Field(
         description="Modwire and extractor provenance with declared observation capabilities."
     )

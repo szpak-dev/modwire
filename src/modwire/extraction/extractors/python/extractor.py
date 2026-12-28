@@ -34,11 +34,12 @@ class PythonExtractor(SourceExtractor):
         self.identities = identities
         descriptor = ExtractorDescriptor(
             id="modwire.python.ast",
-            version="14",
+            version="15",
             language="python",
             runtime="python",
             type_forms={
                 SourceTypeKind.NAMED: CapabilityStatus.PARTIAL,
+                SourceTypeKind.NO_RESULT: CapabilityStatus.SUPPORTED,
                 SourceTypeKind.ENUM_MEMBER: CapabilityStatus.PARTIAL,
                 SourceTypeKind.IMPORTED_MEMBER: CapabilityStatus.PARTIAL,
                 SourceTypeKind.UNION: CapabilityStatus.SUPPORTED,

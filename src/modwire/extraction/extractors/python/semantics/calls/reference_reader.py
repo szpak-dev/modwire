@@ -24,7 +24,7 @@ class SyntaxCallReferenceReader(PythonCallReferenceReader):
         return self.read_expression
 
     @cached_property
-    def attribute_name_dispatch(self) -> Callable[[ast.expr], str]:
+    def attribute_name_dispatch(self) -> Callable[[ast.expr], tuple[str, bool]]:
         return self.attribute_name
 
     def read(self, observation: PythonCallObservation) -> PythonCallReference:
@@ -49,22 +49,22 @@ class SyntaxCallReferenceReader(PythonCallReferenceReader):
 
     @read_expression.register
     def read_attribute(self, node: ast.Attribute) -> PythonCallReference:
-        expression = ast.unparse(node)
+        name, complete = self.attribute_name_dispatch(node)
         return PythonCallReference(
-            expression=expression,
-            target_name=self.attribute_name_dispatch(node),
+            expression=name if complete else ast.unparse(node),
+            target_name=name,
             is_reference=True,
         )
 
     @singledispatchmethod
-    def attribute_name(self, node: ast.expr) -> str:
-        return ""
+    def attribute_name(self, node: ast.expr) -> tuple[str, bool]:
+        return "", False
 
     @attribute_name.register
-    def name_attribute_name(self, node: ast.Name) -> str:
-        return node.id
+    def name_attribute_name(self, node: ast.Name) -> tuple[str, bool]:
+        return node.id, True
 
     @attribute_name.register
-    def nested_attribute_name(self, node: ast.Attribute) -> str:
-        parent = self.attribute_name_dispatch(node.value)
-        return f"{parent}.{node.attr}" if parent else node.attr
+    def nested_attribute_name(self, node: ast.Attribute) -> tuple[str, bool]:
+        parent, complete = self.attribute_name_dispatch(node.value)
+        return (f"{parent}.{node.attr}" if parent else node.attr), complete

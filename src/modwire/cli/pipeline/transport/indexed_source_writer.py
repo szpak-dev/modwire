@@ -174,11 +174,11 @@ class IndexedSourceWriter:
 
     def discover_reference(self, value: Hashable, handler: SerializerFunctionWrapHandler) -> int:
         identity = id(value)
-        if identity in self.identities:
-            return self.identities[identity][1]
-        if value in self.references:
-            reference = self.references[value]
-        else:
+        reference = self.identities.get(identity)
+        if reference is not None:
+            return reference[1]
+        reference = self.references.get(value)
+        if reference is None:
             handler(value)
             table = self.table_name_dispatch(value)
             reference = (table, len(self.tables[table]))

@@ -86,6 +86,7 @@ class SourceTypeNode(ImmutableCodeValue):
         elif form.kind is SourceTypeKind.WILDCARD:
             valid = count == (0 if form.bound_kind is SourceWildcardBoundKind.UNBOUNDED else 1)
         elif form.kind in (
+            SourceTypeKind.NO_RESULT,
             SourceTypeKind.ABSENT,
             SourceTypeKind.UNSUPPORTED,
             SourceTypeKind.ENUM_MEMBER,
