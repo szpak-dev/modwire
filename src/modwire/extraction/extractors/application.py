@@ -40,7 +40,8 @@ class ExtractorsApplication:
     def generate_map(self, request: ExtractionRequest, extraction: SourceExtraction) -> CodeMap:
         language = request.runtime.descriptor.language
         identities = request.strategy.import_identities(extraction.files)
-        files = self.dependency.resolve(extraction.files, identities)
+        qualified = request.strategy.qualified_type_targets(extraction.files)
+        files = self.dependency.resolve(extraction.files, identities, qualified)
         resolved = extraction.model_copy(update={"files": files})
         producer = CodeMapProducer(
             modwire_version=self.version.version(),

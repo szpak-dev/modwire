@@ -7,7 +7,9 @@ from wireup import injectable
 from ......shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ......shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
 from ......shared.code.models.declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
+from ......shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from ......shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
+from ......shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
 from ......shared.code.models.inventories.inventory_limitation import InventoryLimitation
 from ......shared.code.models.inventories.inventory_limitation_kind import InventoryLimitationKind
 from ......shared.code.models.inventories.inventory_source_location import InventorySourceLocation
@@ -161,11 +163,16 @@ class PythonEnumReader:
 
     @owner_type.register
     def class_owner_type(self, scope: ast.ClassDef, context: PythonTypeContext) -> SourceTypeObservation:
-        return self.named_type(scope.name)
+        return self.named_type(scope.name, SourceResolvedTarget(declaration_id=context.catalog.scope_identities[scope]))
 
-    def named_type(self, name: str) -> SourceTypeObservation:
+    def literal_type(self, name: str) -> SourceTypeObservation:
+        return self.named_type(name, SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED))
+
+    def named_type(self, name: str, target: SourceResolvedTarget | SourceUnresolvedTarget) -> SourceTypeObservation:
         return SourceTypeObservation(
-            root=SourceTypeNode(form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=name), children=()),
+            root=SourceTypeNode(
+                form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=name, target=target), children=()
+            ),
             limitations=(),
         )
 
@@ -208,37 +215,37 @@ class PythonEnumReader:
 
     @constant_type.register
     def str_backing(self, value: str, expression: ast.Constant, context: PythonTypeContext) -> SourceTypeObservation:
-        return self.named_type("str")
+        return self.literal_type("str")
 
     @constant_type.register
     def int_backing(self, value: int, expression: ast.Constant, context: PythonTypeContext) -> SourceTypeObservation:
-        return self.named_type("int")
+        return self.literal_type("int")
 
     @constant_type.register
     def bool_backing(self, value: bool, expression: ast.Constant, context: PythonTypeContext) -> SourceTypeObservation:
-        return self.named_type("bool")
+        return self.literal_type("bool")
 
     @constant_type.register
     def float_backing(
         self, value: float, expression: ast.Constant, context: PythonTypeContext
     ) -> SourceTypeObservation:
-        return self.named_type("float")
+        return self.literal_type("float")
 
     @constant_type.register
     def bytes_backing(
         self, value: bytes, expression: ast.Constant, context: PythonTypeContext
     ) -> SourceTypeObservation:
-        return self.named_type("bytes")
+        return self.literal_type("bytes")
 
     @constant_type.register
     def complex_backing(
         self, value: complex, expression: ast.Constant, context: PythonTypeContext
     ) -> SourceTypeObservation:
-        return self.named_type("complex")
+        return self.literal_type("complex")
 
     @constant_type.register
     def none_backing(self, value: None, expression: ast.Constant, context: PythonTypeContext) -> SourceTypeObservation:
-        return self.named_type("None")
+        return self.literal_type("None")
 
     @singledispatchmethod
     def enum_member(self, scope: ast.AST, candidate: PythonPropertyCandidate, context: PythonTypeContext) -> bool:

@@ -6,6 +6,10 @@ from ....shared.code.models.capabilities.fact_capability import FactCapability
 from ....shared.code.models.capabilities.relationship_coverage import RelationshipCoverage
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
+from ....shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
+from ....shared.code.models.source_types.kind import SourceTypeKind
+from ....shared.code.models.source_types.tuple_element_mode import SourceTupleElementMode
+from ....shared.code.models.source_types.wildcard_bound_kind import SourceWildcardBoundKind
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
@@ -22,15 +26,43 @@ class TypeScriptExtractor(SourceExtractor):
     batch_config: BatchConfig
 
     def __init__(self) -> None:
+        descriptor = ExtractorDescriptor(
+            id="modwire.typescript.ts-morph",
+            version="9",
+            language="typescript",
+            runtime="node",
+            type_forms={
+                SourceTypeKind.NAMED: CapabilityStatus.PARTIAL,
+                SourceTypeKind.ENUM_MEMBER: CapabilityStatus.PARTIAL,
+                SourceTypeKind.IMPORTED_MEMBER: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.UNION: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.INTERSECTION: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.ARRAY: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.TUPLE: CapabilityStatus.PARTIAL,
+                SourceTypeKind.NULLABLE: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.CALLABLE: CapabilityStatus.PARTIAL,
+                SourceTypeKind.WILDCARD: CapabilityStatus.UNSUPPORTED,
+            },
+            named_type_arguments=CapabilityStatus.PARTIAL,
+            named_type_resolution=CapabilityStatus.PARTIAL,
+            callable_parameter_modes={
+                SourceCallableTypeParameterMode.ORDERED: CapabilityStatus.SUPPORTED,
+                SourceCallableTypeParameterMode.UNSPECIFIED: CapabilityStatus.UNSUPPORTED,
+            },
+            tuple_element_modes={
+                SourceTupleElementMode.FIXED: CapabilityStatus.SUPPORTED,
+                SourceTupleElementMode.REPEATED: CapabilityStatus.PARTIAL,
+            },
+            wildcard_bounds={
+                SourceWildcardBoundKind.UNBOUNDED: CapabilityStatus.UNSUPPORTED,
+                SourceWildcardBoundKind.UPPER: CapabilityStatus.UNSUPPORTED,
+                SourceWildcardBoundKind.LOWER: CapabilityStatus.UNSUPPORTED,
+            },
+        )
         self.runtime = ExtractorRuntime(
             order=1,
             output_format=NativeOutputFormat.INDEXED_JSONL,
-            descriptor=ExtractorDescriptor(
-                id="modwire.typescript.ts-morph",
-                version="8",
-                language="typescript",
-                runtime="node",
-            ),
+            descriptor=descriptor,
             capabilities=(
                 CapabilityCoverage(
                     capability=FactCapability.SOURCES,
@@ -65,7 +97,7 @@ class TypeScriptExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
-                    status=CapabilityStatus.PARTIAL,
+                    status=descriptor.type_reference_status(),
                     explanation=(
                         "Native types preserve named arguments, arrays, unions, intersections, tuples, and callable "
                         "forms; unsupported children retain local evidence."
@@ -190,8 +222,8 @@ class TypeScriptExtractor(SourceExtractor):
 
         self.batch_config = BatchConfig(
             size=500,
-            parallel_threshold=1000,
-            parallel_size=500,
+            parallel_threshold=300,
+            parallel_size=300,
             max_workers=16,
         )
 

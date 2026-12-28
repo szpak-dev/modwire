@@ -34,12 +34,14 @@ from ..declarations.source_placement import SourcePlacement
 from ..declarations.source_property_candidate_relation import SourcePropertyCandidateRelation
 from ..declarations.source_scope_kind import SourceScopeKind
 from ..declarations.source_symbol_kind import SourceSymbolKind
+from ..declarations.source_unresolved_reason import SourceUnresolvedReason
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..inventories.file_inventory_coverage import FileInventoryCoverage
 from ..inventories.inventory_source_location import InventorySourceLocation
 from ..source_types.imported_member_form import SourceImportedMemberTypeForm
 from ..source_types.kind import SourceTypeKind
+from ..source_types.node import SourceTypeNode
 from ..source_types.observation import SourceTypeObservation
 from ..source_types.type_parameter import SourceTypeParameter
 from ..values.source_class_property import SourceClassProperty
@@ -177,7 +179,7 @@ class SourceFile(ValueModel):
     @cached_property
     def imported_members(self) -> frozenset[SourceImportedMemberTypeForm]:
         return frozenset(
-            form for slot in self.type_slots() if slot.limitations for form in slot.imported_members().values()
+            node.form for node in self.type_nodes if node.form.kind is SourceTypeKind.IMPORTED_MEMBER
         )
 
     def member_import(self, form: SourceImportedMemberTypeForm) -> SourceImport:
@@ -190,33 +192,61 @@ class SourceFile(ValueModel):
         return self.enum_member_references()
 
     def enum_member_references(self) -> frozenset[tuple[DeclarationIdentity, DeclarationIdentity]]:
-        references: set[tuple[DeclarationIdentity, DeclarationIdentity]] = set()
-        seen: set[int] = set()
-        pending = [slot.root for slot in self.type_slots()]
-        while pending:
-            node = pending.pop()
-            if id(node) in seen:
+        return frozenset(
+            (node.form.owner_declaration_id, node.form.member_declaration_id)
+            for node in self.type_nodes
+            if node.form.kind is SourceTypeKind.ENUM_MEMBER
+        )
+
+    def external_type_names(self) -> set[str]:
+        return {
+            node.form.name
+            for node in self.type_nodes
+            if node.form.kind is SourceTypeKind.NAMED
+            and node.form.target.kind is SourceBindingKind.UNRESOLVED
+            and node.form.target.reason is SourceUnresolvedReason.EXTERNAL
+        }
+
+    @cached_property
+    def type_nodes(self) -> tuple[SourceTypeNode, ...]:
+        """Distinct type nodes in child-before-parent order within this file."""
+
+        ordered: dict[int, SourceTypeNode] = {}
+        for slot in self.type_slots():
+            root = slot.root
+            if id(root) in ordered:
                 continue
-            seen.add(id(node))
-            if node.form.kind is SourceTypeKind.ENUM_MEMBER:
-                references.add((node.form.owner_declaration_id, node.form.member_declaration_id))
-            pending.extend(node.children)
-        return frozenset(references)
+            if not root.children:
+                ordered[id(root)] = root
+                continue
+            pending = [root]
+            while pending:
+                node = pending[-1]
+                if id(node) in ordered:
+                    pending.pop()
+                    continue
+                pending.extend(child for child in node.children if id(child) not in ordered)
+                if pending[-1] is node:
+                    ordered[id(node)] = pending.pop()
+        return tuple(ordered.values())
 
     def type_slots(self) -> tuple[SourceTypeObservation, ...]:
         slots: list[SourceTypeObservation] = []
         parameters: list[SourceTypeParameter] = []
         for callable_ in self.canonical_callables():
             slots.append(callable_.return_type)
-            slots.extend(item.type for item in callable_.parameters if item.kind is not SourceParameterKind.UNSUPPORTED)
+            for argument in callable_.parameters:
+                if argument.kind is not SourceParameterKind.UNSUPPORTED:
+                    slots.append(argument.type)
             parameters.extend(callable_.type_parameters)
         for declaration in self.declarations:
             slots.extend(property_.type for property_ in declaration.properties)
-            slots.extend(
-                property_.payload.backing_type
-                for property_ in declaration.properties
-                if property_.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
-            )
+            if declaration.kind is SourceSymbolKind.ENUM:
+                slots.extend(
+                    property_.payload.backing_type
+                    for property_ in declaration.properties
+                    if property_.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
+                )
             parameters.extend(declaration.type_parameters)
             if declaration.payload.kind is SourceDeclarationPayloadKind.ALIAS:
                 slots.append(declaration.payload.target)
@@ -369,7 +399,14 @@ class SourceFile(ValueModel):
                 if any(identity not in identities for identity in export.binding.declaration_ids):
                     raise CodeValidationError(CodeViolation.UNKNOWN_DECLARATION_TARGET, export.name)
         for relation in self.declaration_relations:
-            if relation.target.kind is SourceBindingKind.RESOLVED and relation.target.declaration_id not in identities:
+            if (
+                relation.target.kind is SourceBindingKind.RESOLVED
+                and relation.target.declaration_id not in identities
+                and (
+                    relation.target.declaration_id.source_id == self.file_id
+                    or relation.target_type.root.form.kind is not SourceTypeKind.NAMED
+                )
+            ):
                 raise CodeValidationError(CodeViolation.UNKNOWN_DECLARATION_TARGET, relation.target_reference)
         return self
 
@@ -383,6 +420,8 @@ class SourceFile(ValueModel):
             or copied.unresolved_methods is not self.unresolved_methods
         )
         if callables_changed or copied.declaration_relations is not self.declaration_relations:
+            if "type_nodes" in copied.__dict__:
+                del copied.type_nodes
             if "enum_member_reference_candidates" in copied.__dict__:
                 del copied.enum_member_reference_candidates
             if "imported_members" in copied.__dict__:

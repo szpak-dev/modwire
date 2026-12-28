@@ -29,6 +29,9 @@ class CodeMapProducer(ValueModel):
             raise CodeValidationError(CodeViolation.DUPLICATE_FACT_CAPABILITY, "producer capabilities")
         if set(declared) != set(FactCapability):
             raise CodeValidationError(CodeViolation.INCOMPLETE_FACT_CAPABILITIES, "producer capabilities")
+        summary = self.capabilities[declared.index(FactCapability.TYPE_REFERENCES)]
+        if summary.status is not self.extractor.type_reference_status():
+            raise CodeValidationError(CodeViolation.INCOMPLETE_FACT_CAPABILITIES, FactCapability.TYPE_REFERENCES.value)
         order = {capability: position for position, capability in enumerate(FactCapability)}
         if self.capabilities != tuple(sorted(self.capabilities, key=lambda item: order[item.capability])):
             raise CodeValidationError(CodeViolation.NON_CANONICAL_FACT_CAPABILITIES, "producer capabilities")

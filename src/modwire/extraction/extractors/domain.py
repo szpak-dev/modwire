@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+from ...shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ...shared.code.models.sources.file_id import FileId
 from ...shared.code.models.sources.import_identity import ImportIdentity
 from ...shared.code.models.sources.source_file import SourceFile
@@ -21,3 +22,8 @@ class SourceExtractor(ABC):
     @abstractmethod
     def import_identities(self, files: dict[FileId, SourceFile]) -> dict[FileId, tuple[ImportIdentity, ...]]:
         raise NotImplementedError
+
+    def qualified_type_targets(
+        self, files: dict[FileId, SourceFile]
+    ) -> dict[FileId, dict[str, tuple[DeclarationIdentity, ...]]]:
+        return {}

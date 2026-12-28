@@ -104,14 +104,17 @@ class AssignedInstancePropertyRule(PythonPropertyRule):
         placement: SourcePlacement,
         context: PythonTypeContext,
     ) -> SourceClassProperty:
-        optional_parameters = self.optional_parameters_dispatch(candidate.binding_scope, context)
+        optional = context.catalog.optional_parameters
+        scope = candidate.binding_scope
+        if scope not in optional:
+            optional[scope] = self.optional_parameters_dispatch(scope, context)
         return self.build(
             payload=SourceOrdinaryPropertyPayload(kind=SourcePropertyPayloadKind.ORDINARY),
             candidate=candidate,
             declaration_id=declaration_id,
             owner_declaration_id=owner_declaration_id,
             is_optional=self.value_is_none_dispatch(statement.value)
-            or self.expression_name_dispatch(statement.value) in optional_parameters,
+            or self.expression_name_dispatch(statement.value) in optional[scope],
             type=self.types.read(None, context),
             visibility=self.visibility.classify(candidate.name),
             member_kind=member_kind,

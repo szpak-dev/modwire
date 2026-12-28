@@ -22,13 +22,22 @@ class SourceTypeObservation(ImmutableCodeValue):
     @model_validator(mode="after")
     def validate_limitations(self) -> Self:
         required = self.root.required_limitation_paths
-        observed = {item.node_path for item in self.limitations}
+        if not required and not self.limitations:
+            return self
+        observed: set[tuple[int, ...]] = set()
+        signatures: set[tuple[int, ...]] = set()
+        for item in self.limitations:
+            if item.reason is SourceTypeLimitationKind.CALLABLE_SIGNATURE_UNAVAILABLE:
+                node = self.node_at(item.node_path)
+                if node.form.kind is not SourceTypeKind.NAMED or node.children or item.node_path in signatures:
+                    raise CodeValidationError(CodeViolation.INVALID_TYPE_LIMITATION, str(item.node_path))
+                signatures.add(item.node_path)
+            else:
+                observed.add(item.node_path)
         if not observed.issubset(required):
             raise CodeValidationError(CodeViolation.INVALID_TYPE_LIMITATION, str(observed - required))
         if not required.issubset(observed):
             raise CodeValidationError(CodeViolation.MISSING_TYPE_LIMITATION, str(required - observed))
-        if not self.limitations:
-            return self
         imported_paths: set[tuple[int, ...]] = set()
         for limitation in self.limitations:
             form = self.node_at(limitation.node_path).form
@@ -46,6 +55,8 @@ class SourceTypeObservation(ImmutableCodeValue):
     def node_at(self, path: tuple[int, ...]) -> SourceTypeNode:
         node = self.root
         for index in path:
+            if index < 0 or index >= len(node.children):
+                raise CodeValidationError(CodeViolation.INVALID_TYPE_LIMITATION, str(path))
             node = node.children[index]
         return node
 

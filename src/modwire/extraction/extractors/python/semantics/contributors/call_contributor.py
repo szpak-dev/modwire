@@ -32,28 +32,27 @@ class CallSemanticContributor(PythonSemanticContributor):
         self, observation: PythonSourceObservation, catalog: PythonSemanticCatalog, context: PythonSourceContext
     ) -> PythonSemanticContribution:
         callables = {item.declaration_id for item in catalog.canonical_callables()}
+        constructors: dict[DeclarationIdentity, list[DeclarationIdentity]] = {}
+        for method in catalog.methods:
+            if method.kind is SourceCallableKind.CONSTRUCTOR:
+                constructors.setdefault(method.owner_declaration_id, []).append(method.declaration_id)
         candidates: list[PythonCallCandidate] = []
         for call in observation.calls:
             reference = self.references.read(call)
             target, _ = catalog.resolve(reference.expression, call.binding_scope)
-            resolved: list[DeclarationIdentity] = []
-            if target.kind is SourceBindingKind.RESOLVED:
-                if target.declaration_id in callables:
-                    resolved.append(target.declaration_id)
-                else:
-                    resolved.extend(
-                        item.declaration_id
-                        for item in catalog.methods
-                        if item.owner_declaration_id == target.declaration_id
-                        and item.kind is SourceCallableKind.CONSTRUCTOR
-                    )
             binding: SourceResolvedTarget | SourceUnresolvedTarget
-            if len(resolved) == 1:
-                binding = SourceResolvedTarget(declaration_id=resolved[0])
+            if target.kind is SourceBindingKind.RESOLVED and target.declaration_id in callables:
+                binding = target
+            elif target.kind is SourceBindingKind.RESOLVED and target.declaration_id in constructors:
+                matches = constructors[target.declaration_id]
+                if len(matches) == 1:
+                    binding = SourceResolvedTarget(declaration_id=matches[0])
+                else:
+                    binding = SourceUnresolvedTarget(
+                        reason=SourceUnresolvedReason.AMBIGUOUS if reference.is_reference else SourceUnresolvedReason.DYNAMIC
+                    )
             elif not reference.is_reference:
                 binding = SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
-            elif resolved:
-                binding = SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS)
             elif target.kind is SourceBindingKind.UNRESOLVED:
                 binding = target
             else:

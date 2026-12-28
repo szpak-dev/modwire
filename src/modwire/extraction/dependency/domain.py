@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+from ...shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ...shared.code.models.dependencies.dependency_graph import DependencyGraph
 from ...shared.code.models.sources.file_id import FileId
 from ...shared.code.models.sources.import_identity import ImportIdentity
@@ -15,6 +16,9 @@ class GraphBuilder(ABC):
 class ImportResolver(ABC):
     @abstractmethod
     def resolve(
-        self, files: dict[FileId, SourceFile], identities: dict[FileId, tuple[ImportIdentity, ...]]
+        self,
+        files: dict[FileId, SourceFile],
+        identities: dict[FileId, tuple[ImportIdentity, ...]],
+        qualified: dict[FileId, dict[str, tuple[DeclarationIdentity, ...]]],
     ) -> dict[FileId, SourceFile]:
         raise NotImplementedError

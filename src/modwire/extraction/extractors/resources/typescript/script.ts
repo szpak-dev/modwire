@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { Project, ScriptKind, ts } from 'ts-morph';
+import { ScriptKind, ts } from 'ts-morph';
 
 type Family = 'class' | 'abstract_class' | 'interface' | 'type' | 'namespace' | 'function' | 'method' | 'property' | 'value' | 'callable' | 'signature' | 'callable_alias';
 type CallableKind = 'function' | 'instance_method' | 'static_method' | 'constructor' | 'callable_value' | 'anonymous';
@@ -17,7 +17,7 @@ type ParameterBinding = { kind: 'named'; name: string } | { kind: 'pattern'; syn
 type ParameterDefault = { kind: 'absent' } | { kind: 'authored'; expression: string };
 interface ParameterMetadata { kind: 'positional_only' | 'variadic_positional'; binding: ParameterBinding; default: ParameterDefault; is_optional: boolean; is_by_reference: boolean }
 interface TypeLimitation { node_path: number[]; reason: 'unsupported_syntax'; location: { kind: 'source'; start_line: number; end_line: number }; syntax: { kind: 'observed'; expression: string } }
-type TypeForm = { kind: 'absent' | 'unsupported' } | { kind: 'named'; name: string } | { kind: 'enum_member'; owner_declaration_id: Identity; member_declaration_id: Identity } | { kind: 'union' | 'intersection' | 'array' } | { kind: 'tuple'; element_mode: 'fixed' | 'repeated' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
+type TypeForm = { kind: 'absent' | 'unsupported' } | { kind: 'named'; name: string; target: Target } | { kind: 'enum_member'; owner_declaration_id: Identity; member_declaration_id: Identity } | { kind: 'union' | 'intersection' | 'array' } | { kind: 'tuple'; element_mode: 'fixed' | 'repeated' } | { kind: 'callable'; parameter_mode: 'ordered'; parameter_metadata: ParameterMetadata[] };
 interface TypeTree { form: TypeForm; children: TypeTree[] }
 interface SourceType { root: TypeTree; limitations: TypeLimitation[] }
 interface TypeParameter { name: string; kind: 'type'; bound_kind: 'none' | 'upper'; bounds: SourceType[]; default: SourceType; variance: 'undeclared' | 'invariant' | 'covariant' | 'contravariant' }
@@ -133,7 +133,7 @@ class NativeSourceRecord {
         const retained = this.references.get(value);
         if (retained !== undefined) return retained.local;
         const form = value.form;
-        const formKey = form.kind === 'enum_member' ? [form.kind, this.identity(form.owner_declaration_id), this.identity(form.member_declaration_id)] : form.kind === 'named' ? [form.kind, form.name] : form.kind === 'tuple' ? [form.kind, form.element_mode] : form.kind === 'callable'
+        const formKey = form.kind === 'enum_member' ? [form.kind, this.identity(form.owner_declaration_id), this.identity(form.member_declaration_id)] : form.kind === 'named' ? [form.kind, form.name, this.target(form.target)] : form.kind === 'tuple' ? [form.kind, form.element_mode] : form.kind === 'callable'
             ? [form.kind, form.parameter_mode, form.parameter_metadata.map(item => this.parameter_metadata.add(item, this.metadataKey(item)))] : [form.kind];
         return this.type_nodes.add(value, [formKey, value.children.map(child => this.typeNode(child))]);
     }
@@ -250,13 +250,23 @@ class TypeScriptExtractor {
     readonly relations: Relation[] = [];
 
     constructor(readonly sourceId: string, readonly filePath: string, readonly root: string, readonly content: string) {
-        const project = new Project({ useInMemoryFileSystem: true, skipLoadingLibFiles: true,
-            compilerOptions: { allowJs: true, target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.Preserve } });
         const extension = path.extname(filePath).toLowerCase();
         const scriptKind = extension === '.tsx' ? ScriptKind.TSX : extension === '.jsx' ? ScriptKind.JSX : extension === '.js' ? ScriptKind.JS : ScriptKind.TS;
-        const file = project.createSourceFile(filePath, content, { scriptKind });
-        this.source = file.compilerNode;
-        this.program = project.getProgram().compilerObject;
+        this.source = ts.createSourceFile(filePath, content, ts.ScriptTarget.ESNext, true, scriptKind);
+        this.program = ts.createProgram([filePath], {
+            allowJs: true, target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.Preserve,
+            noLib: true, noResolve: true, noEmit: true, types: [],
+        }, {
+            getSourceFile: name => name === filePath ? this.source : undefined,
+            getDefaultLibFileName: ts.getDefaultLibFileName,
+            getCurrentDirectory: () => root,
+            getCanonicalFileName: name => name,
+            getNewLine: () => '\n',
+            useCaseSensitiveFileNames: () => true,
+            fileExists: name => name === filePath,
+            readFile: name => name === filePath ? content : undefined,
+            writeFile: () => { throw new SourceInvariantFailure('Extraction cannot emit compiler output.'); },
+        });
         const diagnostics = this.program.getSyntacticDiagnostics(this.source);
         for (const diagnostic of diagnostics) {
             if (diagnostic.start === undefined) throw new SourceInvariantFailure('TypeScript syntax diagnostic has no source position.');
@@ -406,6 +416,19 @@ class TypeScriptExtractor {
             syntax: { kind: 'observed', expression: node.getText(this.source) } });
         return { form: { kind: 'unsupported' }, children: [] };
     }
+    typeTarget(reference: ts.EntityName | ts.Expression): Target {
+        const symbol = this.program.getTypeChecker().getSymbolAtLocation(reference);
+        const declarations = symbol?.declarations;
+        if (!declarations?.length) return { kind: 'unresolved', reason: 'unobserved' };
+        const candidates = declarations.filter(item => ts.isClassDeclaration(item) || ts.isClassExpression(item)
+            || ts.isInterfaceDeclaration(item) || ts.isTypeAliasDeclaration(item) || ts.isEnumDeclaration(item)
+            || ts.isTypeParameterDeclaration(item) || ts.isImportSpecifier(item) || ts.isImportClause(item));
+        if (candidates.length > 1) return { kind: 'unresolved', reason: 'ambiguous' };
+        if (!candidates.length || ts.isTypeParameterDeclaration(candidates[0])) return { kind: 'unresolved', reason: 'unobserved' };
+        const declaration = candidates[0];
+        if (ts.isImportSpecifier(declaration) || ts.isImportClause(declaration)) return { kind: 'unresolved', reason: 'external' };
+        return { kind: 'resolved', declaration_id: this.identity(declaration) };
+    }
     typeTree(node: ts.TypeNode | undefined, position: number[], limitations: TypeLimitation[]): TypeTree {
         if (node === undefined) return { form: { kind: 'absent' }, children: [] };
         if (ts.isParenthesizedTypeNode(node)) return this.typeTree(node.type, position, limitations);
@@ -431,8 +454,8 @@ class TypeScriptExtractor {
                 }
             }
             const arguments_ = node.typeArguments === undefined ? [] : node.typeArguments;
-            const name = ts.isTypeReferenceNode(node) ? node.typeName.getText(this.source) : node.expression.getText(this.source);
-            return { form: { kind: 'named', name }, children: arguments_.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
+            const reference = ts.isTypeReferenceNode(node) ? node.typeName : node.expression;
+            return { form: { kind: 'named', name: reference.getText(this.source), target: this.typeTarget(reference) }, children: arguments_.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
         }
         if (ts.isUnionTypeNode(node) || ts.isIntersectionTypeNode(node)) return {
             form: { kind: ts.isUnionTypeNode(node) ? 'union' : 'intersection' },
@@ -464,7 +487,7 @@ class TypeScriptExtractor {
             ts.SyntaxKind.AnyKeyword, ts.SyntaxKind.UnknownKeyword, ts.SyntaxKind.NeverKeyword, ts.SyntaxKind.ObjectKeyword,
             ts.SyntaxKind.UndefinedKeyword, ts.SyntaxKind.BigIntKeyword, ts.SyntaxKind.SymbolKeyword, ts.SyntaxKind.ThisType].includes(node.kind)
             || (ts.isLiteralTypeNode(node) && node.literal.kind === ts.SyntaxKind.NullKeyword)) {
-            return { form: { kind: 'named', name: node.getText(this.source) }, children: [] };
+            return { form: { kind: 'named', name: node.getText(this.source), target: { kind: 'unresolved', reason: 'unobserved' } }, children: [] };
         }
         return this.unsupportedType(node, position, limitations);
     }
@@ -647,7 +670,7 @@ class TypeScriptExtractor {
     enumBackingType(node: ts.EnumMember): SourceType {
         const cached = this.enumBackingTypes.get(node);
         if (cached !== undefined) return cached;
-        let previous = this.namedType('number');
+        let previous = this.namedType('number', { kind: 'unresolved', reason: 'unobserved' });
         for (const member of node.parent.members) {
             previous = this.readEnumBackingType(member, previous);
             this.enumBackingTypes.set(member, previous);
@@ -659,17 +682,17 @@ class TypeScriptExtractor {
     readEnumBackingType(node: ts.EnumMember, previous: SourceType): SourceType {
         const value = node.initializer;
         if (value !== undefined) {
-            if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) return this.namedType('string');
+            if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) return this.namedType('string', { kind: 'unresolved', reason: 'unobserved' });
             if (ts.isNumericLiteral(value) || (ts.isPrefixUnaryExpression(value)
                 && (value.operator === ts.SyntaxKind.PlusToken || value.operator === ts.SyntaxKind.MinusToken)
-                && ts.isNumericLiteral(value.operand))) return this.namedType('number');
+                && ts.isNumericLiteral(value.operand))) return this.namedType('number', { kind: 'unresolved', reason: 'unobserved' });
         } else if (previous.root.form.kind === 'named' && previous.root.form.name === 'number') {
             return previous;
         }
         const limitations: TypeLimitation[] = [];
         return { root: this.unsupportedType(value === undefined ? node : value, [], limitations), limitations };
     }
-    namedType(name: string): SourceType { return { root: { form: { kind: 'named', name }, children: [] }, limitations: [] }; }
+    namedType(name: string, target: Target): SourceType { return { root: { form: { kind: 'named', name, target }, children: [] }, limitations: [] }; }
     propertyType(node: ts.PropertyDeclaration | ts.PropertySignature | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration | ts.ParameterDeclaration | ts.EnumMember): SourceType {
         if (ts.isEnumMember(node)) return this.type(undefined);
         if (ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
@@ -698,7 +721,7 @@ class TypeScriptExtractor {
         const identity = this.propertyIdentity(node, owner.declaration_id);
         const optional = (ts.isPropertyDeclaration(node) || ts.isPropertySignature(node) || ts.isParameter(node)) && node.questionToken !== undefined;
         const placement = this.placement(node);
-        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: ts.isEnumMember(node) ? this.namedType(owner.name) : this.propertyType(node),
+        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: ts.isEnumMember(node) ? this.namedType(owner.name, { kind: 'resolved', declaration_id: owner.declaration_id }) : this.propertyType(node),
             payload: ts.isEnumMember(node) ? { kind: 'enum_member', backing_type: this.enumBackingType(node) } : { kind: 'ordinary' }, is_optional: optional,
             ...this.symbolMetadata(node), member_kind: this.modifier(node, ts.SyntaxKind.StaticKeyword) || ts.isEnumMember(node) ? 'static' : 'instance', placement,
             origins: [{ kind: ts.isParameter(node) ? 'promoted_parameter' : ts.isEnumMember(node) ? 'enum_member'
@@ -763,7 +786,10 @@ class TypeScriptExtractor {
         }
         if (ts.isClassDeclaration(node) || ts.isClassExpression(node) || ts.isInterfaceDeclaration(node)) for (const clause of node.heritageClauses === undefined ? [] : node.heritageClauses) for (const type of clause.types) {
             const reference = type.expression.getText(this.source);
-            this.relations.push({ source_declaration_id: identity, kind: clause.token === ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements', target_reference: reference, target: this.resolve(reference, node), target_type: this.type(type) });
+            const target_type = this.type(type);
+            const form = target_type.root.form;
+            const target = form.kind === 'named' ? form.target : this.resolve(reference, node);
+            this.relations.push({ source_declaration_id: identity, kind: clause.token === ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements', target_reference: reference, target, target_type });
         }
         return fact;
     }

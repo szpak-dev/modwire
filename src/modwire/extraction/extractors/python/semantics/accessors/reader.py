@@ -76,7 +76,7 @@ class PythonAccessorReader:
     @decorator.register
     def member_decorator(self, expression: ast.Attribute, context: PythonAccessorContext) -> PythonLibrarySymbol:
         candidate = context.candidate
-        receiver = self.types.reference_form(expression.value)
+        receiver = self.types.reference_form(expression.value, context.types)
         binding = (candidate.binding_scope, candidate.name)
         if (
             receiver.kind is SourceTypeKind.NAMED

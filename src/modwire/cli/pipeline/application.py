@@ -68,8 +68,8 @@ class PipelineApplication:
     def write_sources(self, document: str) -> int:
         return self.extractor_command.write(document)
 
-    def write_parsed_sources(self, sources: Iterable[tuple[FileId, ParsedSourceFile]]) -> int:
-        writer = IndexedSourceWriter()
+    def write_parsed_sources(self, language: str, sources: Iterable[tuple[FileId, ParsedSourceFile]]) -> int:
+        writer = IndexedSourceWriter(language)
         for source_id, facts in sources:
             self.write_sources(writer.write(source_id, facts).decode("utf-8"))
         return 0

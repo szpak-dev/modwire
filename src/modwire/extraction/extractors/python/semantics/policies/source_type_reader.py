@@ -10,7 +10,9 @@ from ......shared.code.models.callables.source_parameter_kind import SourceParam
 from ......shared.code.models.callables.source_unsupported_parameter_metadata import SourceUnsupportedParameterMetadata
 from ......shared.code.models.declarations.source_binding_kind import SourceBindingKind
 from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
+from ......shared.code.models.declarations.source_resolved_target import SourceResolvedTarget
 from ......shared.code.models.declarations.source_unresolved_reason import SourceUnresolvedReason
+from ......shared.code.models.declarations.source_unresolved_target import SourceUnresolvedTarget
 from ......shared.code.models.inventories.inventory_source_location import InventorySourceLocation
 from ......shared.code.models.source_types.callable_form import SourceCallableTypeForm
 from ......shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
@@ -50,7 +52,9 @@ class PythonSourceTypeReader:
         return self.visit
 
     @cached_property
-    def reference_form_dispatch(self) -> Callable[[ast.expr], SourceNamedTypeForm | SourceTypeStateForm]:
+    def reference_form_dispatch(
+        self,
+    ) -> Callable[[ast.expr, PythonTypeContext], SourceNamedTypeForm | SourceTypeStateForm]:
         return self.reference_form
 
     @cached_property
@@ -88,38 +92,38 @@ class PythonSourceTypeReader:
     def visit_name(
         self, annotation: ast.Name, context: PythonTypeContext, located: bool, syntax_source: str
     ) -> PythonTypeObservation:
-        symbol = context.canonical_reference(annotation.id)
-        return PythonTypeObservation(
-            root=SourceTypeNode(form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=annotation.id), children=()),
-            limitations=(),
-            is_optional=False,
-            modifiers=self.native_modifiers(symbol),
-            is_class_variable=self.class_variable(symbol),
-        )
+        return self.named_observation(self.named_form(annotation.id, context), context)
 
     @visit.register
     def visit_attribute(
         self, annotation: ast.Attribute, context: PythonTypeContext, located: bool, syntax_source: str
     ) -> PythonTypeObservation:
-        form = self.reference_form_dispatch(annotation)
+        form = self.reference_form_dispatch(annotation, context)
         if form.kind is not SourceTypeKind.NAMED:
             return self.unsupported(
                 annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
             )
-        symbol = context.canonical_reference(form.name)
-        return PythonTypeObservation(
-            root=SourceTypeNode(form=form, children=()),
-            limitations=(),
-            is_optional=False,
-            modifiers=self.native_modifiers(symbol),
-            is_class_variable=self.class_variable(symbol),
-        )
+        return self.named_observation(form, context)
+
+    def named_observation(self, form: SourceNamedTypeForm, context: PythonTypeContext) -> PythonTypeObservation:
+        key = (form.name, context.binding_scope, context.type_parameter_names)
+        observations = context.catalog.named_observations
+        if key not in observations:
+            symbol = context.canonical_reference(form.name)
+            observations[key] = PythonTypeObservation(
+                root=SourceTypeNode(form=form, children=()),
+                limitations=(),
+                is_optional=False,
+                modifiers=self.native_modifiers(symbol),
+                is_class_variable=self.class_variable(symbol),
+            )
+        return observations[key]
 
     @visit.register
     def visit_subscript(
         self, annotation: ast.Subscript, context: PythonTypeContext, located: bool, syntax_source: str
     ) -> PythonTypeObservation:
-        head = self.reference_form_dispatch(annotation.value)
+        head = self.reference_form_dispatch(annotation.value, context)
         if head.kind is not SourceTypeKind.NAMED:
             return self.unsupported(
                 annotation, context, located, syntax_source, SourceTypeLimitationKind.UNSUPPORTED_SYNTAX
@@ -206,7 +210,7 @@ class PythonSourceTypeReader:
     def literal_argument(
         self, argument: ast.expr, context: PythonTypeContext, located: bool, syntax_source: str
     ) -> PythonTypeObservation:
-        reference = self.reference_form_dispatch(argument)
+        reference = self.reference_form_dispatch(argument, context)
         if reference.kind is SourceTypeKind.NAMED:
             owner, separator, member = reference.name.rpartition(".")
             root = owner.partition(".")[0]
@@ -302,7 +306,7 @@ class PythonSourceTypeReader:
         value: object = annotation.value
         if value is None:
             return PythonTypeObservation(
-                root=SourceTypeNode(form=SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name="None"), children=()),
+                root=SourceTypeNode(form=self.named_form("None", context), children=()),
                 limitations=(),
                 is_optional=True,
                 modifiers=(),
@@ -486,11 +490,17 @@ class PythonSourceTypeReader:
         syntax = SourceObservedTypeSyntax(kind=SourceTypeSyntaxKind.OBSERVED, expression=text)
         return PythonTypeLimitation(reason=reason, location=location, syntax=syntax)
 
+    @singledispatchmethod
     def library_symbol(self, expression: ast.expr, context: PythonTypeContext) -> PythonLibrarySymbol:
-        form = self.reference_form_dispatch(expression)
-        if form.kind is SourceTypeKind.NAMED:
-            return context.canonical_reference(form.name)
         return PythonLibrarySymbol.UNRECOGNIZED
+
+    @library_symbol.register
+    def library_name(self, expression: ast.Name, context: PythonTypeContext) -> PythonLibrarySymbol:
+        return context.canonical_reference(expression.id)
+
+    @library_symbol.register
+    def library_attribute(self, expression: ast.Attribute, context: PythonTypeContext) -> PythonLibrarySymbol:
+        return context.canonical_reference(ast.unparse(expression))
 
     @singledispatchmethod
     def callable_decorators(self, node: ast.AST, context: PythonTypeContext) -> tuple[PythonLibrarySymbol, ...]:
@@ -511,19 +521,53 @@ class PythonSourceTypeReader:
     def subscript_symbol(self, annotation: ast.Subscript, context: PythonTypeContext) -> PythonLibrarySymbol:
         return self.library_symbol(annotation.value, context)
 
+    def named_form(self, name: str, context: PythonTypeContext) -> SourceNamedTypeForm:
+        key = (name, context.binding_scope, context.type_parameter_names)
+        forms = context.catalog.named_forms
+        if key not in forms:
+            forms[key] = SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=name, target=self.type_target(name, context))
+        return forms[key]
+
+    def type_target(self, name: str, context: PythonTypeContext) -> SourceResolvedTarget | SourceUnresolvedTarget:
+        root = name.partition(".")[0]
+        if root in context.type_parameter_names or root in context.visible_names():
+            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED)
+        target, scope = context.catalog.resolve(name, context.binding_scope)
+        if target.kind is SourceBindingKind.RESOLVED:
+            if target.declaration_id.family.is_type():
+                return target
+            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
+        if target.reason is SourceUnresolvedReason.EXTERNAL:
+            key = (scope, root)
+            if scope in context.catalog.wildcard_scopes or key not in context.catalog.import_bindings:
+                return SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED)
+            if key in context.catalog.assignment_bindings or key in context.catalog.library_shadowed_bindings:
+                return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
+            if (
+                key in context.catalog.bindings and context.catalog.bindings[key]
+            ) or len(context.catalog.import_bindings[key]) != 1:
+                return SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS)
+        return target
+
     @singledispatchmethod
-    def reference_form(self, annotation: ast.expr) -> SourceNamedTypeForm | SourceTypeStateForm:
+    def reference_form(
+        self, annotation: ast.expr, context: PythonTypeContext
+    ) -> SourceNamedTypeForm | SourceTypeStateForm:
         return SourceTypeStateForm(kind=SourceTypeKind.UNSUPPORTED)
 
     @reference_form.register
-    def name_reference_form(self, annotation: ast.Name) -> SourceNamedTypeForm | SourceTypeStateForm:
-        return SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=annotation.id)
+    def name_reference_form(
+        self, annotation: ast.Name, context: PythonTypeContext
+    ) -> SourceNamedTypeForm | SourceTypeStateForm:
+        return self.named_form(annotation.id, context)
 
     @reference_form.register
-    def attribute_reference_form(self, annotation: ast.Attribute) -> SourceNamedTypeForm | SourceTypeStateForm:
-        parent = self.reference_form_dispatch(annotation.value)
+    def attribute_reference_form(
+        self, annotation: ast.Attribute, context: PythonTypeContext
+    ) -> SourceNamedTypeForm | SourceTypeStateForm:
+        parent = self.reference_form_dispatch(annotation.value, context)
         if parent.kind is SourceTypeKind.NAMED:
-            return SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=f"{parent.name}.{annotation.attr}")
+            return self.named_form(f"{parent.name}.{annotation.attr}", context)
         return parent
 
     @singledispatchmethod

@@ -45,7 +45,8 @@ from .indexed_source_record import IndexedSourceRecord
 
 
 class IndexedSourceWriter:
-    def __init__(self) -> None:
+    def __init__(self, language: str) -> None:
+        self.language = language
         self.tables: dict[str, list[Hashable]] = {
             "texts": [],
             "identities": [],
@@ -146,7 +147,7 @@ class IndexedSourceWriter:
     @singledispatchmethod
     def indexed_schema(self, schema: object) -> bool:
         raise ExtractorContractError(
-            "python",
+            self.language,
             ExtractorContractViolation.INVALID_OUTPUT,
             (),
             (),
@@ -209,7 +210,7 @@ class IndexedSourceWriter:
     @singledispatchmethod
     def table_name(self, value: Hashable) -> str:
         raise ExtractorContractError(
-            "python",
+            self.language,
             ExtractorContractViolation.INVALID_OUTPUT,
             (),
             (),
