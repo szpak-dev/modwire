@@ -1,4 +1,7 @@
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -8,6 +11,43 @@ from .base_test import ApplicationTestCase
 
 
 class TestModwireApplication(ApplicationTestCase):
+    @pytest.fixture(scope="module")
+    def wheel(self, tmp_path_factory: pytest.TempPathFactory) -> Path:
+        distribution = tmp_path_factory.mktemp("example-distribution")
+        subprocess.run(
+            ("uv", "build", "--wheel", "--out-dir", str(distribution)),
+            cwd=self.repository,
+            check=True,
+        )
+        (wheel,) = distribution.glob("modwire-*.whl")
+        return wheel
+
+    def installed_consumer(
+        self, wheel: Path, script: str, root: Path, language: str
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            (
+                "uv",
+                "run",
+                "--isolated",
+                "--no-project",
+                "--python",
+                sys.executable,
+                "--with",
+                str(wheel),
+                "python",
+                "-I",
+                str(self.repository / "scripts" / script),
+                str(root),
+                "--language",
+                language,
+            ),
+            cwd=self.workspace,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
     def test_separate_applications_produce_the_same_public_result(self) -> None:
         root = self.repository / "tests/fixtures/extraction_lifecycle/python/valid"
         application = ModwireApplication.create()
@@ -27,15 +67,15 @@ class TestModwireApplication(ApplicationTestCase):
         )
 
     @pytest.mark.parametrize("language", ("python", "ruby"))
-    def test_installed_distribution_configures_maps_and_reports_source(self, language: str) -> None:
+    def test_installed_distribution_configures_maps_and_reports_source(self, wheel: Path, language: str) -> None:
         project = self.repository / "tests/fixtures/extraction_lifecycle" / language / "valid"
-        result = self.installed_consumer(project, language)
+        result = self.installed_consumer(wheel, "verify_consumer.py", project, language)
         assert result.returncode == 0, result.stderr
 
     @pytest.mark.parametrize("language", ("typescript", "ruby"))
-    def test_installed_distribution_reports_non_python_parse_failure(self, language: str) -> None:
+    def test_installed_distribution_reports_non_python_parse_failure(self, wheel: Path, language: str) -> None:
         project = self.repository / "tests/fixtures/extraction_lifecycle" / language / "invalid"
-        result = self.installed_failure_consumer(project, language)
+        result = self.installed_consumer(wheel, "verify_failure_consumer.py", project, language)
 
         assert result.returncode == 0, result.stderr
         failure = json.loads(result.stdout)
