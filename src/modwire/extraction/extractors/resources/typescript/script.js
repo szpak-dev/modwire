@@ -227167,7 +227167,7 @@ class NativeSourceRecord {
         if (retained !== undefined)
             return retained.local;
         const form = value.form;
-        const formKey = form.kind === 'enum_member' ? [form.kind, this.identity(form.owner_declaration_id), this.identity(form.member_declaration_id)] : form.kind === 'named' ? [form.kind, form.name] : form.kind === 'tuple' ? [form.kind, form.element_mode] : form.kind === 'callable'
+        const formKey = form.kind === 'enum_member' ? [form.kind, this.identity(form.owner_declaration_id), this.identity(form.member_declaration_id)] : form.kind === 'named' ? [form.kind, form.name, this.target(form.target)] : form.kind === 'tuple' ? [form.kind, form.element_mode] : form.kind === 'callable'
             ? [form.kind, form.parameter_mode, form.parameter_metadata.map(item => this.parameter_metadata.add(item, this.metadataKey(item)))] : [form.kind];
         return this.type_nodes.add(value, [formKey, value.children.map(child => this.typeNode(child))]);
     }
@@ -227332,13 +227332,23 @@ class TypeScriptExtractor {
         this.filePath = filePath;
         this.root = root;
         this.content = content;
-        const project = new ts_morph_1.Project({ useInMemoryFileSystem: true, skipLoadingLibFiles: true,
-            compilerOptions: { allowJs: true, target: ts_morph_1.ts.ScriptTarget.ESNext, jsx: ts_morph_1.ts.JsxEmit.Preserve } });
         const extension = node_path_1.default.extname(filePath).toLowerCase();
         const scriptKind = extension === '.tsx' ? ts_morph_1.ScriptKind.TSX : extension === '.jsx' ? ts_morph_1.ScriptKind.JSX : extension === '.js' ? ts_morph_1.ScriptKind.JS : ts_morph_1.ScriptKind.TS;
-        const file = project.createSourceFile(filePath, content, { scriptKind });
-        this.source = file.compilerNode;
-        this.program = project.getProgram().compilerObject;
+        this.source = ts_morph_1.ts.createSourceFile(filePath, content, ts_morph_1.ts.ScriptTarget.ESNext, true, scriptKind);
+        this.program = ts_morph_1.ts.createProgram([filePath], {
+            allowJs: true, target: ts_morph_1.ts.ScriptTarget.ESNext, jsx: ts_morph_1.ts.JsxEmit.Preserve,
+            noLib: true, noResolve: true, noEmit: true, types: [],
+        }, {
+            getSourceFile: name => name === filePath ? this.source : undefined,
+            getDefaultLibFileName: ts_morph_1.ts.getDefaultLibFileName,
+            getCurrentDirectory: () => root,
+            getCanonicalFileName: name => name,
+            getNewLine: () => '\n',
+            useCaseSensitiveFileNames: () => true,
+            fileExists: name => name === filePath,
+            readFile: name => name === filePath ? content : undefined,
+            writeFile: () => { throw new SourceInvariantFailure('Extraction cannot emit compiler output.'); },
+        });
         const diagnostics = this.program.getSyntacticDiagnostics(this.source);
         for (const diagnostic of diagnostics) {
             if (diagnostic.start === undefined)
@@ -227507,6 +227517,23 @@ class TypeScriptExtractor {
             syntax: { kind: 'observed', expression: node.getText(this.source) } });
         return { form: { kind: 'unsupported' }, children: [] };
     }
+    typeTarget(reference) {
+        const symbol = this.program.getTypeChecker().getSymbolAtLocation(reference);
+        const declarations = symbol?.declarations;
+        if (!declarations?.length)
+            return { kind: 'unresolved', reason: 'unobserved' };
+        const candidates = declarations.filter(item => ts_morph_1.ts.isClassDeclaration(item) || ts_morph_1.ts.isClassExpression(item)
+            || ts_morph_1.ts.isInterfaceDeclaration(item) || ts_morph_1.ts.isTypeAliasDeclaration(item) || ts_morph_1.ts.isEnumDeclaration(item)
+            || ts_morph_1.ts.isTypeParameterDeclaration(item) || ts_morph_1.ts.isImportSpecifier(item) || ts_morph_1.ts.isImportClause(item));
+        if (candidates.length > 1)
+            return { kind: 'unresolved', reason: 'ambiguous' };
+        if (!candidates.length || ts_morph_1.ts.isTypeParameterDeclaration(candidates[0]))
+            return { kind: 'unresolved', reason: 'unobserved' };
+        const declaration = candidates[0];
+        if (ts_morph_1.ts.isImportSpecifier(declaration) || ts_morph_1.ts.isImportClause(declaration))
+            return { kind: 'unresolved', reason: 'external' };
+        return { kind: 'resolved', declaration_id: this.identity(declaration) };
+    }
     typeTree(node, position, limitations) {
         if (node === undefined)
             return { form: { kind: 'absent' }, children: [] };
@@ -227534,8 +227561,8 @@ class TypeScriptExtractor {
                 }
             }
             const arguments_ = node.typeArguments === undefined ? [] : node.typeArguments;
-            const name = ts_morph_1.ts.isTypeReferenceNode(node) ? node.typeName.getText(this.source) : node.expression.getText(this.source);
-            return { form: { kind: 'named', name }, children: arguments_.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
+            const reference = ts_morph_1.ts.isTypeReferenceNode(node) ? node.typeName : node.expression;
+            return { form: { kind: 'named', name: reference.getText(this.source), target: this.typeTarget(reference) }, children: arguments_.map((child, index) => this.typeTree(child, [...position, index], limitations)) };
         }
         if (ts_morph_1.ts.isUnionTypeNode(node) || ts_morph_1.ts.isIntersectionTypeNode(node))
             return {
@@ -227570,7 +227597,7 @@ class TypeScriptExtractor {
             ts_morph_1.ts.SyntaxKind.AnyKeyword, ts_morph_1.ts.SyntaxKind.UnknownKeyword, ts_morph_1.ts.SyntaxKind.NeverKeyword, ts_morph_1.ts.SyntaxKind.ObjectKeyword,
             ts_morph_1.ts.SyntaxKind.UndefinedKeyword, ts_morph_1.ts.SyntaxKind.BigIntKeyword, ts_morph_1.ts.SyntaxKind.SymbolKeyword, ts_morph_1.ts.SyntaxKind.ThisType].includes(node.kind)
             || (ts_morph_1.ts.isLiteralTypeNode(node) && node.literal.kind === ts_morph_1.ts.SyntaxKind.NullKeyword)) {
-            return { form: { kind: 'named', name: node.getText(this.source) }, children: [] };
+            return { form: { kind: 'named', name: node.getText(this.source), target: { kind: 'unresolved', reason: 'unobserved' } }, children: [] };
         }
         return this.unsupportedType(node, position, limitations);
     }
@@ -227799,7 +227826,7 @@ class TypeScriptExtractor {
         const cached = this.enumBackingTypes.get(node);
         if (cached !== undefined)
             return cached;
-        let previous = this.namedType('number');
+        let previous = this.namedType('number', { kind: 'unresolved', reason: 'unobserved' });
         for (const member of node.parent.members) {
             previous = this.readEnumBackingType(member, previous);
             this.enumBackingTypes.set(member, previous);
@@ -227813,11 +227840,11 @@ class TypeScriptExtractor {
         const value = node.initializer;
         if (value !== undefined) {
             if (ts_morph_1.ts.isStringLiteral(value) || ts_morph_1.ts.isNoSubstitutionTemplateLiteral(value))
-                return this.namedType('string');
+                return this.namedType('string', { kind: 'unresolved', reason: 'unobserved' });
             if (ts_morph_1.ts.isNumericLiteral(value) || (ts_morph_1.ts.isPrefixUnaryExpression(value)
                 && (value.operator === ts_morph_1.ts.SyntaxKind.PlusToken || value.operator === ts_morph_1.ts.SyntaxKind.MinusToken)
                 && ts_morph_1.ts.isNumericLiteral(value.operand)))
-                return this.namedType('number');
+                return this.namedType('number', { kind: 'unresolved', reason: 'unobserved' });
         }
         else if (previous.root.form.kind === 'named' && previous.root.form.name === 'number') {
             return previous;
@@ -227825,7 +227852,7 @@ class TypeScriptExtractor {
         const limitations = [];
         return { root: this.unsupportedType(value === undefined ? node : value, [], limitations), limitations };
     }
-    namedType(name) { return { root: { form: { kind: 'named', name }, children: [] }, limitations: [] }; }
+    namedType(name, target) { return { root: { form: { kind: 'named', name, target }, children: [] }, limitations: [] }; }
     propertyType(node) {
         if (ts_morph_1.ts.isEnumMember(node))
             return this.type(undefined);
@@ -227860,7 +227887,7 @@ class TypeScriptExtractor {
         const identity = this.propertyIdentity(node, owner.declaration_id);
         const optional = (ts_morph_1.ts.isPropertyDeclaration(node) || ts_morph_1.ts.isPropertySignature(node) || ts_morph_1.ts.isParameter(node)) && node.questionToken !== undefined;
         const placement = this.placement(node);
-        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: ts_morph_1.ts.isEnumMember(node) ? this.namedType(owner.name) : this.propertyType(node),
+        return { declaration_id: identity, owner_declaration_id: owner.declaration_id, name, type: ts_morph_1.ts.isEnumMember(node) ? this.namedType(owner.name, { kind: 'resolved', declaration_id: owner.declaration_id }) : this.propertyType(node),
             payload: ts_morph_1.ts.isEnumMember(node) ? { kind: 'enum_member', backing_type: this.enumBackingType(node) } : { kind: 'ordinary' }, is_optional: optional,
             ...this.symbolMetadata(node), member_kind: this.modifier(node, ts_morph_1.ts.SyntaxKind.StaticKeyword) || ts_morph_1.ts.isEnumMember(node) ? 'static' : 'instance', placement,
             origins: [{ kind: ts_morph_1.ts.isParameter(node) ? 'promoted_parameter' : ts_morph_1.ts.isEnumMember(node) ? 'enum_member'
@@ -227948,7 +227975,10 @@ class TypeScriptExtractor {
             for (const clause of node.heritageClauses === undefined ? [] : node.heritageClauses)
                 for (const type of clause.types) {
                     const reference = type.expression.getText(this.source);
-                    this.relations.push({ source_declaration_id: identity, kind: clause.token === ts_morph_1.ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements', target_reference: reference, target: this.resolve(reference, node), target_type: this.type(type) });
+                    const target_type = this.type(type);
+                    const form = target_type.root.form;
+                    const target = form.kind === 'named' ? form.target : this.resolve(reference, node);
+                    this.relations.push({ source_declaration_id: identity, kind: clause.token === ts_morph_1.ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements', target_reference: reference, target, target_type });
                 }
         return fact;
     }

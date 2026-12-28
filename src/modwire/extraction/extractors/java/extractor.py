@@ -5,8 +5,14 @@ from ....shared.code.models.capabilities.capability_status import CapabilityStat
 from ....shared.code.models.capabilities.fact_capability import FactCapability
 from ....shared.code.models.capabilities.relationship_coverage import RelationshipCoverage
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
+from ....shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ....shared.code.models.declarations.source_namespace_kind import SourceNamespaceKind
+from ....shared.code.models.declarations.source_scope_kind import SourceScopeKind
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
+from ....shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
+from ....shared.code.models.source_types.kind import SourceTypeKind
+from ....shared.code.models.source_types.tuple_element_mode import SourceTupleElementMode
+from ....shared.code.models.source_types.wildcard_bound_kind import SourceWildcardBoundKind
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
@@ -23,15 +29,43 @@ class JavaExtractor(SourceExtractor):
     batch_config: BatchConfig
 
     def __init__(self) -> None:
+        descriptor = ExtractorDescriptor(
+            id="modwire.java.javaparser",
+            version="8",
+            language="java",
+            runtime="java",
+            type_forms={
+                SourceTypeKind.NAMED: CapabilityStatus.PARTIAL,
+                SourceTypeKind.ENUM_MEMBER: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.IMPORTED_MEMBER: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.UNION: CapabilityStatus.PARTIAL,
+                SourceTypeKind.INTERSECTION: CapabilityStatus.PARTIAL,
+                SourceTypeKind.ARRAY: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.TUPLE: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.NULLABLE: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.CALLABLE: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.WILDCARD: CapabilityStatus.SUPPORTED,
+            },
+            named_type_arguments=CapabilityStatus.PARTIAL,
+            named_type_resolution=CapabilityStatus.PARTIAL,
+            callable_parameter_modes={
+                SourceCallableTypeParameterMode.ORDERED: CapabilityStatus.UNSUPPORTED,
+                SourceCallableTypeParameterMode.UNSPECIFIED: CapabilityStatus.UNSUPPORTED,
+            },
+            tuple_element_modes={
+                SourceTupleElementMode.FIXED: CapabilityStatus.UNSUPPORTED,
+                SourceTupleElementMode.REPEATED: CapabilityStatus.UNSUPPORTED,
+            },
+            wildcard_bounds={
+                SourceWildcardBoundKind.UNBOUNDED: CapabilityStatus.SUPPORTED,
+                SourceWildcardBoundKind.UPPER: CapabilityStatus.SUPPORTED,
+                SourceWildcardBoundKind.LOWER: CapabilityStatus.SUPPORTED,
+            },
+        )
         self.runtime = ExtractorRuntime(
             order=3,
             output_format=NativeOutputFormat.INDEXED_JSONL,
-            descriptor=ExtractorDescriptor(
-                id="modwire.java.javaparser",
-                version="7",
-                language="java",
-                runtime="java",
-            ),
+            descriptor=descriptor,
             capabilities=(
                 CapabilityCoverage(
                     capability=FactCapability.SOURCES,
@@ -66,7 +100,7 @@ class JavaExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
-                    status=CapabilityStatus.PARTIAL,
+                    status=descriptor.type_reference_status(),
                     explanation=(
                         "Native types preserve generic arguments, arrays, wildcard bounds, and compositions; "
                         "unsupported children retain local evidence."
@@ -193,17 +227,41 @@ class JavaExtractor(SourceExtractor):
         return {file_id: self.file_import_identities(source_file) for file_id, source_file in files.items()}
 
     def file_import_identities(self, source_file: SourceFile) -> tuple[ImportIdentity, ...]:
-        package = next(
-            (
-                namespace.qualified_name
-                for namespace in source_file.namespaces
-                if namespace.kind is SourceNamespaceKind.PACKAGE
-            ),
-            "",
-        )
         identities = {source_file.import_identity}
-        for declaration in source_file.declarations:
-            name = declaration.name.replace(".", "/")
-            identity = f"{package.replace('.', '/')}/{name}" if package else name
-            identities.add(ImportIdentity(identity))
+        identities.update(ImportIdentity(item.name.replace(".", "/")) for item in source_file.declarations)
         return tuple(sorted(identities, key=str))
+
+    def qualified_type_targets(
+        self, files: dict[FileId, SourceFile]
+    ) -> dict[FileId, dict[str, tuple[DeclarationIdentity, ...]]]:
+        declarations: dict[str, list[DeclarationIdentity]] = {}
+        for source in files.values():
+            for item in source.declarations:
+                if item.placement.lexical_scope.kind is SourceScopeKind.FILE:
+                    declarations.setdefault(item.name, []).append(item.declaration_id)
+        targets: dict[FileId, dict[str, tuple[DeclarationIdentity, ...]]] = {}
+        for file_id, source in files.items():
+            package = "".join(
+                namespace.qualified_name + "."
+                for namespace in source.namespaces
+                if namespace.kind is SourceNamespaceKind.PACKAGE
+            )
+            imports: dict[str, set[str]] = {}
+            for imported in source.imports:
+                for symbol in imported.imported_symbols:
+                    if not symbol.is_star and imported.normalized_path == imported.path.replace(".", "/"):
+                        imports.setdefault(symbol.name, set()).add(str(imported.path))
+            candidates: dict[str, tuple[DeclarationIdentity, ...]] = {}
+            for name in source.external_type_names():
+                root, separator, rest = name.partition(".")
+                if root in imports:
+                    paths = imports[root]
+                    if len(paths) != 1:
+                        candidates[name] = ()
+                        continue
+                    path = next(iter(paths)) + separator + rest
+                else:
+                    path = name if separator else package + name
+                candidates[name] = tuple(declarations[path]) if path in declarations else ()
+            targets[file_id] = candidates
+        return targets

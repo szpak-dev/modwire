@@ -7,6 +7,29 @@ producers:
       version: '1'
       language: fixture
       runtime: fixture
+      type_forms:
+        named: unsupported
+        enum_member: unsupported
+        imported_member: unsupported
+        union: unsupported
+        intersection: unsupported
+        array: unsupported
+        tuple: unsupported
+        nullable: unsupported
+        callable: unsupported
+        wildcard: unsupported
+      named_type_arguments: unsupported
+      named_type_resolution: unsupported
+      callable_parameter_modes:
+        ordered: unsupported
+        unspecified: unsupported
+      tuple_element_modes:
+        fixed: unsupported
+        repeated: unsupported
+      wildcard_bounds:
+        unbounded: unsupported
+        upper: unsupported
+        lower: unsupported
     capabilities:
     - capability: sources
       status: unsupported
@@ -97,6 +120,29 @@ producers:
       version: '1'
       language: fixture
       runtime: fixture
+      type_forms:
+        named: partial
+        enum_member: partial
+        imported_member: partial
+        union: partial
+        intersection: partial
+        array: partial
+        tuple: partial
+        nullable: partial
+        callable: partial
+        wildcard: partial
+      named_type_arguments: partial
+      named_type_resolution: partial
+      callable_parameter_modes:
+        ordered: partial
+        unspecified: partial
+      tuple_element_modes:
+        fixed: partial
+        repeated: partial
+      wildcard_bounds:
+        unbounded: partial
+        upper: partial
+        lower: partial
     capabilities:
     - capability: sources
       status: unsupported

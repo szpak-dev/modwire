@@ -145,7 +145,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -193,7 +197,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -387,7 +395,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "void"
+                "name": "void",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -435,7 +447,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -620,7 +636,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleBase"
+            "name": "ExampleBase",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "java/src/ExampleCapabilityGaps.java",
+                "family": "class",
+                "qualified_name": "example.capability.gaps.ExampleBase",
+                "ordinal": 38654705665,
+                "content_digest": "b12a1280cde724caf3ae2945de0aaad72cba9dba687d65a905c1c7cff4b7ee10"
+              }
+            }
           },
           "children": []
         },

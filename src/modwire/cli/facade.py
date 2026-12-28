@@ -116,13 +116,16 @@ class CliFacade:
             return 1
         if request.batch:
             return self.pipeline.write_parsed_sources(
+                language,
                 (
-                    source.source_id,
-                    self.extraction.parse_source(
-                        language, source.content, str(source.path), str(source.root), source.source_id
-                    ),
-                )
-                for source in request.sources
+                    (
+                        source.source_id,
+                        self.extraction.parse_source(
+                            language, source.content, str(source.path), str(source.root), source.source_id
+                        ),
+                    )
+                    for source in request.sources
+                ),
             )
         source = request.sources[0]
         return self.write_sources(

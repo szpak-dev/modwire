@@ -5,7 +5,12 @@ from ....shared.code.models.capabilities.capability_status import CapabilityStat
 from ....shared.code.models.capabilities.fact_capability import FactCapability
 from ....shared.code.models.capabilities.relationship_coverage import RelationshipCoverage
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
+from ....shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
+from ....shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
+from ....shared.code.models.source_types.kind import SourceTypeKind
+from ....shared.code.models.source_types.tuple_element_mode import SourceTupleElementMode
+from ....shared.code.models.source_types.wildcard_bound_kind import SourceWildcardBoundKind
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
@@ -22,15 +27,43 @@ class PhpExtractor(SourceExtractor):
     batch_config: BatchConfig
 
     def __init__(self) -> None:
+        descriptor = ExtractorDescriptor(
+            id="modwire.php.php-parser",
+            version="9",
+            language="php",
+            runtime="php",
+            type_forms={
+                SourceTypeKind.NAMED: CapabilityStatus.PARTIAL,
+                SourceTypeKind.ENUM_MEMBER: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.IMPORTED_MEMBER: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.UNION: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.INTERSECTION: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.ARRAY: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.TUPLE: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.NULLABLE: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.CALLABLE: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.WILDCARD: CapabilityStatus.UNSUPPORTED,
+            },
+            named_type_arguments=CapabilityStatus.UNSUPPORTED,
+            named_type_resolution=CapabilityStatus.PARTIAL,
+            callable_parameter_modes={
+                SourceCallableTypeParameterMode.ORDERED: CapabilityStatus.UNSUPPORTED,
+                SourceCallableTypeParameterMode.UNSPECIFIED: CapabilityStatus.UNSUPPORTED,
+            },
+            tuple_element_modes={
+                SourceTupleElementMode.FIXED: CapabilityStatus.UNSUPPORTED,
+                SourceTupleElementMode.REPEATED: CapabilityStatus.UNSUPPORTED,
+            },
+            wildcard_bounds={
+                SourceWildcardBoundKind.UNBOUNDED: CapabilityStatus.UNSUPPORTED,
+                SourceWildcardBoundKind.UPPER: CapabilityStatus.UNSUPPORTED,
+                SourceWildcardBoundKind.LOWER: CapabilityStatus.UNSUPPORTED,
+            },
+        )
         self.runtime = ExtractorRuntime(
             order=2,
             output_format=NativeOutputFormat.INDEXED_JSONL,
-            descriptor=ExtractorDescriptor(
-                id="modwire.php.php-parser",
-                version="8",
-                language="php",
-                runtime="php",
-            ),
+            descriptor=descriptor,
             capabilities=(
                 CapabilityCoverage(
                     capability=FactCapability.SOURCES,
@@ -65,7 +98,7 @@ class PhpExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
-                    status=CapabilityStatus.PARTIAL,
+                    status=descriptor.type_reference_status(),
                     explanation=(
                         "Native types preserve names, nullable forms, unions, and intersections; unsupported syntax "
                         "retains local evidence."
@@ -190,10 +223,44 @@ class PhpExtractor(SourceExtractor):
 
         self.batch_config = BatchConfig(
             size=500,
-            parallel_threshold=500,
-            parallel_size=500,
+            parallel_threshold=200,
+            parallel_size=200,
             max_workers=16,
         )
 
     def import_identities(self, files: dict[FileId, SourceFile]) -> dict[FileId, tuple[ImportIdentity, ...]]:
         return {file_id: (source_file.import_identity,) for file_id, source_file in files.items()}
+
+    def qualified_type_targets(
+        self, files: dict[FileId, SourceFile]
+    ) -> dict[FileId, dict[str, tuple[DeclarationIdentity, ...]]]:
+        declarations: dict[str, list[DeclarationIdentity]] = {}
+        for source in files.values():
+            for item in source.declarations:
+                declarations.setdefault(item.name.lower(), []).append(item.declaration_id)
+        targets: dict[FileId, dict[str, tuple[DeclarationIdentity, ...]]] = {}
+        for file_id, source in files.items():
+            aliases: dict[str, list[str]] = {}
+            for imported in source.imports:
+                for symbol in imported.imported_symbols:
+                    alias = symbol.alias if symbol.is_aliased else symbol.name
+                    aliases.setdefault(alias.lower(), []).append(imported.normalized_path.replace("/", ".").lower())
+            candidates: dict[str, tuple[DeclarationIdentity, ...]] = {}
+            for name in source.external_type_names():
+                path = name.lower().replace("\\", ".")
+                root, separator, rest = path.partition(".")
+                if not root:
+                    path = rest
+                elif len(source.namespaces) > 1:
+                    continue
+                elif root in aliases:
+                    if len(aliases[root]) != 1:
+                        continue
+                    path = aliases[root][0] + separator + rest
+                elif source.namespaces:
+                    namespace = source.namespaces[0].qualified_name.lower()
+                    path = namespace + "." + (rest if root == "namespace" else path)
+                if path in declarations:
+                    candidates[name] = tuple(declarations[path])
+            targets[file_id] = candidates
+        return targets

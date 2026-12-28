@@ -8,6 +8,10 @@ from ....shared.code.models.capabilities.fact_capability import FactCapability
 from ....shared.code.models.capabilities.relationship_coverage import RelationshipCoverage
 from ....shared.code.models.capabilities.relationship_family import RelationshipFamily
 from ....shared.code.models.maps.extractor_descriptor import ExtractorDescriptor
+from ....shared.code.models.source_types.callable_parameter_mode import SourceCallableTypeParameterMode
+from ....shared.code.models.source_types.kind import SourceTypeKind
+from ....shared.code.models.source_types.tuple_element_mode import SourceTupleElementMode
+from ....shared.code.models.source_types.wildcard_bound_kind import SourceWildcardBoundKind
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
@@ -28,15 +32,43 @@ class PythonExtractor(SourceExtractor):
 
     def __init__(self, identities: PythonImportIdentityPolicy) -> None:
         self.identities = identities
+        descriptor = ExtractorDescriptor(
+            id="modwire.python.ast",
+            version="14",
+            language="python",
+            runtime="python",
+            type_forms={
+                SourceTypeKind.NAMED: CapabilityStatus.PARTIAL,
+                SourceTypeKind.ENUM_MEMBER: CapabilityStatus.PARTIAL,
+                SourceTypeKind.IMPORTED_MEMBER: CapabilityStatus.PARTIAL,
+                SourceTypeKind.UNION: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.INTERSECTION: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.ARRAY: CapabilityStatus.UNSUPPORTED,
+                SourceTypeKind.TUPLE: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.NULLABLE: CapabilityStatus.SUPPORTED,
+                SourceTypeKind.CALLABLE: CapabilityStatus.PARTIAL,
+                SourceTypeKind.WILDCARD: CapabilityStatus.UNSUPPORTED,
+            },
+            named_type_arguments=CapabilityStatus.PARTIAL,
+            named_type_resolution=CapabilityStatus.PARTIAL,
+            callable_parameter_modes={
+                SourceCallableTypeParameterMode.ORDERED: CapabilityStatus.SUPPORTED,
+                SourceCallableTypeParameterMode.UNSPECIFIED: CapabilityStatus.SUPPORTED,
+            },
+            tuple_element_modes={
+                SourceTupleElementMode.FIXED: CapabilityStatus.SUPPORTED,
+                SourceTupleElementMode.REPEATED: CapabilityStatus.SUPPORTED,
+            },
+            wildcard_bounds={
+                SourceWildcardBoundKind.UNBOUNDED: CapabilityStatus.UNSUPPORTED,
+                SourceWildcardBoundKind.UPPER: CapabilityStatus.UNSUPPORTED,
+                SourceWildcardBoundKind.LOWER: CapabilityStatus.UNSUPPORTED,
+            },
+        )
         self.runtime = ExtractorRuntime(
             order=0,
             output_format=NativeOutputFormat.INDEXED_JSONL,
-            descriptor=ExtractorDescriptor(
-                id="modwire.python.ast",
-                version="13",
-                language="python",
-                runtime="python",
-            ),
+            descriptor=descriptor,
             capabilities=(
                 CapabilityCoverage(
                     capability=FactCapability.SOURCES,
@@ -71,7 +103,7 @@ class PythonExtractor(SourceExtractor):
                 ),
                 CapabilityCoverage(
                     capability=FactCapability.TYPE_REFERENCES,
-                    status=CapabilityStatus.PARTIAL,
+                    status=descriptor.type_reference_status(),
                     explanation=(
                         "Native annotations preserve named arguments, unions, tuples, nullable and callable forms; "
                         "unsupported children retain local evidence."
@@ -197,7 +229,7 @@ class PythonExtractor(SourceExtractor):
 
         self.batch_config = BatchConfig(
             size=500,
-            parallel_threshold=1000,
+            parallel_threshold=500,
             parallel_size=1000,
             max_workers=4,
             planner=BatchPlannerKind.BALANCED,

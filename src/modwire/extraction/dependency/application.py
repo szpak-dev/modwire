@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from wireup import injectable
 
+from ...shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ...shared.code.models.dependencies.dependency_graph import DependencyGraph
 from ...shared.code.models.sources.file_id import FileId
 from ...shared.code.models.sources.import_identity import ImportIdentity
@@ -19,6 +20,9 @@ class DependencyApplication:
         return self.builder.build(files)
 
     def resolve(
-        self, files: dict[FileId, SourceFile], identities: dict[FileId, tuple[ImportIdentity, ...]]
+        self,
+        files: dict[FileId, SourceFile],
+        identities: dict[FileId, tuple[ImportIdentity, ...]],
+        qualified: dict[FileId, dict[str, tuple[DeclarationIdentity, ...]]],
     ) -> dict[FileId, SourceFile]:
-        return self.resolver.resolve(files, identities)
+        return self.resolver.resolve(files, identities, qualified)

@@ -1,5 +1,9 @@
 #!@PYTHON@
 import sys
+
+if "--batch" in sys.argv:
+    sys.stdin.buffer.read()
+
 if '--version' in sys.argv:
     print('example 1')
 else:

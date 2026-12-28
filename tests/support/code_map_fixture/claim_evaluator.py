@@ -1,30 +1,21 @@
 import json
 from collections import Counter
+from functools import cached_property
 from typing import assert_never
-
-from pydantic import TypeAdapter
 
 from modwire.application import (
     CapabilityStatus,
     CodeMap,
     CodeMapProducer,
-    DeclarationIdentity,
     ExtractorDescriptor,
     FactCapability,
     FileId,
-    FileInventoryCoverage,
     ImplementationManifest,
-    MemberInventoryCoverage,
     RelationshipFamily,
-    SourceDeclarationRelation,
-    SourceExport,
     SourceFile,
     SourceParameter,
-    SourcePlacement,
-    SourceSignature,
     SourceTypeKind,
     SourceTypeObservation,
-    SourceUnresolvedMethod,
 )
 
 from .claim_result import ClaimResult
@@ -39,7 +30,6 @@ from .language_capability_matrix.oracle.binding import LanguageScenarioBinding
 from .language_capability_matrix.oracle.catalog import FixtureScenarioCatalog
 from .language_capability_matrix.oracle.identities import FixtureSourceIdentities
 from .language_capability_matrix.oracle.model_gap import ModelGapExpectation
-from .language_capability_matrix.oracle.observation import PublicFactObservation
 from .language_capability_matrix.oracle.ownership import FixtureSourceOwnership
 from .language_capability_matrix.oracle.property_type import PropertyTypeExpectation
 from .language_capability_matrix.oracle.scenario_kind import ScenarioKind
@@ -50,11 +40,16 @@ from .language_capability_matrix.values.enums.type_slot_role import TypeSlotRole
 from .language_capability_matrix.values.names.identifier import Identifier
 from .language_capability_matrix.values.names.language_id import LanguageId
 from .language_capability_matrix.values.names.scenario_id import ScenarioId
+from .observation_serializers import ObservationSerializers
 from .scenario_contract_error import ScenarioContractError
 from .scenario_violation import ScenarioViolation
 
 
 class FixtureClaimEvaluator:
+    @cached_property
+    def serializers(self) -> ObservationSerializers:
+        return ObservationSerializers()
+
     def evaluate_obligations(
         self,
         catalog: FixtureScenarioCatalog,
@@ -86,7 +81,7 @@ class FixtureClaimEvaluator:
                     if not contradictory:
                         continue
                     expected = applicability.reason
-                    actual = TypeAdapter(tuple[ClaimResult, ...]).dump_json(contradictory).decode()
+                    actual = self.serializers.claim_results.dump_json(contradictory).decode()
                     discrepancy = Discrepancy.INVALID_EVIDENCE
                 evaluated[language][ScenarioId(f"obligation-{conclusion}")] = (
                     ClaimResult(
@@ -214,8 +209,8 @@ class FixtureClaimEvaluator:
             *(
                 self.compare(
                     fact.model_dump_json(),
-                    TypeAdapter(PublicFactObservation).dump_json(fact.read_expected(expected)).decode(),
-                    TypeAdapter(PublicFactObservation).dump_json(fact.read_actual(code_map, identities)).decode(),
+                    self.serializers.observations.dump_json(fact.read_expected(expected)).decode(),
+                    self.serializers.observations.dump_json(fact.read_actual(code_map, identities)).decode(),
                     Discrepancy.INCORRECT,
                     (Conclusion.CONTRACT,),
                     95,
@@ -657,12 +652,10 @@ class FixtureClaimEvaluator:
         )
         ownership = self.compare(
             f"{source.file_id}:{Conclusion.OWNERSHIP}:exact member owners",
-            TypeAdapter(tuple[tuple[DeclarationIdentity, DeclarationIdentity], ...])
-            .dump_json(tuple(sorted(expected.owners, key=lambda item: item[0].ordinal)))
-            .decode(),
-            TypeAdapter(tuple[tuple[DeclarationIdentity, DeclarationIdentity], ...])
-            .dump_json(tuple(sorted(owners, key=lambda item: item[0].ordinal)))
-            .decode(),
+            self.serializers.owners.dump_json(
+                tuple(sorted(expected.owners, key=lambda item: item[0].ordinal))
+            ).decode(),
+            self.serializers.owners.dump_json(tuple(sorted(owners, key=lambda item: item[0].ordinal))).decode(),
             Discrepancy.WRONG_OWNER,
             (Conclusion.OWNERSHIP,),
             81,
@@ -670,17 +663,15 @@ class FixtureClaimEvaluator:
         signatures = tuple(
             self.compare(
                 f"{source.file_id}:{Conclusion.CALLABLES}:{name.value}:signatures",
-                TypeAdapter(tuple[SourceSignature, ...]).dump_json(items).decode(),
-                TypeAdapter(tuple[SourceSignature, ...])
-                .dump_json(
+                self.serializers.signatures.dump_json(items).decode(),
+                self.serializers.signatures.dump_json(
                     tuple(
                         item
                         for declaration in source.declarations
                         if declaration.declaration_id.qualified_name == name.value
                         for item in declaration.signatures
                     )
-                )
-                .decode(),
+                ).decode(),
                 Discrepancy.INCORRECT,
                 (Conclusion.CALLABLES,),
                 106,
@@ -690,12 +681,10 @@ class FixtureClaimEvaluator:
         parameters = tuple(
             self.compare(
                 f"{source.file_id}:{Conclusion.PARAMETERS}:{name.value}",
-                TypeAdapter(tuple[tuple[SourceParameter, ...], ...]).dump_json((items,)).decode(),
-                TypeAdapter(tuple[tuple[SourceParameter, ...], ...])
-                .dump_json(
+                self.serializers.parameters.dump_json((items,)).decode(),
+                self.serializers.parameters.dump_json(
                     tuple(callable_.parameters for callable_ in callables if callable_.qualified_name == name.value)
-                )
-                .decode(),
+                ).decode(),
                 Discrepancy.INCORRECT
                 if any(item.qualified_name == name.value for item in callables)
                 else Discrepancy.MISSING,
@@ -707,10 +696,10 @@ class FixtureClaimEvaluator:
         returns = tuple(
             self.compare(
                 f"{source.file_id}:{Conclusion.TYPES}:{name.value}",
-                TypeAdapter(tuple[SourceTypeObservation, ...]).dump_json((type_,)).decode(),
-                TypeAdapter(tuple[SourceTypeObservation, ...])
-                .dump_json(tuple(item.return_type for item in callables if item.qualified_name == name.value))
-                .decode(),
+                self.serializers.types.dump_json((type_,)).decode(),
+                self.serializers.types.dump_json(
+                    tuple(item.return_type for item in callables if item.qualified_name == name.value)
+                ).decode(),
                 Discrepancy.INCORRECT,
                 (Conclusion.TYPES,),
                 106,
@@ -720,9 +709,8 @@ class FixtureClaimEvaluator:
         property_types = tuple(
             self.compare(
                 f"{source.file_id}:{Conclusion.PROPERTIES}:{item.owner.value}.{item.name.value}:type evidence",
-                TypeAdapter(tuple[PropertyTypeExpectation, ...]).dump_json((item,)).decode(),
-                TypeAdapter(tuple[PropertyTypeExpectation, ...])
-                .dump_json(
+                self.serializers.properties.dump_json((item,)).decode(),
+                self.serializers.properties.dump_json(
                     tuple(
                         PropertyTypeExpectation(
                             owner=item.owner,
@@ -737,8 +725,7 @@ class FixtureClaimEvaluator:
                         for property_ in declaration.properties
                         if property_.name == item.name.value
                     )
-                )
-                .decode(),
+                ).decode(),
                 Discrepancy.INCORRECT,
                 (Conclusion.PROPERTIES, Conclusion.TYPES),
                 114,
@@ -774,56 +761,50 @@ class FixtureClaimEvaluator:
             ),
             self.compare(
                 f"{source.file_id}:{Conclusion.OWNERSHIP}:unresolved methods",
-                TypeAdapter(tuple[SourceUnresolvedMethod, ...]).dump_json(expected.unresolved_methods).decode(),
-                TypeAdapter(tuple[SourceUnresolvedMethod, ...]).dump_json(source.unresolved_methods).decode(),
+                self.serializers.unresolved_methods.dump_json(expected.unresolved_methods).decode(),
+                self.serializers.unresolved_methods.dump_json(source.unresolved_methods).decode(),
                 Discrepancy.INCORRECT,
                 (Conclusion.OWNERSHIP,),
                 81,
             ),
             self.compare(
                 f"{source.file_id}:{Conclusion.DECLARATIONS}:placements",
-                TypeAdapter(tuple[tuple[DeclarationIdentity, SourcePlacement], ...])
-                .dump_json(expected.placements)
-                .decode(),
-                TypeAdapter(tuple[tuple[DeclarationIdentity, SourcePlacement], ...])
-                .dump_json(source.declaration_placements())
-                .decode(),
+                self.serializers.placements.dump_json(expected.placements).decode(),
+                self.serializers.placements.dump_json(source.declaration_placements()).decode(),
                 Discrepancy.INCORRECT,
                 (Conclusion.DECLARATIONS, Conclusion.OWNERSHIP),
                 81,
             ),
             self.compare(
                 f"{source.file_id}:{Conclusion.QUALIFIERS}:exports",
-                TypeAdapter(tuple[SourceExport, ...]).dump_json(expected.exports).decode(),
-                TypeAdapter(tuple[SourceExport, ...]).dump_json(tuple(source.exports)).decode(),
+                self.serializers.exports.dump_json(expected.exports).decode(),
+                self.serializers.exports.dump_json(tuple(source.exports)).decode(),
                 Discrepancy.INCORRECT,
                 (Conclusion.QUALIFIERS,),
                 81,
             ),
             self.compare(
                 f"{source.file_id}:{Conclusion.RELATIONSHIPS}:targets",
-                TypeAdapter(tuple[SourceDeclarationRelation, ...]).dump_json(expected.relations).decode(),
-                TypeAdapter(tuple[SourceDeclarationRelation, ...]).dump_json(source.declaration_relations).decode(),
+                self.serializers.relations.dump_json(expected.relations).decode(),
+                self.serializers.relations.dump_json(source.declaration_relations).decode(),
                 Discrepancy.INCORRECT,
                 (Conclusion.RELATIONSHIPS,),
                 81,
             ),
             self.compare(
                 f"{source.file_id}:{Conclusion.COMPLETENESS}:file inventories",
-                TypeAdapter(FileInventoryCoverage).dump_json(expected.inventory).decode(),
-                TypeAdapter(FileInventoryCoverage).dump_json(source.inventory).decode(),
+                self.serializers.file_inventories.dump_json(expected.inventory).decode(),
+                self.serializers.file_inventories.dump_json(source.inventory).decode(),
                 Discrepancy.FALSE_COMPLETENESS,
                 (Conclusion.COMPLETENESS,),
                 104,
             ),
             self.compare(
                 f"{source.file_id}:{Conclusion.COMPLETENESS}:member inventories",
-                TypeAdapter(tuple[tuple[DeclarationIdentity, MemberInventoryCoverage], ...])
-                .dump_json(expected.member_inventories)
-                .decode(),
-                TypeAdapter(tuple[tuple[DeclarationIdentity, MemberInventoryCoverage], ...])
-                .dump_json(tuple((item.declaration_id, item.inventory) for item in source.declarations))
-                .decode(),
+                self.serializers.member_inventories.dump_json(expected.member_inventories).decode(),
+                self.serializers.member_inventories.dump_json(
+                    tuple((item.declaration_id, item.inventory) for item in source.declarations)
+                ).decode(),
                 Discrepancy.FALSE_COMPLETENESS,
                 (Conclusion.COMPLETENESS,),
                 104,

@@ -208,7 +208,7 @@ class BatchSourceReader(SourceReader):
         try:
             with TemporaryFile() as diagnostics:
                 with subprocess.Popen(
-                    command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=diagnostics
+                    command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=diagnostics, bufsize=65536
                 ) as process:
                     reuse = ValueReuse[ImmutableCodeValue | ImmutableCodeRecord](
                         indexed=runtime.output_format is NativeOutputFormat.INDEXED_JSONL

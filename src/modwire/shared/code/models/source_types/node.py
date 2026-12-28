@@ -43,6 +43,10 @@ class SourceTypeNode(ImmutableCodeValue):
     def required_limitation_paths(self) -> frozenset[tuple[int, ...]]:
         """Child-index paths that require explicit type limitations."""
 
+        if not self.children:
+            if self.form.kind is SourceTypeKind.UNSUPPORTED or self.form.kind is SourceTypeKind.IMPORTED_MEMBER:
+                return frozenset(((),))
+            return frozenset()
         required: set[tuple[int, ...]] = set()
         pending: list[tuple[SourceTypeNode, tuple[int, ...]]] = [(self, ())]
         while pending:

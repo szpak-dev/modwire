@@ -15,6 +15,7 @@ from ..values.source_class_property import SourceClassProperty
 from ..values.source_property_payload_kind import SourcePropertyPayloadKind
 from .declaration_identity import DeclarationIdentity
 from .source_alias_declaration_payload import SourceAliasDeclarationPayload
+from .source_binding_kind import SourceBindingKind
 from .source_declaration_payload_kind import SourceDeclarationPayloadKind
 from .source_object_alias_declaration_payload import SourceObjectAliasDeclarationPayload
 from .source_ordinary_declaration_payload import SourceOrdinaryDeclarationPayload
@@ -80,6 +81,8 @@ class SourceDeclaration(SourceSymbol):
                 if (
                     self.kind is not SourceSymbolKind.ENUM
                     or form.kind is not SourceTypeKind.NAMED
+                    or form.target.kind is not SourceBindingKind.RESOLVED
+                    or form.target.declaration_id != self.declaration_id
                     or form.name != self.name
                     or property_.type.root.children
                 ):

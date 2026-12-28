@@ -25,7 +25,7 @@ class BalancedSourceBatchPlanner(SourceBatchPlanner):
             )
         if config.parallel_size <= 0:
             raise PipelineValidationError(PipelineViolation.INVALID_PARALLEL_SIZE, str(config.parallel_size))
-        worker_count = min(config.max_workers, len(sources))
+        worker_count = min(config.max_workers, len(sources), 1 + len(sources) // config.parallel_threshold)
         minimum_batch_count = (len(sources) + config.parallel_size - 1) // config.parallel_size
         batch_count = max(worker_count, minimum_batch_count)
         complete_wave_count = ((batch_count + worker_count - 1) // worker_count) * worker_count

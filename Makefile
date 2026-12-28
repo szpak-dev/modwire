@@ -3,6 +3,7 @@ BUILD_DIR := $(DEV_DIR)/build
 DIST_DIR := $(DEV_DIR)/dist
 EGG_INFO_DIR := src/modwire.egg-info
 PROJECT_ROOT := $(CURDIR)
+TEST_WORKERS ?= auto
 BIG_PROJECT_ARGS ?=
 
 export PYTHONPYCACHEPREFIX := $(PROJECT_ROOT)/$(DEV_DIR)/cache/python
@@ -24,7 +25,7 @@ type-check:
 
 test: docs-links
 	mkdir -p $(DEV_DIR)/testing
-	uv run pytest
+	uv run pytest -n $(TEST_WORKERS) --maxprocesses=4 --dist=loadfile
 
 extraction-matrix:
 	uv run python -m tests.support.extraction_matrix . $(DEV_DIR)/reports/extraction-matrix.json

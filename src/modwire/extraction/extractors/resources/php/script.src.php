@@ -183,7 +183,7 @@ function type_annotation(Node|Name|string|null $type): string {
 
 final class PhpSourceTypeReader {
     private ?NativeValueReference $absent = null;
-    public function __construct(private readonly NativeSourceRecord $record, private readonly string $content) {}
+    public function __construct(private readonly NativeSourceRecord $record, private readonly string $content, private readonly array $classes) {}
 
     public function read(?Node $type): NativeValueReference {
         if ($type === null && $this->absent !== null) return $this->absent;
@@ -194,8 +194,29 @@ final class PhpSourceTypeReader {
         return $value;
     }
 
-    public function named(string $name): NativeValueReference {
-        $node = $this->record->value('type_nodes', ['form' => ['kind' => 'named', 'name' => $name], 'children' => []]);
+    public function relation(NativeValueReference $identity, string $kind, Name $target): array {
+        $type = $this->read($target);
+        $form = $type['root']['form'];
+        return ['source_declaration_id' => $identity, 'kind' => $kind, 'target_reference' => $form['name'],
+            'target_type' => $type, 'target' => $form['target']];
+    }
+
+    private function binding(Node $type): NativeValueReference {
+        if ($type instanceof Node\Identifier) return $this->record->value('targets', ['kind' => 'unresolved', 'reason' => 'unobserved']);
+        $resolved = $type->getAttribute('resolvedName');
+        if (!$resolved instanceof Name || $resolved->isSpecialClassName()) {
+            return $this->record->value('targets', ['kind' => 'unresolved', 'reason' => 'dynamic']);
+        }
+        $name = strtolower($resolved->toString());
+        if (!isset($this->classes[$name])) return $this->record->value('targets', ['kind' => 'unresolved', 'reason' => 'external']);
+        $matches = $this->classes[$name];
+        if (count($matches) !== 1) return $this->record->value('targets', ['kind' => 'unresolved', 'reason' => 'ambiguous']);
+        return $this->record->value('targets', ['kind' => 'resolved', 'declaration_id' => $matches[0]]);
+    }
+
+    public function named(NativeValueReference $owner): NativeValueReference {
+        $target = $this->record->value('targets', ['kind' => 'resolved', 'declaration_id' => $owner]);
+        $node = $this->record->value('type_nodes', ['form' => ['kind' => 'named', 'name' => $owner['qualified_name'], 'target' => $target], 'children' => []]);
         return $this->record->value('types', ['root' => $node, 'limitations' => []]);
     }
 
@@ -204,7 +225,13 @@ final class PhpSourceTypeReader {
         if ($type === null) {
             $form = ['kind' => 'absent'];
         } elseif ($type instanceof Name || $type instanceof Node\Identifier) {
-            $form = ['kind' => 'named', 'name' => type_annotation($type)];
+            $name = source_text($type, $this->content);
+            $form = ['kind' => 'named', 'name' => $name, 'target' => $this->binding($type)];
+            if ($type instanceof Node\Identifier && strtolower($name) === 'callable') {
+                $limitations[] = ['node_path' => $path, 'reason' => 'callable_signature_unavailable',
+                    'location' => ['kind' => 'source', 'start_line' => $type->getStartLine(), 'end_line' => $type->getEndLine()],
+                    'syntax' => ['kind' => 'observed', 'expression' => $name]];
+            }
         } elseif ($type instanceof Node\NullableType) {
             $form = ['kind' => 'nullable'];
             $children[] = $this->node($type->type, [...$path, 0], $limitations);
@@ -377,7 +404,7 @@ final class NativeSourceRecord {
 
     private function typeKey(array $document): string {
         $kind = $document['form']['kind'];
-        if ($kind === 'named') return 'named:' . $document['form']['name'];
+        if ($kind === 'named') return 'named:' . spl_object_id($document['form']['target']) . ':' . $document['form']['name'];
         $key = $kind;
         foreach ($document['children'] as $child) $key .= ':' . spl_object_id($child);
         return $key;
@@ -428,7 +455,6 @@ final class PhpStructuralIndex {
 
     public function __construct(public readonly string $sourceId, public readonly string $contentDigest, public readonly string $content, array $nodes) {
         $this->record = new NativeSourceRecord($sourceId, $contentDigest);
-        $this->types = new PhpSourceTypeReader($this->record, $content);
         walk_nodes($nodes, function (Node $node, array $parents): void {
             $id = spl_object_id($node);
             $this->nodes[$id] = $node;
@@ -474,9 +500,15 @@ final class PhpStructuralIndex {
                 $this->identities[spl_object_id($node)] = $this->createIdentity('value', $this->qualifiedName($node->name->toString(), $node), $node);
             }
         });
+        $classes = [];
         foreach ($this->identities as $key => $identity) {
             $this->identitiesByQualifiedName[$identity['qualified_name']][] = $key;
+            $node = $this->nodes[$key];
+            if ($node instanceof Stmt\ClassLike && $node->namespacedName !== null) {
+                $classes[strtolower($node->namespacedName->toString())][] = $identity;
+            }
         }
+        $this->types = new PhpSourceTypeReader($this->record, $content, $classes);
     }
 
     public function visit(callable $callback): void {
@@ -813,12 +845,11 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
                 }
             } elseif ($member instanceof Stmt\EnumCase && $node instanceof Stmt\Enum_) {
                 $properties[] = source_property_entry($index, $identity, $member->name->toString(), $member,
-                    $index->types->named($identity['qualified_name']),
+                    $index->types->named($identity),
                     $index->record->value('property_payloads', ['kind' => 'enum_member', 'backing_type' => $index->types->read($node->scalarType)]),
                     false, 'public', 'static', $member, 'enum_member', $member->expr);
             } elseif ($member instanceof Stmt\TraitUse) {
-                foreach ($member->traits as $trait) $relations[] = ['source_declaration_id' => $identity,
-                    'kind' => 'uses_trait', 'target_reference' => $trait->toString(), 'target_type' => $index->types->read($trait), 'target' => $index->resolve($trait->toString(), $node)];
+                foreach ($member->traits as $trait) $relations[] = $index->types->relation($identity, 'uses_trait', $trait);
             }
         }
         $methods = [];
@@ -841,8 +872,7 @@ function collect_definitions(PhpStructuralIndex $index, array $callables): array
         } elseif ($node instanceof Stmt\Enum_) {
             foreach ($node->implements as $target) $targets[] = ['implements', $target];
         }
-        foreach ($targets as [$relationKind, $target]) $relations[] = ['source_declaration_id' => $identity,
-            'kind' => $relationKind, 'target_reference' => $target->toString(), 'target_type' => $index->types->read($target), 'target' => $index->resolve($target->toString(), $node)];
+        foreach ($targets as [$relationKind, $target]) $relations[] = $index->types->relation($identity, $relationKind, $target);
         $declarations[] = ['declaration_id' => $identity, 'kind' => $kind, 'name' => $identity['qualified_name'],
             ...symbol_metadata($identity['qualified_name'], 'public', $node, $index->record), 'declaration_annotations' => declaration_annotations($node),
             'type_parameters' => [], 'payload' => $index->record->state('declaration_payloads', 'kind', 'ordinary'),
@@ -1030,6 +1060,8 @@ function extract_file(Parser $parser, string $path, ?string $sourceId = null, ?s
 
     try {
         $nodes = $parser->parse($content) ?? [];
+        $resolver = new \PhpParser\NodeVisitor\NameResolver(null, ['replaceNodes' => false]);
+        $nodes = (new \PhpParser\NodeTraverser($resolver))->traverse($nodes);
     } catch (Error $error) {
         if ($error->getStartLine() < 1 || !$error->hasColumnInfo()) {
             throw new PhpExtractorInvariantFailure("PHP parser omitted the source parse location for {$path}.", previous: $error);

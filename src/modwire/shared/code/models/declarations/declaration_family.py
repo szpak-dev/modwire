@@ -14,3 +14,11 @@ class DeclarationFamily(StrEnum):
     CALLABLE = "callable"
     SIGNATURE = "signature"
     CALLABLE_ALIAS = "callable_alias"
+
+    def is_type(self) -> bool:
+        return self in (
+            DeclarationFamily.CLASS,
+            DeclarationFamily.ABSTRACT_CLASS,
+            DeclarationFamily.INTERFACE,
+            DeclarationFamily.TYPE,
+        )

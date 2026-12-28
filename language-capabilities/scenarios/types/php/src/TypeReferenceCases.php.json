@@ -212,7 +212,17 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "ExampleType"
+                "name": "ExampleType",
+                "target": {
+                  "kind": "resolved",
+                  "declaration_id": {
+                    "source_id": "php/src/TypeReferenceCases.php",
+                    "family": "class",
+                    "qualified_name": "ExampleType",
+                    "ordinal": 8,
+                    "content_digest": "ffab96c8df4f862c28dfee2474a88cbc2ec82ab565a7ed36a2db576952cadb42"
+                  }
+                }
               },
               "children": []
             },
@@ -239,14 +249,22 @@
                 {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
                 {
                   "form": {
                     "kind": "named",
-                    "name": "int"
+                    "name": "int",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 }
@@ -291,7 +309,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleResult"
+            "name": "ExampleResult",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/TypeReferenceCases.php",
+                "family": "class",
+                "qualified_name": "ExampleResult",
+                "ordinal": 29,
+                "content_digest": "ffab96c8df4f862c28dfee2474a88cbc2ec82ab565a7ed36a2db576952cadb42"
+              }
+            }
           },
           "children": []
         },

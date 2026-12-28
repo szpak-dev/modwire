@@ -153,11 +153,7 @@ class RubySourceExtractor
 
     index_nodes(parsed.value, "", nil)
     collect_body(parsed.value.statements, "", nil, {"kind" => "file"}, nil, :unresolved)
-    @relations.each do |item|
-      source = item.fetch("source_declaration_id")
-      item["target"] = resolve_reference(item.fetch("target_reference"), source.fetch("qualified_name"))
-      item["target_reference"] = text_reference(item.fetch("target_reference"))
-    end
+    @relations.map! { |identity, kind, target| relation(identity, kind, target) }
     callable_values = []
     anonymous_callables = []
     @callable_facts.each do |fact|
@@ -287,7 +283,7 @@ class RubySourceExtractor
         @namespaces << {"kind" => "module", "declaration_id" => identity("namespace", name, ordinal(statement.location)),
                        "placement" => fact.fetch("placement")}
       elsif statement.superclass
-        @relations << relation(fact.fetch("declaration_id"), "extends", statement.superclass)
+        @relations << [fact.fetch("declaration_id"), "extends", statement.superclass]
       end
       collect_body(statement.body, name, fact, declaration_scope(fact.fetch("declaration_id")), nil, :static)
       return visibility
@@ -725,7 +721,7 @@ class RubySourceExtractor
 
     arguments(node).each do |argument|
       reference = constant_reference(argument)
-      @relations << relation(declaration_id, kind, argument) unless reference.nil?
+      @relations << [declaration_id, kind, argument] unless reference.nil?
     end
   end
 
@@ -974,19 +970,23 @@ class RubySourceExtractor
     syntax = target.slice
     syntax_reference = text_reference(syntax)
     if reference.nil?
+      binding = target_fact({"kind" => "unresolved", "reason" => "dynamic"})
       form = {"kind" => "unsupported"}
       limitations = [{"node_path" => [], "reason" => "unsupported_syntax",
         "location" => {"kind" => "source", "start_line" => target.location.start_line, "end_line" => target.location.end_line},
         "syntax" => {"kind" => "observed", "expression" => syntax_reference}}]
     else
-      form = {"kind" => "named", "name" => syntax_reference}
+      owner = identity.fetch("qualified_name")
+      owner = owner.rpartition(".").first if kind == "extends"
+      binding = resolve_reference(reference, owner)
+      form = {"kind" => "named", "name" => syntax_reference, "target" => binding}
       limitations = []
     end
     node = @type_node_values.fetch(form) do
       @type_node_values[form] = @type_nodes.add({"form" => form, "children" => []})
     end
     type = @types.add({"root" => node, "limitations" => limitations})
-    {"source_declaration_id" => identity, "kind" => kind, "target_reference" => syntax, "target_type" => type}
+    {"source_declaration_id" => identity, "kind" => kind, "target_reference" => syntax_reference, "target_type" => type, "target" => binding}
   end
 
   def text_reference(text)

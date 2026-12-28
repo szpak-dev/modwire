@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from wireup import injectable
 
+from ....shared.code.models.declarations.declaration_identity import DeclarationIdentity
 from ....shared.code.models.dependencies.source_dependency_resolution import SourceDependencyResolution
 from ....shared.code.models.sources.file_id import FileId
 from ....shared.code.models.sources.import_crossing_type import ImportCrossingType
@@ -20,7 +21,10 @@ class SourceImportResolver(ImportResolver):
     members: ImportedMemberResolver
 
     def resolve(
-        self, files: dict[FileId, SourceFile], identities: dict[FileId, tuple[ImportIdentity, ...]]
+        self,
+        files: dict[FileId, SourceFile],
+        identities: dict[FileId, tuple[ImportIdentity, ...]],
+        qualified: dict[FileId, dict[str, tuple[DeclarationIdentity, ...]]],
     ) -> dict[FileId, SourceFile]:
         normalizer = ImportIdentityNormalizer()
         modules = ImportIdentityIndex()
@@ -41,7 +45,7 @@ class SourceImportResolver(ImportResolver):
                 resolved[file_id] = source_file
             else:
                 resolved[file_id] = source_file.model_copy(update={"imports": imports})
-        return self.members.resolve(resolved)
+        return self.members.resolve(resolved, identities, qualified)
 
     def resolve_import(
         self,

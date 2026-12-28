@@ -84,7 +84,7 @@ class SyntaxAssignedValueReader(PythonAssignedValueReader):
     def visit_Name(self, node: ast.Name) -> SourceAssignedValue:
         return SourceAssignedValue(
             kind=SourceAssignedValueKind.REFERENCE,
-            expression=ast.unparse(node),
+            expression=node.id,
             reference=self.references.read_expression(node),
         )
 

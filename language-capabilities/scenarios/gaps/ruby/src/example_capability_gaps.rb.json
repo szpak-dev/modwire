@@ -1595,7 +1595,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleIncluded"
+            "name": "ExampleIncluded",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example_capability_gaps.rb",
+                "family": "type",
+                "qualified_name": "ExampleIncluded",
+                "ordinal": 73,
+                "content_digest": "6cf1388e13e9e79968f9688650dc993fcce73df6939522093a69339049d4ab0b"
+              }
+            }
           },
           "children": []
         },
@@ -1626,7 +1636,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExamplePrepended"
+            "name": "ExamplePrepended",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example_capability_gaps.rb",
+                "family": "type",
+                "qualified_name": "ExamplePrepended",
+                "ordinal": 163,
+                "content_digest": "6cf1388e13e9e79968f9688650dc993fcce73df6939522093a69339049d4ab0b"
+              }
+            }
           },
           "children": []
         },
@@ -1657,7 +1677,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleExtended"
+            "name": "ExampleExtended",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example_capability_gaps.rb",
+                "family": "type",
+                "qualified_name": "ExampleExtended",
+                "ordinal": 192,
+                "content_digest": "6cf1388e13e9e79968f9688650dc993fcce73df6939522093a69339049d4ab0b"
+              }
+            }
           },
           "children": []
         },
@@ -1682,7 +1712,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleRuntimeBase"
+            "name": "ExampleRuntimeBase",
+            "target": {
+              "kind": "unresolved",
+              "reason": "external"
+            }
           },
           "children": []
         },

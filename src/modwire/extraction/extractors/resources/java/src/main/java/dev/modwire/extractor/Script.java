@@ -250,7 +250,8 @@ final class NativeSourceRecord {
     final NativeValueTable declarationPayloads = new NativeValueTable("declaration_payloads");
     final NativeValueTable parameters = new NativeValueTable("parameters");
     private final Map<JsonElement, Integer> references = new IdentityHashMap<>();
-    private final Map<String, JsonObject> namedNodes = new HashMap<>();
+    private final Map<JsonObject, JsonObject> namedNodes = new HashMap<>();
+    private final Map<JsonObject, JsonObject> typeTargets = new HashMap<>();
     private final Map<String, JsonObject> stateNodes = new HashMap<>();
     private final Map<JsonObject, JsonObject> plainTypes = new IdentityHashMap<>();
     private final Map<JsonObject, JsonObject> placementValues = new HashMap<>();
@@ -259,13 +260,16 @@ final class NativeSourceRecord {
         return placementValues.computeIfAbsent(value, placements::add);
     }
 
-    JsonObject namedNode(String name) {
-        return namedNodes.computeIfAbsent(name, key -> {
-            JsonObject form = new JsonObject();
-            form.addProperty("kind", "named");
-            form.addProperty("name", key);
-            return leafNode(form);
-        });
+    JsonObject typeTarget(JsonObject target) {
+        return typeTargets.computeIfAbsent(target, targets::add);
+    }
+
+    JsonObject namedNode(String name, JsonObject target) {
+        JsonObject form = new JsonObject();
+        form.addProperty("kind", "named");
+        form.addProperty("name", name);
+        form.add("target", typeTarget(target));
+        return namedNodes.computeIfAbsent(form, this::leafNode);
     }
 
     JsonObject stateNode(String kind) {
@@ -361,6 +365,7 @@ final class JavaSourceExtractor {
     private int[] lineOffsets = new int[0];
     private int[] utf8Offsets = new int[0];
     private final Map<Node, JsonObject> identities = new IdentityHashMap<>();
+    private final List<Map.Entry<ClassOrInterfaceType, JsonObject>> namedForms = new ArrayList<>();
     private final Map<Node, Map<String, List<Node>>> declarationBindings = new IdentityHashMap<>();
     private final Map<Node, Map<String, List<Node>>> valueBindings = new IdentityHashMap<>();
     private final Map<BlockStmt, BlockSpan> blockSpans = new IdentityHashMap<>();
@@ -373,6 +378,7 @@ final class JavaSourceExtractor {
         sourceIdValue = record.texts.add(new JsonPrimitive(sourceId));
         identities.clear();
         declarationBindings.clear();
+        namedForms.clear();
         valueBindings.clear();
         blockSpans.clear();
         inventory = fileInventory();
@@ -460,13 +466,15 @@ final class JavaSourceExtractor {
                 .computeIfAbsent(lastPart(entry.getValue().get("qualified_name").getAsString()), name -> new ArrayList<>())
                 .add(entry.getKey());
         }
+        for (Map.Entry<ClassOrInterfaceType, JsonObject> entry : namedForms) {
+            JsonObject form = entry.getValue();
+            String name = form.get("name").getAsString();
+            form.add("target", record.typeTarget(resolveTarget(name, entry.getKey(), false)));
+        }
         for (JsonElement value : relations) {
             JsonObject relation = value.getAsJsonObject();
-            Node source = identities.entrySet().stream()
-                .filter(entry -> entry.getValue() == relation.getAsJsonObject("source_declaration_id"))
-                .map(Map.Entry::getKey).findFirst()
-                .orElseThrow(() -> new ExtractorInvariantFailure("Relation source has no indexed native declaration.", null));
-            relation.add("target", record.targets.add(resolveTarget(relation.get("target_reference").getAsString(), source, false)));
+            JsonObject form = relation.getAsJsonObject("target_type").getAsJsonObject("root").getAsJsonObject("form");
+            relation.add("target", form.has("target") ? form.get("target") : record.typeTarget(unresolvedTarget("unobserved")));
         }
 
         JsonObject result = new JsonObject();
@@ -635,7 +643,7 @@ final class JavaSourceExtractor {
                     entry,
                     ownerIdentity,
                     entry.getNameAsString(),
-                    namedType(ownerIdentity.get("qualified_name").getAsString()),
+                    namedType(ownerIdentity),
                     "public",
                     "static"
                 ));
@@ -915,8 +923,10 @@ final class JavaSourceExtractor {
         return record.typeNodes.add(node);
     }
 
-    private JsonObject namedType(String name) {
-        return record.plainType(record.namedNode(name));
+    private JsonObject namedType(JsonObject owner) {
+        JsonObject target = tagged("resolved");
+        target.add("declaration_id", owner);
+        return record.plainType(record.namedNode(owner.get("qualified_name").getAsString(), target));
     }
 
     private JsonObject sourceType(Type nativeType) {
@@ -935,10 +945,10 @@ final class JavaSourceExtractor {
         } else if (nativeType.isClassOrInterfaceType() && !hasGenericQualifier(nativeType.asClassOrInterfaceType())) {
             ClassOrInterfaceType named = nativeType.asClassOrInterfaceType();
             nativeChildren = named.getTypeArguments().map(arguments -> List.copyOf(arguments)).orElse(List.of());
-            if (nativeChildren.isEmpty()) return record.namedNode(named.getNameWithScope());
             form = tagged("named"); form.addProperty("name", named.getNameWithScope());
+            namedForms.add(Map.entry(named, form));
         } else if (nativeType.isPrimitiveType() || nativeType.isVoidType()) {
-            return record.namedNode(nativeType.asString());
+            return record.namedNode(nativeType.asString(), unresolvedTarget("unobserved"));
         } else if (nativeType.isArrayType()) {
             form = tagged("array"); nativeChildren = List.of(nativeType.asArrayType().getComponentType());
         } else if (nativeType.isUnionType()) {
@@ -1506,6 +1516,11 @@ final class JavaSourceExtractor {
         int position = first;
         while (true) {
             if (valueReference && position < parts.length - 1 && shadowsReceiver(parts[position], scope, source)) return unresolvedTarget("dynamic");
+            if (!valueReference && position == 0 && scope instanceof NodeWithTypeParameters<?> genericScope) {
+                for (var parameter : genericScope.getTypeParameters()) {
+                    if (parameter.getNameAsString().equals(parts[0])) return unresolvedTarget("unobserved");
+                }
+            }
             List<Node> matches = bindings(parts[position], scope, source, valueReference);
             if (matches.isEmpty() && position == 0 && scope instanceof CompilationUnit && !packageName.isEmpty() && name.startsWith(packageName + ".")) {
                 position = packageName.split("\\.").length;
@@ -1515,6 +1530,7 @@ final class JavaSourceExtractor {
                 scope = bindingScope(scope);
                 continue;
             }
+            if (matches.isEmpty() && position > 0 && !(scope instanceof CompilationUnit)) return unresolvedTarget("unobserved");
             if (matches.size() != 1) return unresolvedTarget(matches.isEmpty() ? "external" : "ambiguous");
             scope = matches.get(0);
             position++;

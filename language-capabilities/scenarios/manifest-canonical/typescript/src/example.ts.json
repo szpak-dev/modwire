@@ -257,7 +257,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -279,7 +283,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -326,7 +334,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -470,7 +482,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -492,7 +508,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -504,7 +524,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -618,7 +642,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -640,7 +668,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -753,7 +785,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -775,7 +811,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -837,7 +877,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -859,7 +903,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -987,7 +1035,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1122,7 +1174,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1144,7 +1200,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "string"
+            "name": "string",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -1230,7 +1290,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleAbstract"
+            "name": "ExampleAbstract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "typescript/src/example.ts",
+                "family": "abstract_class",
+                "qualified_name": "ExampleAbstract",
+                "ordinal": 284,
+                "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+              }
+            }
           },
           "children": []
         },
@@ -1261,7 +1331,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleContract"
+            "name": "ExampleContract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "typescript/src/example.ts",
+                "family": "interface",
+                "qualified_name": "ExampleContract",
+                "ordinal": 76,
+                "content_digest": "e7d7c549d9f4337c731fd0ef8a40067c32b1134c39c6d55f902087047c0485d0"
+              }
+            }
           },
           "children": []
         },

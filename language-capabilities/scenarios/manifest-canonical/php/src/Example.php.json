@@ -281,7 +281,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -303,7 +307,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -447,7 +455,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -469,7 +481,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -613,7 +629,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -635,7 +655,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -786,7 +810,11 @@
                     {
                       "form": {
                         "kind": "named",
-                        "name": "string"
+                        "name": "string",
+                        "target": {
+                          "kind": "unresolved",
+                          "reason": "unobserved"
+                        }
                       },
                       "children": []
                     }
@@ -884,7 +912,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -906,7 +938,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -980,7 +1016,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -1002,7 +1042,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1050,7 +1094,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1160,7 +1208,11 @@
                 {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 }
@@ -1310,7 +1362,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1332,7 +1388,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1355,7 +1415,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "string"
+            "name": "string",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -1466,7 +1530,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleFormatting"
+            "name": "ExampleFormatting",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "type",
+                "qualified_name": "ExampleManifest.ExampleFormatting",
+                "ordinal": 157,
+                "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+              }
+            }
           },
           "children": []
         },
@@ -1497,7 +1571,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleAbstract"
+            "name": "ExampleAbstract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "abstract_class",
+                "qualified_name": "ExampleManifest.ExampleAbstract",
+                "ordinal": 304,
+                "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+              }
+            }
           },
           "children": []
         },
@@ -1528,7 +1612,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleContract"
+            "name": "ExampleContract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "interface",
+                "qualified_name": "ExampleManifest.ExampleContract",
+                "ordinal": 59,
+                "content_digest": "0752d471d41b019937755fd4b1f3d240d81dad8a47b5d7387586362035351bf2"
+              }
+            }
           },
           "children": []
         },

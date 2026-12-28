@@ -211,7 +211,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "Enum"
+            "name": "Enum",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example.rb",
+                "family": "class",
+                "qualified_name": "Enum",
+                "ordinal": 1,
+                "content_digest": "0d0197641c4c71b49562cb8c0a7fc1ac6e160bc4de56be83a2e81c4aa4472bea"
+              }
+            }
           },
           "children": []
         },

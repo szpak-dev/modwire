@@ -307,7 +307,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -329,7 +333,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -376,7 +384,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -520,7 +532,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -542,7 +558,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -554,7 +574,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -662,7 +686,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -684,7 +712,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -696,7 +728,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -808,7 +844,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -873,7 +913,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -895,7 +939,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1008,7 +1056,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -1030,7 +1082,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1092,7 +1148,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "string"
+                    "name": "string",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -1114,7 +1174,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1242,7 +1306,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1405,7 +1473,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1427,7 +1499,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "string"
+            "name": "string",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -1513,7 +1589,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleAbstract"
+            "name": "ExampleAbstract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "typescript/src/example-shapes.ts",
+                "family": "abstract_class",
+                "qualified_name": "ExampleAbstract",
+                "ordinal": 444,
+                "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+              }
+            }
           },
           "children": []
         },
@@ -1544,7 +1630,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleContract"
+            "name": "ExampleContract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "typescript/src/example-shapes.ts",
+                "family": "interface",
+                "qualified_name": "ExampleContract",
+                "ordinal": 134,
+                "content_digest": "7a347f2e01dfb38df9ccce1b22d9dc596fb151697e188610fd0878b301732c4c"
+              }
+            }
           },
           "children": []
         },

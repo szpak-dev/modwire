@@ -316,7 +316,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "String"
+              "name": "String",
+              "target": {
+                "kind": "unresolved",
+                "reason": "external"
+              }
             },
             "children": []
           },
@@ -338,7 +342,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "String"
+              "name": "String",
+              "target": {
+                "kind": "unresolved",
+                "reason": "external"
+              }
             },
             "children": []
           },
@@ -362,26 +370,42 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "Map"
+              "name": "Map",
+              "target": {
+                "kind": "unresolved",
+                "reason": "external"
+              }
             },
             "children": [
               {
                 "form": {
                   "kind": "named",
-                  "name": "String"
+                  "name": "String",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "external"
+                  }
                 },
                 "children": []
               },
               {
                 "form": {
                   "kind": "named",
-                  "name": "List"
+                  "name": "List",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "external"
+                  }
                 },
                 "children": [
                   {
                     "form": {
                       "kind": "named",
-                      "name": "Integer"
+                      "name": "Integer",
+                      "target": {
+                        "kind": "unresolved",
+                        "reason": "external"
+                      }
                     },
                     "children": []
                   }
@@ -407,20 +431,32 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "Map"
+              "name": "Map",
+              "target": {
+                "kind": "unresolved",
+                "reason": "external"
+              }
             },
             "children": [
               {
                 "form": {
                   "kind": "named",
-                  "name": "String"
+                  "name": "String",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "external"
+                  }
                 },
                 "children": []
               },
               {
                 "form": {
                   "kind": "named",
-                  "name": "List"
+                  "name": "List",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "external"
+                  }
                 },
                 "children": [
                   {
@@ -432,7 +468,11 @@
                       {
                         "form": {
                           "kind": "named",
-                          "name": "Number"
+                          "name": "Number",
+                          "target": {
+                            "kind": "unresolved",
+                            "reason": "external"
+                          }
                         },
                         "children": []
                       }
@@ -465,7 +505,11 @@
               {
                 "form": {
                   "kind": "named",
-                  "name": "String"
+                  "name": "String",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "external"
+                  }
                 },
                 "children": []
               }
@@ -491,20 +535,32 @@
       "root": {
         "form": {
           "kind": "named",
-          "name": "Map"
+          "name": "Map",
+          "target": {
+            "kind": "unresolved",
+            "reason": "external"
+          }
         },
         "children": [
           {
             "form": {
               "kind": "named",
-              "name": "String"
+              "name": "String",
+              "target": {
+                "kind": "unresolved",
+                "reason": "external"
+              }
             },
             "children": []
           },
           {
             "form": {
               "kind": "named",
-              "name": "List"
+              "name": "List",
+              "target": {
+                "kind": "unresolved",
+                "reason": "external"
+              }
             },
             "children": [
               {
@@ -516,7 +572,11 @@
                   {
                     "form": {
                       "kind": "named",
-                      "name": "Number"
+                      "name": "Number",
+                      "target": {
+                        "kind": "unresolved",
+                        "reason": "external"
+                      }
                     },
                     "children": []
                   }
@@ -1206,7 +1266,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleBase"
+            "name": "ExampleBase",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "java/src/Example.java",
+                "family": "class",
+                "qualified_name": "example.ExampleBase",
+                "ordinal": 30064771073,
+                "content_digest": "25373d4d2623cbc1c7dd2a635fd27a1ed7c7f410a0929a6d7e15a81c49d0abb8"
+              }
+            }
           },
           "children": []
         },
@@ -1237,7 +1307,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleContract"
+            "name": "ExampleContract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "java/src/Example.java",
+                "family": "interface",
+                "qualified_name": "example.ExampleContract",
+                "ordinal": 25769803777,
+                "content_digest": "25373d4d2623cbc1c7dd2a635fd27a1ed7c7f410a0929a6d7e15a81c49d0abb8"
+              }
+            }
           },
           "children": []
         },

@@ -7,12 +7,12 @@ from ..callables.source_call_resolution import SourceCallResolution
 from ..callables.source_parameter_kind import SourceParameterKind
 from ..capabilities.capability_status import CapabilityStatus
 from ..capabilities.fact_capability import FactCapability
+from ..declarations.source_binding_kind import SourceBindingKind
 from ..declarations.source_symbol_kind import SourceSymbolKind
 from ..dependencies.dependency_graph import DependencyGraph
 from ..failures.code_validation_error import CodeValidationError
 from ..failures.code_violation import CodeViolation
 from ..source_types.kind import SourceTypeKind
-from ..source_types.node import SourceTypeNode
 from ..source_types.observation import SourceTypeObservation
 from ..sources.source_extraction import SourceExtraction
 from ..sources.source_file import SourceFile
@@ -21,7 +21,7 @@ from .code_map_producer import CodeMapProducer
 
 
 class CodeMap(ValueModel):
-    schema_version: ClassVar[int] = 20
+    schema_version: ClassVar[int] = 21
     """Version of the published document schema."""
     language: str = Field(description="Source language identifier.")
     producer: CodeMapProducer = Field(
@@ -90,13 +90,16 @@ class CodeMap(ValueModel):
         parameter_coverage = next(
             item.status for item in self.producer.capabilities if item.capability is FactCapability.PARAMETERS
         )
-        if type_coverage is CapabilityStatus.PARTIAL and parameter_coverage is CapabilityStatus.PARTIAL:
-            return
+        descriptor = self.producer.extractor
+        type_targets = {
+            declaration.declaration_id
+            for source in self.extraction.files.values()
+            for declaration in source.declarations
+            if declaration.declaration_id.family.is_type()
+        }
         unknown_parameter = False
         known_parameter = False
         unknown_type = False
-        known_type = False
-        seen: set[int] = set()
         for source in self.extraction.files.values():
             if parameter_coverage is not CapabilityStatus.PARTIAL:
                 for callable_ in source.canonical_callables():
@@ -112,30 +115,54 @@ class CodeMap(ValueModel):
                                 unknown_parameter = True
                             else:
                                 known_parameter = True
-            pending: list[SourceTypeNode] = [slot.root for slot in self.type_slots(source)]
-            while pending:
-                node = pending.pop()
-                key = id(node)
-                if key in seen:
-                    continue
-                seen.add(key)
+            for relation in source.declaration_relations:
+                root = relation.target_type.root.form
+                if root.kind is SourceTypeKind.NAMED and root.target != relation.target:
+                    raise CodeValidationError(CodeViolation.UNKNOWN_DECLARATION_TARGET, relation.target_reference)
+            for node in source.type_nodes:
                 form = node.form
-                if type_coverage is not CapabilityStatus.PARTIAL:
-                    if form.kind is SourceTypeKind.UNSUPPORTED or form.kind is SourceTypeKind.IMPORTED_MEMBER:
-                        unknown_type = True
-                    else:
-                        known_type = True
+                if form.kind is SourceTypeKind.ABSENT:
+                    continue
+                if form.kind is SourceTypeKind.UNSUPPORTED:
+                    unknown_type = True
+                    continue
+                disabled = CapabilityStatus.UNSUPPORTED
+                if descriptor.type_forms[form.kind] is disabled:
+                    raise CodeValidationError(CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.kind.value)
+                if form.kind is SourceTypeKind.NAMED:
+                    if node.children and descriptor.named_type_arguments is disabled:
+                        raise CodeValidationError(CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.name)
+                    if form.target.kind is SourceBindingKind.RESOLVED:
+                        if descriptor.named_type_resolution is disabled:
+                            raise CodeValidationError(
+                                CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.name
+                            )
+                        if form.target.declaration_id not in type_targets:
+                            raise CodeValidationError(CodeViolation.UNKNOWN_DECLARATION_TARGET, form.name)
+                elif form.kind is SourceTypeKind.IMPORTED_MEMBER:
+                    unknown_type = True
+                elif form.kind is SourceTypeKind.CALLABLE:
+                    if descriptor.callable_parameter_modes[form.parameter_mode] is disabled:
+                        raise CodeValidationError(
+                            CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.parameter_mode.value
+                        )
+                elif form.kind is SourceTypeKind.TUPLE:
+                    if descriptor.tuple_element_modes[form.element_mode] is disabled:
+                        raise CodeValidationError(
+                            CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.element_mode.value
+                        )
+                elif form.kind is SourceTypeKind.WILDCARD and descriptor.wildcard_bounds[form.bound_kind] is disabled:
+                    raise CodeValidationError(
+                        CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.bound_kind.value
+                    )
                 if parameter_coverage is not CapabilityStatus.PARTIAL and form.kind is SourceTypeKind.CALLABLE:
                     for metadata in form.parameter_metadata:
                         if metadata.kind is SourceParameterKind.UNSUPPORTED:
                             unknown_parameter = True
                         else:
                             known_parameter = True
-                pending.extend(node.children)
         if type_coverage is CapabilityStatus.SUPPORTED and unknown_type:
             raise CodeValidationError(CodeViolation.UNSUPPORTED_TYPE_WITH_SUPPORTED_CAPABILITY, self.language)
-        if type_coverage is CapabilityStatus.UNSUPPORTED and known_type:
-            raise CodeValidationError(CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, self.language)
         if parameter_coverage is CapabilityStatus.SUPPORTED and unknown_parameter:
             raise CodeValidationError(CodeViolation.UNSUPPORTED_PARAMETER_WITH_SUPPORTED_CAPABILITY, self.language)
         if parameter_coverage is CapabilityStatus.UNSUPPORTED and known_parameter:

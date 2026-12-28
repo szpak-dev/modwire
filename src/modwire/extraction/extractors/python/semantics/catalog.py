@@ -26,6 +26,7 @@ from .....shared.code.models.declarations.source_unresolved_target import Source
 from .....shared.code.models.source_types.enum_member_form import SourceEnumMemberTypeForm
 from .....shared.code.models.source_types.imported_member_form import SourceImportedMemberTypeForm
 from .....shared.code.models.source_types.kind import SourceTypeKind
+from .....shared.code.models.source_types.named_form import SourceNamedTypeForm
 from .....shared.code.models.sources.source_export import SourceExport
 from .....shared.code.models.sources.source_import import SourceImport
 from .....shared.code.models.values.source_class_property import SourceClassProperty
@@ -53,6 +54,13 @@ class PythonSemanticCatalog:
     inventory: PythonInventoryEvidence
     unresolved_bindings: dict[ast.AST, dict[str, SourceUnresolvedReason]]
     wildcard_scopes: frozenset[ast.AST]
+    named_forms: dict[tuple[str, ast.AST, frozenset[str]], SourceNamedTypeForm] = field(
+        default_factory=dict[tuple[str, ast.AST, frozenset[str]], SourceNamedTypeForm]
+    )
+    named_observations: dict[tuple[str, ast.AST, frozenset[str]], PythonTypeObservation] = field(
+        default_factory=dict[tuple[str, ast.AST, frozenset[str]], PythonTypeObservation]
+    )
+    optional_parameters: dict[ast.AST, set[str]] = field(default_factory=dict[ast.AST, set[str]])
     type_observations: dict[tuple[ast.expr, ast.AST, frozenset[str]], PythonTypeObservation] = field(
         default_factory=dict[tuple[ast.expr, ast.AST, frozenset[str]], PythonTypeObservation]
     )
@@ -110,6 +118,9 @@ class PythonSemanticCatalog:
             inventory=self.inventory,
             unresolved_bindings=self.unresolved_bindings,
             wildcard_scopes=self.wildcard_scopes,
+            named_forms=self.named_forms,
+            named_observations=self.named_observations,
+            optional_parameters=self.optional_parameters,
             type_observations=self.type_observations,
             library_references=self.library_references,
             enum_classes=self.enum_classes,
