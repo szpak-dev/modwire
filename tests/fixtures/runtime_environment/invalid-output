@@ -1,2 +1,8 @@
 #!/bin/sh
+for argument in "$@"; do
+    if [ "$argument" = "--batch" ]; then
+        cat > /dev/null || exit 1
+        break
+    fi
+done
 printf '%s\n' "$EXAMPLE_RUNTIME_OUTPUT"
