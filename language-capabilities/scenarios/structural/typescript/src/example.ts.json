@@ -145,7 +145,11 @@
               "root": {
                 "form": {
                   "kind": "named",
-                  "name": "string"
+                  "name": "string",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               },
@@ -167,7 +171,11 @@
               "root": {
                 "form": {
                   "kind": "named",
-                  "name": "number"
+                  "name": "number",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               },
@@ -179,7 +187,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "boolean"
+              "name": "boolean",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -236,7 +248,11 @@
               "root": {
                 "form": {
                   "kind": "named",
-                  "name": "string"
+                  "name": "string",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               },
@@ -248,13 +264,27 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "ExampleOwner"
+              "name": "ExampleOwner",
+              "target": {
+                "kind": "resolved",
+                "declaration_id": {
+                  "source_id": "typescript/src/example.ts",
+                  "family": "class",
+                  "qualified_name": "ExampleOwner",
+                  "ordinal": 352,
+                  "content_digest": "f02c844dcce8a041945d5042439e00248ebeaa62448c3631cb5d5f92e4f57664"
+                }
+              }
             },
             "children": [
               {
                 "form": {
                   "kind": "named",
-                  "name": "string"
+                  "name": "string",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               }
@@ -313,7 +343,11 @@
               "root": {
                 "form": {
                   "kind": "named",
-                  "name": "string"
+                  "name": "string",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               },
@@ -325,7 +359,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "unknown"
+              "name": "unknown",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -570,7 +608,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "string"
+              "name": "string",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -592,7 +634,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "string"
+              "name": "string",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -615,7 +661,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "number"
+              "name": "number",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -642,7 +692,11 @@
               {
                 "form": {
                   "kind": "named",
-                  "name": "string"
+                  "name": "string",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               }

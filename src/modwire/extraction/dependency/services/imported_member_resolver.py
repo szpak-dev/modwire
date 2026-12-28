@@ -43,11 +43,7 @@ class ImportedMemberResolver:
     ) -> dict[FileId, SourceFile]:
         linked: dict[FileId, SourceFile] = {}
         for file_id, source in files.items():
-            targets = (
-                qualified[file_id]
-                if file_id in qualified
-                else self.imported_targets(source, files, identities)
-            )
+            targets = qualified[file_id] if file_id in qualified else self.imported_targets(source, files, identities)
             members: dict[SourceImportedMemberTypeForm, SourceEnumMemberTypeForm] = {}
             for form in source.imported_members:
                 imported = source.member_import(form)
@@ -120,7 +116,8 @@ class ImportedMemberResolver:
                 return tuple(
                     declaration
                     for declaration in source.declarations
-                    if declaration.declaration_id == binding.declaration_ids[0] and declaration.declaration_id.family.is_type()
+                    if declaration.declaration_id == binding.declaration_ids[0]
+                    and declaration.declaration_id.family.is_type()
                 )
             forwarded = [
                 item
@@ -158,7 +155,9 @@ class ImportedMemberResolver:
             if len(candidates) == 1:
                 form = form.model_copy(update={"target": SourceResolvedTarget(declaration_id=candidates[0])})
             elif candidates:
-                form = form.model_copy(update={"target": SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS)})
+                form = form.model_copy(
+                    update={"target": SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS)}
+                )
         children = node.children
         if children and any(id(child) in changes for child in children):
             children = tuple(changes[id(child)] if id(child) in changes else child for child in children)
@@ -183,9 +182,7 @@ class ImportedMemberResolver:
             ),
         )
 
-    def resolve_file(
-        self, source: SourceFile, changes: dict[int, SourceTypeNode]
-    ) -> SourceFile:
+    def resolve_file(self, source: SourceFile, changes: dict[int, SourceTypeNode]) -> SourceFile:
         return source.model_copy(
             update={
                 "declarations": tuple(self.declaration(item, changes) for item in source.declarations),
@@ -207,9 +204,7 @@ class ImportedMemberResolver:
         binding = form.target if form.kind is SourceTypeKind.NAMED else item.target
         return replace(item, target_type=target, target=binding)
 
-    def declaration(
-        self, item: SourceDeclaration, changes: dict[int, SourceTypeNode]
-    ) -> SourceDeclaration:
+    def declaration(self, item: SourceDeclaration, changes: dict[int, SourceTypeNode]) -> SourceDeclaration:
         payload = item.payload
         if payload.kind is SourceDeclarationPayloadKind.ALIAS:
             target = self.resolve_type(payload.target, changes)
@@ -240,9 +235,7 @@ class ImportedMemberResolver:
             }
         )
 
-    def resolve_property(
-        self, item: SourceClassProperty, changes: dict[int, SourceTypeNode]
-    ) -> SourceClassProperty:
+    def resolve_property(self, item: SourceClassProperty, changes: dict[int, SourceTypeNode]) -> SourceClassProperty:
         observed = self.resolve_type(item.type, changes)
         payload = item.payload
         if payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER:
@@ -253,9 +246,7 @@ class ImportedMemberResolver:
             return item
         return replace(item, type=observed, payload=payload)
 
-    def signature[T: SourceCallable | SourceSignature](
-        self, item: T, changes: dict[int, SourceTypeNode]
-    ) -> T:
+    def signature[T: SourceCallable | SourceSignature](self, item: T, changes: dict[int, SourceTypeNode]) -> T:
         parameters: list[SourceParameter | SourceUnsupportedParameter] = []
         for parameter in item.parameters:
             if parameter.kind is not SourceParameterKind.UNSUPPORTED:
@@ -275,9 +266,7 @@ class ImportedMemberResolver:
             update={"parameters": tuple(parameters), "return_type": return_type, "type_parameters": type_parameters}
         )
 
-    def type_parameter(
-        self, item: SourceTypeParameter, changes: dict[int, SourceTypeNode]
-    ) -> SourceTypeParameter:
+    def type_parameter(self, item: SourceTypeParameter, changes: dict[int, SourceTypeNode]) -> SourceTypeParameter:
         bounds = tuple(self.resolve_type(bound, changes) for bound in item.bounds)
         default = self.resolve_type(item.default, changes)
         if default is item.default and all(a is b for a, b in zip(bounds, item.bounds, strict=True)):

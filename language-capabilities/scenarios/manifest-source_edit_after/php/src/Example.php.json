@@ -58,7 +58,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "int"
+            "name": "int",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },

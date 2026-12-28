@@ -178,9 +178,7 @@ class SourceFile(ValueModel):
 
     @cached_property
     def imported_members(self) -> frozenset[SourceImportedMemberTypeForm]:
-        return frozenset(
-            node.form for node in self.type_nodes if node.form.kind is SourceTypeKind.IMPORTED_MEMBER
-        )
+        return frozenset(node.form for node in self.type_nodes if node.form.kind is SourceTypeKind.IMPORTED_MEMBER)
 
     def member_import(self, form: SourceImportedMemberTypeForm) -> SourceImport:
         if form.import_index >= len(self.imports):

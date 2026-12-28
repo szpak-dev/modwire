@@ -378,7 +378,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "str"
+                    "name": "str",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -447,7 +451,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -612,7 +620,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1058,7 +1070,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1124,7 +1140,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "str"
+                    "name": "str",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -1146,7 +1166,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1197,7 +1221,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1349,7 +1377,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "str"
+                    "name": "str",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -1371,7 +1403,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1437,7 +1473,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "str"
+                    "name": "str",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
@@ -1459,7 +1499,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1522,7 +1566,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "Path"
+                    "name": "Path",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "external"
+                    }
                   },
                   "children": []
                 },
@@ -1544,7 +1592,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1597,14 +1649,22 @@
                 {
                   "form": {
                     "kind": "named",
-                    "name": "str"
+                    "name": "str",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
                 {
                   "form": {
                     "kind": "named",
-                    "name": "None"
+                    "name": "None",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 }
@@ -1710,7 +1770,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "object"
+            "name": "object",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -1760,7 +1824,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1782,7 +1850,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1805,7 +1877,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "str"
+            "name": "str",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -1854,7 +1930,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1876,7 +1956,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "str"
+            "name": "str",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -1932,7 +2016,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -1954,7 +2042,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "str"
+            "name": "str",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -2160,7 +2252,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ABC"
+            "name": "ABC",
+            "target": {
+              "kind": "unresolved",
+              "reason": "external"
+            }
           },
           "children": []
         },
@@ -2191,7 +2287,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleContract"
+            "name": "ExampleContract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "python/src/example_shapes.py",
+                "family": "abstract_class",
+                "qualified_name": "ExampleContract",
+                "ordinal": 115964116993,
+                "content_digest": "64c028e674e9002ad70fb1a6e35bcf9e33174ede355433c55db3bf2aa1a46b02"
+              }
+            }
           },
           "children": []
         },

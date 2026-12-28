@@ -147,7 +147,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "String"
+                    "name": "String",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "external"
+                    }
                   },
                   "children": []
                 },
@@ -169,7 +173,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -302,7 +310,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -378,7 +390,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "String"
+                    "name": "String",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "external"
+                    }
                   },
                   "children": []
                 },
@@ -400,7 +416,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -537,7 +557,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "String"
+                    "name": "String",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "external"
+                    }
                   },
                   "children": []
                 },
@@ -559,7 +583,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -635,7 +663,11 @@
                 "root": {
                   "form": {
                     "kind": "named",
-                    "name": "String"
+                    "name": "String",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "external"
+                    }
                   },
                   "children": []
                 },
@@ -657,7 +689,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -704,7 +740,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -810,7 +850,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -978,7 +1022,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -1144,7 +1192,17 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "example.shapes.ExampleStatus"
+                "name": "example.shapes.ExampleStatus",
+                "target": {
+                  "kind": "resolved",
+                  "declaration_id": {
+                    "source_id": "java/src/ExampleShapes.java",
+                    "family": "class",
+                    "qualified_name": "example.shapes.ExampleStatus",
+                    "ordinal": 141733920769,
+                    "content_digest": "a1af6fe5a825e64ef983692ecb1fa90bd855c7b5ea8b4db107f5df4c22d6de77"
+                  }
+                }
               },
               "children": []
             },
@@ -1345,7 +1403,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -1393,7 +1455,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -1554,7 +1620,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleAbstract"
+            "name": "ExampleAbstract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "java/src/ExampleShapes.java",
+                "family": "abstract_class",
+                "qualified_name": "example.shapes.ExampleAbstract",
+                "ordinal": 38654705665,
+                "content_digest": "a1af6fe5a825e64ef983692ecb1fa90bd855c7b5ea8b4db107f5df4c22d6de77"
+              }
+            }
           },
           "children": []
         },
@@ -1585,7 +1661,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleContract"
+            "name": "ExampleContract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "java/src/ExampleShapes.java",
+                "family": "interface",
+                "qualified_name": "example.shapes.ExampleContract",
+                "ordinal": 21474836481,
+                "content_digest": "a1af6fe5a825e64ef983692ecb1fa90bd855c7b5ea8b4db107f5df4c22d6de77"
+              }
+            }
           },
           "children": []
         },

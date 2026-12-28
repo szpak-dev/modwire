@@ -374,7 +374,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -519,7 +523,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -568,7 +576,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -742,7 +754,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleTrait"
+            "name": "ExampleTrait",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/ExampleCapabilityGaps.php",
+                "family": "type",
+                "qualified_name": "ExampleCapabilityGaps.ExampleTrait",
+                "ordinal": 139,
+                "content_digest": "7b17cb07ea4b82d7b4b4446480d3a2b2940ce44aee0ef8a0d818ca13125a5e53"
+              }
+            }
           },
           "children": []
         },

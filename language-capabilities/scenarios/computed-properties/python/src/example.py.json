@@ -98,7 +98,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "int"
+            "name": "int",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -119,7 +123,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "str"
+            "name": "str",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -140,7 +148,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "int"
+            "name": "int",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -162,7 +174,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleEnum"
+            "name": "ExampleEnum",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "python/src/example.py",
+                "family": "class",
+                "qualified_name": "ExampleEnum",
+                "ordinal": 137438953473,
+                "content_digest": "b855d1fd2c7f1ec0685cbac4955dfa2a6b64fa5fd2e8bc0b0ac93ec1081e9651"
+              }
+            }
           },
           "children": []
         },
@@ -174,7 +196,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "int"
+              "name": "int",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -844,7 +870,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "Enum"
+            "name": "Enum",
+            "target": {
+              "kind": "unresolved",
+              "reason": "external"
+            }
           },
           "children": []
         },

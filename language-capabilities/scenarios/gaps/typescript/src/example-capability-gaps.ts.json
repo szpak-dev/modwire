@@ -280,7 +280,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -558,14 +562,34 @@
               {
                 "form": {
                   "kind": "named",
-                  "name": "ExampleFirst"
+                  "name": "ExampleFirst",
+                  "target": {
+                    "kind": "resolved",
+                    "declaration_id": {
+                      "source_id": "typescript/src/example-capability-gaps.ts",
+                      "family": "interface",
+                      "qualified_name": "ExampleFirst",
+                      "ordinal": 692,
+                      "content_digest": "3131f46dbfece8aab08095ce87b0011071dba5f3ea54d823e8050ff476277ddc"
+                    }
+                  }
                 },
                 "children": []
               },
               {
                 "form": {
                   "kind": "named",
-                  "name": "ExampleSecond"
+                  "name": "ExampleSecond",
+                  "target": {
+                    "kind": "resolved",
+                    "declaration_id": {
+                      "source_id": "typescript/src/example-capability-gaps.ts",
+                      "family": "interface",
+                      "qualified_name": "ExampleSecond",
+                      "ordinal": 725,
+                      "content_digest": "3131f46dbfece8aab08095ce87b0011071dba5f3ea54d823e8050ff476277ddc"
+                    }
+                  }
                 },
                 "children": []
               }
@@ -656,7 +680,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "T"
+                "name": "T",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -678,7 +706,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "T"
+            "name": "T",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -767,7 +799,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "object"
+                "name": "object",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -789,7 +825,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -811,7 +851,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "PropertyDescriptor"
+                "name": "PropertyDescriptor",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -833,7 +877,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "void"
+            "name": "void",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -953,7 +1001,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleFirst"
+            "name": "ExampleFirst",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "typescript/src/example-capability-gaps.ts",
+                "family": "interface",
+                "qualified_name": "ExampleFirst",
+                "ordinal": 692,
+                "content_digest": "3131f46dbfece8aab08095ce87b0011071dba5f3ea54d823e8050ff476277ddc"
+              }
+            }
           },
           "children": []
         },
@@ -971,20 +1029,18 @@
       "kind": "extends",
       "target_reference": "ExampleRuntimeBase",
       "target": {
-        "declaration_id": {
-          "source_id": "typescript/src/example-capability-gaps.ts",
-          "family": "value",
-          "qualified_name": "ExampleRuntimeBase",
-          "ordinal": 826,
-          "content_digest": "3131f46dbfece8aab08095ce87b0011071dba5f3ea54d823e8050ff476277ddc"
-        },
-        "kind": "resolved"
+        "kind": "unresolved",
+        "reason": "unobserved"
       },
       "target_type": {
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleRuntimeBase"
+            "name": "ExampleRuntimeBase",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },

@@ -54,7 +54,17 @@ class ExtractorDescriptor(ValueModel):
         ):
             if (self.type_forms[kind] is disabled) != all(status is disabled for status in modes):
                 raise CodeValidationError(CodeViolation.INCOMPLETE_FACT_CAPABILITIES, kind.value)
+        self.order_coverage(self.type_forms)
+        self.order_coverage(self.callable_parameter_modes)
+        self.order_coverage(self.tuple_element_modes)
+        self.order_coverage(self.wildcard_bounds)
         return self
+
+    def order_coverage[Kind: str](self, coverage: dict[Kind, CapabilityStatus]) -> None:
+        keys = sorted(coverage)
+        if keys != list(coverage):
+            for key in keys:
+                coverage[key] = coverage.pop(key)
 
     def type_reference_status(self) -> CapabilityStatus:
         if all(status is CapabilityStatus.UNSUPPORTED for status in self.type_forms.values()):

@@ -73,7 +73,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleValues"
+            "name": "ExampleValues",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "python/src/example.py",
+                "family": "class",
+                "qualified_name": "ExampleValues",
+                "ordinal": 21474836481,
+                "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+              }
+            }
           },
           "children": []
         },
@@ -85,7 +95,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "None"
+              "name": "None",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -104,7 +118,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleValues"
+            "name": "ExampleValues",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "python/src/example.py",
+                "family": "class",
+                "qualified_name": "ExampleValues",
+                "ordinal": 21474836481,
+                "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+              }
+            }
           },
           "children": []
         },
@@ -116,7 +140,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "str"
+              "name": "str",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -135,7 +163,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleValues"
+            "name": "ExampleValues",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "python/src/example.py",
+                "family": "class",
+                "qualified_name": "ExampleValues",
+                "ordinal": 21474836481,
+                "content_digest": "a57ba7c980d27c4666c813d32e7e5ef0becb1fbee08a79bc6a68b7bd89e52901"
+              }
+            }
           },
           "children": []
         },
@@ -147,7 +185,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "int"
+              "name": "int",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -171,14 +213,22 @@
             {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
             {
               "form": {
                 "kind": "named",
-                "name": "None"
+                "name": "None",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             }
@@ -286,14 +336,22 @@
           {
             "form": {
               "kind": "named",
-              "name": "int"
+              "name": "int",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
           {
             "form": {
               "kind": "named",
-              "name": "str"
+              "name": "str",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           }
@@ -311,7 +369,11 @@
           {
             "form": {
               "kind": "named",
-              "name": "int"
+              "name": "int",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           }
@@ -335,7 +397,11 @@
               {
                 "form": {
                   "kind": "named",
-                  "name": "str"
+                  "name": "str",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               }
@@ -350,14 +416,22 @@
               {
                 "form": {
                   "kind": "named",
-                  "name": "int"
+                  "name": "int",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               },
               {
                 "form": {
                   "kind": "named",
-                  "name": "str"
+                  "name": "str",
+                  "target": {
+                    "kind": "unresolved",
+                    "reason": "unobserved"
+                  }
                 },
                 "children": []
               }
@@ -377,14 +451,22 @@
           {
             "form": {
               "kind": "named",
-              "name": "int"
+              "name": "int",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
           {
             "form": {
               "kind": "named",
-              "name": "Literal"
+              "name": "Literal",
+              "target": {
+                "kind": "unresolved",
+                "reason": "external"
+              }
             },
             "children": [
               {
@@ -825,7 +907,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "Enum"
+            "name": "Enum",
+            "target": {
+              "kind": "unresolved",
+              "reason": "external"
+            }
           },
           "children": []
         },

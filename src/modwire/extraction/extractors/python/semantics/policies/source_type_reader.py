@@ -525,7 +525,9 @@ class PythonSourceTypeReader:
         key = (name, context.binding_scope, context.type_parameter_names)
         forms = context.catalog.named_forms
         if key not in forms:
-            forms[key] = SourceNamedTypeForm(kind=SourceTypeKind.NAMED, name=name, target=self.type_target(name, context))
+            forms[key] = SourceNamedTypeForm(
+                kind=SourceTypeKind.NAMED, name=name, target=self.type_target(name, context)
+            )
         return forms[key]
 
     def type_target(self, name: str, context: PythonTypeContext) -> SourceResolvedTarget | SourceUnresolvedTarget:
@@ -543,9 +545,9 @@ class PythonSourceTypeReader:
                 return SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED)
             if key in context.catalog.assignment_bindings or key in context.catalog.library_shadowed_bindings:
                 return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
-            if (
-                key in context.catalog.bindings and context.catalog.bindings[key]
-            ) or len(context.catalog.import_bindings[key]) != 1:
+            if (key in context.catalog.bindings and context.catalog.bindings[key]) or len(
+                context.catalog.import_bindings[key]
+            ) != 1:
                 return SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS)
         return target
 

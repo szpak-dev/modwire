@@ -41,7 +41,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleValues"
+            "name": "ExampleValues",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "java/src/Example.java",
+                "family": "class",
+                "qualified_name": "ExampleValues",
+                "ordinal": 4294967297,
+                "content_digest": "e88aaea145160358e69af95c8f52ef31cbe45d097418049492dec4b7b41079fe"
+              }
+            }
           },
           "children": []
         },
@@ -71,7 +81,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleValues"
+            "name": "ExampleValues",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "java/src/Example.java",
+                "family": "class",
+                "qualified_name": "ExampleValues",
+                "ordinal": 4294967297,
+                "content_digest": "e88aaea145160358e69af95c8f52ef31cbe45d097418049492dec4b7b41079fe"
+              }
+            }
           },
           "children": []
         },
@@ -101,7 +121,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "int"
+            "name": "int",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },

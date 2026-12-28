@@ -8,6 +8,10 @@ from modwire.application import (
     FactCapability,
     QueryableCodeMap,
     RelationshipFamily,
+    SourceCallableTypeParameterMode,
+    SourceTupleElementMode,
+    SourceTypeKind,
+    SourceWildcardBoundKind,
 )
 
 
@@ -66,6 +70,16 @@ class CodeMapFactory:
                         "version": "1",
                         "language": "example",
                         "runtime": "example",
+                        "type_forms": {
+                            kind: "unsupported"
+                            for kind in SourceTypeKind
+                            if kind not in (SourceTypeKind.ABSENT, SourceTypeKind.UNSUPPORTED)
+                        },
+                        "named_type_arguments": "unsupported",
+                        "named_type_resolution": "unsupported",
+                        "callable_parameter_modes": dict.fromkeys(SourceCallableTypeParameterMode, "unsupported"),
+                        "tuple_element_modes": dict.fromkeys(SourceTupleElementMode, "unsupported"),
+                        "wildcard_bounds": dict.fromkeys(SourceWildcardBoundKind, "unsupported"),
                     },
                     "capabilities": [
                         {

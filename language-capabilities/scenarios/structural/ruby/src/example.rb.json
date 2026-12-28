@@ -835,7 +835,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleBase"
+            "name": "ExampleBase",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example.rb",
+                "family": "class",
+                "qualified_name": "ExampleBase",
+                "ordinal": 84,
+                "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
+              }
+            }
           },
           "children": []
         },
@@ -866,7 +876,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleIncluded"
+            "name": "ExampleIncluded",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example.rb",
+                "family": "type",
+                "qualified_name": "ExampleIncluded",
+                "ordinal": 1,
+                "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
+              }
+            }
           },
           "children": []
         },
@@ -897,7 +917,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExamplePrepended"
+            "name": "ExamplePrepended",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example.rb",
+                "family": "type",
+                "qualified_name": "ExamplePrepended",
+                "ordinal": 28,
+                "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
+              }
+            }
           },
           "children": []
         },
@@ -928,7 +958,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleExtended"
+            "name": "ExampleExtended",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example.rb",
+                "family": "type",
+                "qualified_name": "ExampleExtended",
+                "ordinal": 56,
+                "content_digest": "cb7528dd61b4cf3233199b8f9bb8e6d338cb5f141c8ec4b63a0b045408c7baad"
+              }
+            }
           },
           "children": []
         },

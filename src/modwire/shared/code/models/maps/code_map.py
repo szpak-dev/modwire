@@ -134,7 +134,9 @@ class CodeMap(ValueModel):
                         raise CodeValidationError(CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.name)
                     if form.target.kind is SourceBindingKind.RESOLVED:
                         if descriptor.named_type_resolution is disabled:
-                            raise CodeValidationError(CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.name)
+                            raise CodeValidationError(
+                                CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.name
+                            )
                         if form.target.declaration_id not in type_targets:
                             raise CodeValidationError(CodeViolation.UNKNOWN_DECLARATION_TARGET, form.name)
                 elif form.kind is SourceTypeKind.IMPORTED_MEMBER:
@@ -150,7 +152,9 @@ class CodeMap(ValueModel):
                             CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.element_mode.value
                         )
                 elif form.kind is SourceTypeKind.WILDCARD and descriptor.wildcard_bounds[form.bound_kind] is disabled:
-                    raise CodeValidationError(CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.bound_kind.value)
+                    raise CodeValidationError(
+                        CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY, form.bound_kind.value
+                    )
                 if parameter_coverage is not CapabilityStatus.PARTIAL and form.kind is SourceTypeKind.CALLABLE:
                     for metadata in form.parameter_metadata:
                         if metadata.kind is SourceParameterKind.UNSUPPORTED:

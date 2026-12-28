@@ -57,7 +57,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleValues"
+            "name": "ExampleValues",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "class",
+                "qualified_name": "ExampleValues",
+                "ordinal": 7,
+                "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+              }
+            }
           },
           "children": []
         },
@@ -69,7 +79,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "string"
+              "name": "string",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -88,7 +102,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleIntegers"
+            "name": "ExampleIntegers",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "class",
+                "qualified_name": "ExampleIntegers",
+                "ordinal": 75,
+                "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+              }
+            }
           },
           "children": []
         },
@@ -100,7 +124,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "int"
+              "name": "int",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -119,7 +147,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleUnits"
+            "name": "ExampleUnits",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "class",
+                "qualified_name": "ExampleUnits",
+                "ordinal": 135,
+                "content_digest": "416317ac46b1982f0272ddd5f06b8ced582163027888c95a4ca91035ffb3c321"
+              }
+            }
           },
           "children": []
         },
@@ -154,7 +192,11 @@
             {
               "form": {
                 "kind": "named",
-                "name": "string"
+                "name": "string",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             }

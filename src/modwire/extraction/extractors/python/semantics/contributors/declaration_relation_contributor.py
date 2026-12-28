@@ -36,9 +36,9 @@ class DeclarationRelationSemanticContributor(PythonSemanticContributor):
             reference = self.references.read(candidate)
             target_type = self.types.read(
                 candidate.base,
-                PythonTypeContext(
-                    context, catalog, candidate.source.binding_scope, frozenset()
-                ).for_declaration(candidate.source.node),
+                PythonTypeContext(context, catalog, candidate.source.binding_scope, frozenset()).for_declaration(
+                    candidate.source.node
+                ),
             )
             form = target_type.root.form
             target = (

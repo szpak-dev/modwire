@@ -19,23 +19,21 @@ from modwire.application import (
     SourcePropertyPayloadKind,
 )
 
-from .base_test import ApplicationTestCase
-
-
-@pytest.fixture(scope="module")
-def candidate_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    root = tmp_path_factory.mktemp("example-candidates")
-    source = ApplicationTestCase.repository / "tests/fixtures/computed_properties/python/enum_members.py"
-    shutil.copyfile(source, root / "example.py")
-    return root
-
-
-@pytest.fixture(scope="module")
-def candidate_map(candidate_root: Path) -> CodeMap:
-    return ModwireApplication.create().generate_map("python", candidate_root, ScanPolicy())
+from ..base_test import ApplicationTestCase
 
 
 class TestEnumCandidateBoundaries(ApplicationTestCase):
+    @pytest.fixture(scope="module")
+    def candidate_root(self, tmp_path_factory: pytest.TempPathFactory) -> Path:
+        root = tmp_path_factory.mktemp("example-candidates")
+        source = ApplicationTestCase.repository / "tests/fixtures/computed_properties/python/enum_members.py"
+        shutil.copyfile(source, root / "example.py")
+        return root
+
+    @pytest.fixture(scope="module")
+    def candidate_map(self, candidate_root: Path) -> CodeMap:
+        return ModwireApplication.create().generate_map("python", candidate_root, ScanPolicy())
+
     def owner(self, code_map: CodeMap, name: str) -> SourceDeclaration:
         return next(item for item in code_map.extraction.files[FileId("example.py")].declarations if item.name == name)
 
@@ -186,6 +184,6 @@ class TestEnumCandidateBoundaries(ApplicationTestCase):
             self.application.implementation_manifest(expected, self.application.implementation_manifest_formats()[0])
         )
         assert set(manifest.member_relations) == set(expected.extraction.files[FileId("example.py")].member_relations)
-        assert expected.schema_version == 20
-        assert expected.producer.extractor.version == "13"
+        assert expected.schema_version == 21
+        assert expected.producer.extractor.version == "14"
         assert manifest.schema_version == 13

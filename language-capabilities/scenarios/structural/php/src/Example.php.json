@@ -255,7 +255,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "string"
+              "name": "string",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -277,7 +281,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "string"
+              "name": "string",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -300,7 +308,11 @@
           "root": {
             "form": {
               "kind": "named",
-              "name": "string"
+              "name": "string",
+              "target": {
+                "kind": "unresolved",
+                "reason": "unobserved"
+              }
             },
             "children": []
           },
@@ -324,7 +336,11 @@
       "root": {
         "form": {
           "kind": "named",
-          "name": "string"
+          "name": "string",
+          "target": {
+            "kind": "unresolved",
+            "reason": "unobserved"
+          }
         },
         "children": []
       },
@@ -334,7 +350,11 @@
       "root": {
         "form": {
           "kind": "named",
-          "name": "string"
+          "name": "string",
+          "target": {
+            "kind": "unresolved",
+            "reason": "unobserved"
+          }
         },
         "children": []
       },
@@ -1200,7 +1220,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleTrait"
+            "name": "ExampleTrait",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "type",
+                "qualified_name": "Example.ExampleTrait",
+                "ordinal": 128,
+                "content_digest": "299ead6908c4593e9a23bb2d64598dc62b58cb020df59a25dec28a3aa23043b0"
+              }
+            }
           },
           "children": []
         },
@@ -1231,7 +1261,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleBase"
+            "name": "ExampleBase",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "class",
+                "qualified_name": "Example.ExampleBase",
+                "ordinal": 107,
+                "content_digest": "299ead6908c4593e9a23bb2d64598dc62b58cb020df59a25dec28a3aa23043b0"
+              }
+            }
           },
           "children": []
         },
@@ -1262,7 +1302,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleContract"
+            "name": "ExampleContract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "php/src/Example.php",
+                "family": "interface",
+                "qualified_name": "Example.ExampleContract",
+                "ordinal": 27,
+                "content_digest": "299ead6908c4593e9a23bb2d64598dc62b58cb020df59a25dec28a3aa23043b0"
+              }
+            }
           },
           "children": []
         },

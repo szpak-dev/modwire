@@ -228,7 +228,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -464,7 +468,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "type"
+                "name": "type",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
@@ -486,7 +494,11 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "type"
+            "name": "type",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": []
         },
@@ -578,20 +590,18 @@
       "kind": "extends",
       "target_reference": "ExampleAlias",
       "target": {
-        "declaration_id": {
-          "source_id": "python/src/example_package/__init__.py",
-          "family": "value",
-          "qualified_name": "ExampleAlias",
-          "ordinal": 73014444033,
-          "content_digest": "3b15f3baf62cf1df0eef0a7d04d953af768db26ba59e4d1c32b72bb4edb6376f"
-        },
-        "kind": "resolved"
+        "kind": "unresolved",
+        "reason": "dynamic"
       },
       "target_type": {
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleAlias"
+            "name": "ExampleAlias",
+            "target": {
+              "kind": "unresolved",
+              "reason": "dynamic"
+            }
           },
           "children": []
         },

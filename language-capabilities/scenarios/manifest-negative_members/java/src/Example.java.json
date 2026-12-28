@@ -79,7 +79,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -127,7 +131,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },
@@ -262,7 +270,11 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "String"
+                "name": "String",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "external"
+                }
               },
               "children": []
             },

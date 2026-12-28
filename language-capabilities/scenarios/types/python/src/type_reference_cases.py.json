@@ -60,13 +60,21 @@
             "root": {
               "form": {
                 "kind": "named",
-                "name": "list"
+                "name": "list",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": [
                 {
                   "form": {
                     "kind": "named",
-                    "name": "str"
+                    "name": "str",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 }
@@ -95,14 +103,22 @@
                 {
                   "form": {
                     "kind": "named",
-                    "name": "str"
+                    "name": "str",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 },
                 {
                   "form": {
                     "kind": "named",
-                    "name": "None"
+                    "name": "None",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 }
@@ -147,26 +163,42 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "dict"
+            "name": "dict",
+            "target": {
+              "kind": "unresolved",
+              "reason": "unobserved"
+            }
           },
           "children": [
             {
               "form": {
                 "kind": "named",
-                "name": "str"
+                "name": "str",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": []
             },
             {
               "form": {
                 "kind": "named",
-                "name": "list"
+                "name": "list",
+                "target": {
+                  "kind": "unresolved",
+                  "reason": "unobserved"
+                }
               },
               "children": [
                 {
                   "form": {
                     "kind": "named",
-                    "name": "int"
+                    "name": "int",
+                    "target": {
+                      "kind": "unresolved",
+                      "reason": "unobserved"
+                    }
                   },
                   "children": []
                 }

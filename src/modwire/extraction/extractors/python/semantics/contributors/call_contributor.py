@@ -49,7 +49,9 @@ class CallSemanticContributor(PythonSemanticContributor):
                     binding = SourceResolvedTarget(declaration_id=matches[0])
                 else:
                     binding = SourceUnresolvedTarget(
-                        reason=SourceUnresolvedReason.AMBIGUOUS if reference.is_reference else SourceUnresolvedReason.DYNAMIC
+                        reason=SourceUnresolvedReason.AMBIGUOUS
+                        if reference.is_reference
+                        else SourceUnresolvedReason.DYNAMIC
                     )
             elif not reference.is_reference:
                 binding = SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)

@@ -1523,7 +1523,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleLogging"
+            "name": "ExampleLogging",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example_shapes.rb",
+                "family": "type",
+                "qualified_name": "ExampleLogging",
+                "ordinal": 52,
+                "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+              }
+            }
           },
           "children": []
         },
@@ -1554,7 +1564,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleValidation"
+            "name": "ExampleValidation",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example_shapes.rb",
+                "family": "type",
+                "qualified_name": "ExampleValidation",
+                "ordinal": 136,
+                "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+              }
+            }
           },
           "children": []
         },
@@ -1585,7 +1605,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleClassMethods"
+            "name": "ExampleClassMethods",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example_shapes.rb",
+                "family": "type",
+                "qualified_name": "ExampleClassMethods",
+                "ordinal": 166,
+                "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+              }
+            }
           },
           "children": []
         },
@@ -1616,7 +1646,17 @@
         "root": {
           "form": {
             "kind": "named",
-            "name": "ExampleAbstract"
+            "name": "ExampleAbstract",
+            "target": {
+              "kind": "resolved",
+              "declaration_id": {
+                "source_id": "ruby/src/example_shapes.rb",
+                "family": "class",
+                "qualified_name": "ExampleAbstract",
+                "ordinal": 198,
+                "content_digest": "db2986d1a8d3c23da9543f562768ee90003ae0631175ef198e206665c0315d6e"
+              }
+            }
           },
           "children": []
         },
