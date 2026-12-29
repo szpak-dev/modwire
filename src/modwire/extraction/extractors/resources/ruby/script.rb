@@ -834,6 +834,10 @@ class RubySourceExtractor
 
   def calls(targets, source)
     result = []
+    offsets = source.offsets
+    line = source.start_line
+    line_start = 0
+    line_end = 0
     @callable_facts.each do |fact|
       nodes = @call_nodes.fetch(fact.fetch("node"))
       next if nodes.empty?
@@ -844,6 +848,12 @@ class RubySourceExtractor
       nodes.each do |node|
         ordinal += 1
         start = node.start_offset
+        if start < line_start || start >= line_end
+          line = source.line(start)
+          index = line - source.start_line
+          line_start = offsets.fetch(index)
+          line_end = offsets[index + 1] || source.source.bytesize
+        end
         target = call_target(node, owner)
         resolved = targets[target]
         resolution = if target.nil?
@@ -858,7 +868,7 @@ class RubySourceExtractor
           "ordinal" => ordinal,
           "target_callable_id" => resolved,
           "source_id" => @source_id_reference,
-          "line" => source.line(start),
+          "line" => line,
           "expression" => source.slice(start, node.end_offset - start),
           "resolution" => resolution,
           "target_name" => call_name(node)

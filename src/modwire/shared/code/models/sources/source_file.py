@@ -326,10 +326,16 @@ class SourceFile(ValueModel):
         placements = self.placement_inventory
         if len(identities) != len(placements):
             raise CodeValidationError(CodeViolation.DUPLICATE_DECLARATION_IDENTITY, str(self.file_id))
-        if any(identity.source_id != self.file_id for identity in identities):
-            raise CodeValidationError(CodeViolation.FOREIGN_DECLARATION_IDENTITY, str(self.file_id))
-        if len({identity.content_digest for identity in identities}) > 1:
-            raise CodeValidationError(CodeViolation.INCONSISTENT_DECLARATION_CAPTURE, str(self.file_id))
+        if identities:
+            capture = next(iter(identities)).content_digest
+            mixed_capture = False
+            for identity in identities:
+                if identity.source_id != self.file_id:
+                    raise CodeValidationError(CodeViolation.FOREIGN_DECLARATION_IDENTITY, str(self.file_id))
+                if identity.content_digest != capture:
+                    mixed_capture = True
+            if mixed_capture:
+                raise CodeValidationError(CodeViolation.INCONSISTENT_DECLARATION_CAPTURE, str(self.file_id))
         if any(item.declaration_id.family is not DeclarationFamily.NAMESPACE for item in self.namespaces):
             raise CodeValidationError(CodeViolation.INVALID_NAMESPACE_TARGET, str(self.file_id))
         scope_parents: dict[int, int | None] = {}

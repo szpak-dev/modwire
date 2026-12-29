@@ -211,16 +211,31 @@ record NativeStateKey(String discriminator, String value) {}
 
 final class NativeValueTable {
     final String name;
-    final List<JsonElement> values = new ArrayList<>();
+    private final List<JsonElement> values = new ArrayList<>();
     private final Map<NativeStateKey, JsonObject> states = new HashMap<>();
 
     NativeValueTable(String name) {
         this.name = name;
     }
 
-    <T extends JsonElement> T add(T value) {
+    JsonObject add(JsonObject value) {
         values.add(value);
         return value;
+    }
+
+    JsonPrimitive add(String text) {
+        JsonPrimitive value = new JsonPrimitive(text);
+        values.add(value);
+        return value;
+    }
+
+    Map<JsonElement, Integer> index(Map<JsonElement, Integer> references, int offset) {
+        Map<JsonElement, Integer> unique = new LinkedHashMap<>();
+        for (JsonElement value : values) {
+            int index = unique.computeIfAbsent(value, key -> offset + unique.size());
+            references.put(value, index);
+        }
+        return unique;
     }
 
     JsonObject state(String discriminator, String value) {
@@ -304,12 +319,7 @@ final class NativeSourceRecord {
         for (NativeValueTable table : List.of(texts, identities, targets, coverages, memberInventories, namespaces, placements,
                 assignments, visibilityConventions, callableMemberships, parameterDefaults,
                 parameterMetadata, typeNodes, types, declarationPayloads, propertyPayloads, parameters)) {
-            Map<JsonElement, Integer> unique = new LinkedHashMap<>();
-            int tableOffset = offset;
-            for (JsonElement value : table.values) {
-                int index = unique.computeIfAbsent(value, key -> tableOffset + unique.size());
-                references.put(value, index);
-            }
+            Map<JsonElement, Integer> unique = table.index(references, offset);
             output.name(table.name).beginArray();
             for (Map.Entry<JsonElement, Integer> entry : unique.entrySet()) {
                 writeValue(output, entry.getKey(), table == typeNodes ? entry.getValue() : offset);
@@ -322,11 +332,16 @@ final class NativeSourceRecord {
         output.endObject();
     }
 
-    private void writeValue(JsonWriter output, JsonElement value, int referenceLimit) throws IOException {
+    private boolean writeReference(JsonWriter output, JsonElement value, int referenceLimit) throws IOException {
         Integer reference = references.get(value);
-        if (reference != null && reference < referenceLimit) {
-            output.value(reference);
-        } else if (value.isJsonObject()) {
+        if (reference == null || reference >= referenceLimit) return false;
+        output.value(reference);
+        return true;
+    }
+
+    private void writeValue(JsonWriter output, JsonElement value, int referenceLimit) throws IOException {
+        if (value.isJsonObject()) {
+            if (writeReference(output, value, referenceLimit)) return;
             output.beginObject();
             for (Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet()) {
                 output.name(entry.getKey());
@@ -341,8 +356,9 @@ final class NativeSourceRecord {
             output.nullValue();
         } else {
             JsonPrimitive primitive = value.getAsJsonPrimitive();
-            if (primitive.isString()) output.value(primitive.getAsString());
-            else if (primitive.isBoolean()) output.value(primitive.getAsBoolean());
+            if (primitive.isString()) {
+                if (!writeReference(output, primitive, referenceLimit)) output.value(primitive.getAsString());
+            } else if (primitive.isBoolean()) output.value(primitive.getAsBoolean());
             else output.value(primitive.getAsNumber());
         }
     }
@@ -376,7 +392,7 @@ final class JavaSourceExtractor {
     JsonObject extract(Path path, String sourceIdentity) throws IOException {
         sourceId = sourceIdentity;
         record = new NativeSourceRecord();
-        sourceIdValue = record.texts.add(new JsonPrimitive(sourceId));
+        sourceIdValue = record.texts.add(sourceId);
         identities.clear();
         declarationBindings.clear();
         namedForms.clear();
@@ -400,7 +416,7 @@ final class JavaSourceExtractor {
         } catch (NoSuchAlgorithmException error) {
             throw new ExtractorInvariantFailure("SHA-256 is unavailable.", error);
         }
-        contentDigestValue = record.texts.add(new JsonPrimitive(contentDigest));
+        contentDigestValue = record.texts.add(contentDigest);
         CompilationUnit unit;
         try {
             unit = parser.parse(content);
