@@ -39,12 +39,16 @@ class SourceTypeNode(ImmutableCodeValue):
         description="Ordered child type nodes interpreted according to this node form."
     )
 
+    @property
+    def requires_limitation(self) -> bool:
+        return self.form.kind is SourceTypeKind.UNSUPPORTED or self.form.kind is SourceTypeKind.IMPORTED_MEMBER
+
     @cached_property
     def required_limitation_paths(self) -> frozenset[tuple[int, ...]]:
         """Child-index paths that require explicit type limitations."""
 
         if not self.children:
-            if self.form.kind is SourceTypeKind.UNSUPPORTED or self.form.kind is SourceTypeKind.IMPORTED_MEMBER:
+            if self.requires_limitation:
                 return frozenset(((),))
             return frozenset()
         required: set[tuple[int, ...]] = set()
@@ -52,7 +56,7 @@ class SourceTypeNode(ImmutableCodeValue):
         while pending:
             node, path = pending.pop()
             form = node.form
-            if form.kind is SourceTypeKind.UNSUPPORTED or form.kind is SourceTypeKind.IMPORTED_MEMBER:
+            if node.requires_limitation:
                 required.add(path)
             elif form.kind is SourceTypeKind.CALLABLE:
                 for index, metadata in enumerate(form.parameter_metadata):
@@ -86,6 +90,7 @@ class SourceTypeNode(ImmutableCodeValue):
         elif form.kind is SourceTypeKind.WILDCARD:
             valid = count == (0 if form.bound_kind is SourceWildcardBoundKind.UNBOUNDED else 1)
         elif form.kind in (
+            SourceTypeKind.NO_RESULT,
             SourceTypeKind.ABSENT,
             SourceTypeKind.UNSUPPORTED,
             SourceTypeKind.ENUM_MEMBER,
@@ -94,4 +99,10 @@ class SourceTypeNode(ImmutableCodeValue):
             valid = count == 0
         if not valid:
             raise CodeValidationError(CodeViolation.INVALID_TYPE_ARITY, form.kind.value)
+        if count:
+            for index, child in enumerate(self.children):
+                if child.form.kind is SourceTypeKind.NO_RESULT and (
+                    form.kind is not SourceTypeKind.CALLABLE or index != count - 1
+                ):
+                    raise CodeValidationError(CodeViolation.INVALID_NO_RESULT_POSITION, f"{form.kind.value}[{index}]")
         return self

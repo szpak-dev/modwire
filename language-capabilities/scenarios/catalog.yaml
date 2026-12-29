@@ -18,6 +18,7 @@ producers:
         nullable: unsupported
         callable: unsupported
         wildcard: unsupported
+        no_result: unsupported
       named_type_arguments: unsupported
       named_type_resolution: unsupported
       callable_parameter_modes:
@@ -131,6 +132,7 @@ producers:
         nullable: partial
         callable: partial
         wildcard: partial
+        no_result: partial
       named_type_arguments: partial
       named_type_resolution: partial
       callable_parameter_modes:

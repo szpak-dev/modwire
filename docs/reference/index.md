@@ -8,4 +8,4 @@ Reference material records exact supported contracts:
 - [Architecture configuration](configuration.md)
 - [Reports and public failures](reports-and-failures.md)
 - [Python API](api.md), generated from `modwire.application`
-- [Recorded evidence](evidence.md)
+- [Extraction measurements](evidence.md)

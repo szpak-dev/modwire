@@ -37,57 +37,36 @@ Modwire reports an unavailable or incompatible runtime as a public failure.
 publishes. `Partial` means the extractor deliberately publishes only the stated
 subset. `Unsupported` means consumers must not infer that fact from an empty result.
 
-The executable authority is the repository-root
-[`language-capabilities.yaml`](../../language-capabilities.yaml). It owns every
-language/capability status, explanation, exact public evidence observation, and
-source-backed limitation. Tests load that file directly and require all capability
-cells in canonical order, so this page deliberately does not copy the matrix.
+Read `code_map.producer.capabilities` for the status and limits of each fact
+family. The [`language-capabilities.yaml`](../../language-capabilities.yaml)
+index links each language to its contract. The
+[scenario catalog](../../language-capabilities/scenarios/catalog.yaml) pairs
+source examples with the public facts each extractor should report.
 
-The root index also selects the shared
-[scenario catalog](../../language-capabilities/scenarios/catalog.yaml). Its typed
-documents assemble expected public `CodeMap` observations for the reference shop,
-capability fixtures, and implementation-manifest inputs. Each language binds every
-scenario to its authored source files through explicit mappings. Language variants
-preserve differences in observed facts. Source observations live in separate files;
-shared producer metadata is defined once in the catalog.
+## Explicit no-result declarations
 
-Native scenario bindings compare complete source observations and dependency evidence,
-including ordered parameter counts, names, kinds, defaults, and recursive types.
-The common reference compares mapped classes and callables with normalized dependency
-topology. It omits unmapped methods and language-specific properties, signatures,
-functions, values, calls, annotations, imports, and source spans; it normalizes types,
-paths, hashes, and metadata, and collapses equivalent topology edges. Capability and
-relationship selectors must agree with the catalog before extraction runs. Missing
-bindings, unbound expected facts, and unreferenced data files are rejected. The source
-fixtures remain authored language programs; the catalog defines their expected public
-observations.
+Use `method.return_type.root.form.kind is SourceTypeKind.NO_RESULT` to check
+for an explicit no-result declaration. Read
+`code_map.producer.extractor.type_forms[SourceTypeKind.NO_RESULT]` to check
+extractor support, including on an empty scan.
 
-The [tuple and enum scenario](../../language-capabilities/scenarios/tuple-enum/scenario.yaml)
-declares applicability for all five languages. Its native fixtures compare tuple
-modes and nested type evidence, enum ownership and backing types, and ordinary
-property evidence against authored expectations.
+| Language | Supported declaration | Other return types |
+| --- | --- | --- |
+| Python | `-> None`, including quoted annotations and `Callable` results | `NoneType` is a name. |
+| TypeScript | `void` in callable, call signature and function type results | `Promise<void>` has a type argument. |
+| Java | Primitive `void` on a method | `Void` and `java.lang.Void` are named types. |
+| PHP | Built-in `void`, case-insensitive | `never` is a separate type. |
+| Ruby | Unsupported | Untyped methods have an `ABSENT` result, even if the body returns `nil`. |
 
-Duplicate object fields are rejected in both YAML contracts and JSON source observations.
+A missing annotation has kind `ABSENT`. A named value type keeps its name and
+binding, including an unresolved binding. A `NO_RESULT` leaf contributes
+`no_result` to `type_tokens` and no name to `type_reference_names`.
+In `Callable[[None], None]` only the final child is a no-result declaration.
+Limitations on other children keep their own paths.
 
-The index declares complete fixture collections and their non-source resources.
-Every fixture source belongs to exactly one scenario binding; extra files and empty
-directories fail inventory validation. Native dependency comparisons account for every
-raw edge; both comparison modes reject endpoints outside the owned sources.
-Manifest parameter selectors read
-their expected name, kind, and default state from the same canonical source facts.
-Every binding checks the original producer's complete capability and relationship
-coverage against its language contract and its extractor descriptor against the
-published registry before normalization. Raw artifact paths must agree with their
-source identities. Reference parameter
-aliases derive their canonical callable owner from the callable mappings. Projection
-rejects inconsistent graph node identities and constructs a typed result directly.
-Scenario bindings contain only canonical fact references. Their exact values include
-absence and unsupported states in the public model; unused scenario evidence labels
-and repeated reference selections are not stored. Each atomic capability or
-relationship claim has one scenario owner and a valid evidence role.
-
-The same statuses and explanations travel with every public `CodeMap` in
-`code_map.producer.capabilities`.
+**Saved data.** Code Map schema 22 and implementation manifest schema 14
+require the producer's `no_result` capability. Regenerate older maps from source
+and rebuild their manifests. A stored name alone cannot establish its role.
 
 ## Enum members in type arguments
 
@@ -105,11 +84,8 @@ Relationship coverage separates semantic understanding from inventory completene
 family boundary. Semantic support can remain partial when Modwire preserves every
 authored fact but cannot resolve its complete runtime meaning.
 
-The same root
-[`language-capabilities.yaml`](../../language-capabilities.yaml) owns every
-language/family semantics status, inventory status, explanation, exact public
-evidence observation, and limitation. The values travel in
-`code_map.producer.relationship_capabilities`.
+Read `code_map.producer.relationship_capabilities` for the semantic and
+inventory status of each relationship family.
 
 The inventory boundary contains authored declaration relations, static member and
 callable references, assigned values when supported, and authored source
@@ -120,8 +96,9 @@ relationship family is not evidence of absence unless its inventory status is
 
 ## Computed properties and member completeness
 
-Computed properties retain their exact declaration owner, return type observation,
-and accessor origin. A method name alone does not establish a property.
+Computed properties record their declaration owner, type and accessor origin.
+A method name alone does not establish a property. A TypeScript getter declared
+with `void` has a no-result return slot. Its property keeps the ordinary type `void`.
 
 | Language | Supported property evidence | Boundary |
 | --- | --- | --- |

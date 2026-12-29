@@ -2,6 +2,7 @@ import ast
 from abc import ABC, abstractmethod
 from collections.abc import Hashable, Mapping
 from dataclasses import dataclass
+from functools import cached_property
 
 from wireup import injectable
 
@@ -54,10 +55,14 @@ class OrderedPythonSemanticReader(PythonSemanticReader):
     aliases: PythonTypeAliasClassifier
     enums: PythonEnumReader
 
+    @cached_property
+    def ordered_contributors(self) -> tuple[PythonSemanticContributor, ...]:
+        return tuple(sorted(self.contributors.values(), key=lambda item: item.order))
+
     def read(self, observation: PythonSourceObservation, context: PythonSourceContext) -> PythonSemanticCatalog:
         catalog = self.index(observation, context)
         self.enums.index_members(observation.classes, observation.properties, catalog, context)
-        for contributor in sorted(self.contributors.values(), key=lambda item: item.order):
+        for contributor in self.ordered_contributors:
             catalog = catalog.combine(contributor.contribute(observation, catalog, context))
         return catalog
 

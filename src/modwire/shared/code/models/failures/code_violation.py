@@ -68,6 +68,7 @@ class CodeViolation(StrEnum):
     INVALID_BLOCK_SCOPE = "invalid_block_scope"
     UNKNOWN_ENUM_MEMBER_REFERENCE = "unknown_enum_member_reference"
     INVALID_TYPE_ARITY = "invalid_type_arity"
+    INVALID_NO_RESULT_POSITION = "invalid_no_result_position"
     INVALID_TYPE_LIMITATION = "invalid_type_limitation"
     MISSING_TYPE_LIMITATION = "missing_type_limitation"
     INVALID_TYPE_PARAMETER_BOUNDS = "invalid_type_parameter_bounds"

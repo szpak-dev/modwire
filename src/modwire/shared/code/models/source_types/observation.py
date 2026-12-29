@@ -21,6 +21,8 @@ class SourceTypeObservation(ImmutableCodeValue):
 
     @model_validator(mode="after")
     def validate_limitations(self) -> Self:
+        if not self.limitations and not self.root.children and not self.root.requires_limitation:
+            return self
         required = self.root.required_limitation_paths
         if not required and not self.limitations:
             return self

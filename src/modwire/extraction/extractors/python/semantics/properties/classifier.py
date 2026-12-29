@@ -218,6 +218,10 @@ class PythonPropertyClassifier(ABC):
 class OrderedPythonPropertyClassifier(PythonPropertyClassifier):
     rules: Mapping[Hashable, PythonPropertyRule]
 
+    @cached_property
+    def ordered_rules(self) -> tuple[PythonPropertyRule, ...]:
+        return tuple(sorted(self.rules.values(), key=lambda item: item.order))
+
     def classify(
         self,
         candidate: PythonPropertyCandidate,
@@ -227,7 +231,7 @@ class OrderedPythonPropertyClassifier(PythonPropertyClassifier):
         placement: SourcePlacement,
         context: PythonTypeContext,
     ) -> SourceClassProperty:
-        for rule in sorted(self.rules.values(), key=lambda item: item.order):
+        for rule in self.ordered_rules:
             if rule.applies(candidate):
                 return rule.classify(candidate, declaration_id, owner_declaration_id, member_kind, placement, context)
         raise ExtractorInvariantError(ExtractorInvariantViolation.UNCLASSIFIED_PROPERTY, candidate.name)

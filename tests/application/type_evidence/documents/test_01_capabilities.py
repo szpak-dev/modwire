@@ -18,6 +18,7 @@ class TestCapabilities(TypeEvidenceCase):
         "section,key",
         (
             ("type_forms", "array"),
+            ("type_forms", "no_result"),
             ("callable_parameter_modes", "unspecified"),
             ("tuple_element_modes", "repeated"),
             ("wildcard_bounds", "lower"),

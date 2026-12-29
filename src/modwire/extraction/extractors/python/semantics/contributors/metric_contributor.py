@@ -43,10 +43,14 @@ class MetricSemanticContributor(PythonSemanticContributor):
             and function.visibility_convention.value is SourceVisibility.PUBLIC
             and not function.name.startswith("_")
         )
+        lines = context.content.splitlines()
+        code_line_count = 0
+        for line in lines:
+            stripped = line.strip()
+            if stripped and not stripped.startswith("#"):
+                code_line_count += 1
         return PythonSemanticContribution(
-            line_count=len(context.content.splitlines()),
-            code_line_count=sum(
-                1 for line in context.content.splitlines() if line.strip() and not line.strip().startswith("#")
-            ),
+            line_count=len(lines),
+            code_line_count=code_line_count,
             public_symbol_count=public_classes + public_functions,
         )

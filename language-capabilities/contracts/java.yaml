@@ -384,7 +384,7 @@ manifests:
   scenarios:
   - name: canonical
     source: canonical/src/Example.java
-    facts_digest: 54c56f06977becc9b4083c3525d12ed407ae17503382197610f37b3f9d351890
+    facts_digest: 59170f6479fa2363d1910acbd2cf6481b9fff7b85d8a01bc53fd4d85a65a4238
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -412,7 +412,7 @@ manifests:
           external}
   - name: calls
     source: calls/src/Example.java
-    facts_digest: b7730b36bf58330f9c3f46af0ebe0734e9fea75f2198a562546077dec2e54171
+    facts_digest: c1819075bd3119264aecd811924df243b4ddcb067dfc1473385f7edda0671b53
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -420,7 +420,7 @@ manifests:
       observation: {kind: call, owner: Example.exampleSource, target: exampleTarget, resolution: resolved}
   - name: no_calls
     source: no_calls/src/Example.java
-    facts_digest: 83460402acaaea009c45914ae29abb02b1220d5095e631cfd7fc09562ae998e8
+    facts_digest: e4dd05959a550b3e93fdf904341c81d01ff67b9e848fd2e4928be45cc0c6527b
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -428,7 +428,7 @@ manifests:
       observation: {kind: call, owner: Example.exampleSource, target: exampleTarget, resolution: resolved}
   - name: negative_members
     source: negative_members/src/Example.java
-    facts_digest: 95dcb8b1a534f7d5425a49cff88af57e6466e1e83760d56cdb9bd32ba30b54b2
+    facts_digest: 1b3f3e671a723376905aae742b0bca5aee5cd694b6ae1cb74fa09a93be007b5c
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -437,7 +437,7 @@ manifests:
           abstract_class}
   - name: dependencies
     source: dependencies/src/Example.java
-    facts_digest: f6c4bcda0991a1732e6982d78e9da7e13085ad7fce0048a69bf4ddf1877e4ee5
+    facts_digest: 4bcbda25d6e679fe0be9d56c6a7abc619450b324c7557e07df8ba96c21d4a6f8
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}
@@ -445,13 +445,13 @@ manifests:
       observation: {kind: dependency, source: src/Example.java, target: java.util.List, resolution: external}
   - name: source_edit_before
     source: source_edit_before/src/nested/Example.java
-    facts_digest: e0fc7062874f4424e9c1c8241b8e7636769a9a150d1c741345edf4d0d8c3c835
+    facts_digest: 43f6600dfc613dfc1e60643944250ccf70184e369a6d2c52b11df785217f1d4b
     claims:
     - state: present
       observation: {kind: source, relative_path: src/nested/Example.java}
   - name: source_edit_after
     source: source_edit_after/src/Example.java
-    facts_digest: 99a98afeca07fa5b649a5ac8381ed1ebbf5c16abdc80c63a20a681905bddd10c
+    facts_digest: 68956ecf94ab06875ca75bb546cbbed0af9b2b1035faffac73fc650471f0d1cb
     claims:
     - state: present
       observation: {kind: source, relative_path: src/Example.java}

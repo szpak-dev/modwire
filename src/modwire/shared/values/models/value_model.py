@@ -4,7 +4,6 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationInfo, model_validator
 
-from .value_field_reuse import ValueFieldReuse
 from .value_reuse import ValueReuse
 
 
@@ -18,15 +17,6 @@ class ValueModel(BaseModel):
         if info.context is None:
             return self
         return self.reuse_fields(info.context.field_names(self.__pydantic_fields_set__))
-
-    def reuse_indexed_fields[T](self, fields: ValueFieldReuse[T]) -> Self:
-        supplied = self.__pydantic_fields_set__
-        names = fields.names
-        if names is supplied:
-            return self
-        if names != supplied:
-            names = fields.names = fields.reuse.field_names(supplied)
-        return self.reuse_fields(names)
 
     def reuse_fields(self, supplied: set[str]) -> Self:
         object.__setattr__(self, "__pydantic_fields_set__", supplied)

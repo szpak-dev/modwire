@@ -10,3 +10,8 @@ function example_types(
 ): \ExampleProvider\ExampleItem {
     return new ExampleAlias();
 }
+
+function example_explicit(): VoId {}
+function example_missing() {}
+function example_named(): \Example\Void { throw new \Exception(); }
+function example_never(): never { throw new \Exception(); }

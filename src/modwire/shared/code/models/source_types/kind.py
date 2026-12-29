@@ -12,5 +12,6 @@ class SourceTypeKind(StrEnum):
     NULLABLE = "nullable"
     CALLABLE = "callable"
     WILDCARD = "wildcard"
+    NO_RESULT = "no_result"
     ABSENT = "absent"
     UNSUPPORTED = "unsupported"

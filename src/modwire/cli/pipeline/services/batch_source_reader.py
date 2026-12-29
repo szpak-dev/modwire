@@ -98,8 +98,7 @@ class BatchSourceReader(SourceReader):
         discovery = self.scanner.discover(
             resolved_root, policy, SourceFileSelection(request.runtime.file_extensions), FileScanLimit.COMPLETE
         )
-        with ThreadPoolExecutor(max_workers=request.batch_config.max_workers) as executor:
-            entries = tuple(executor.map(self.observe_entry, repeat(resolved_root), discovery.paths))
+        entries = tuple(self.observe_entry(resolved_root, path) for path in discovery.paths)
         runtime = self.manifests.observe(request)
         return SourceObservation.model_construct(
             request=request,
@@ -157,13 +156,7 @@ class BatchSourceReader(SourceReader):
             SourceFileSelection(observation.request.runtime.file_extensions),
             FileScanLimit.COMPLETE,
         )
-        with ThreadPoolExecutor(max_workers=observation.request.batch_config.max_workers) as executor:
-            current = {
-                path.relative_to(root).as_posix(): content_digest
-                for path, content_digest in zip(
-                    discovery.paths, executor.map(self.content.read_digest, discovery.paths), strict=True
-                )
-            }
+        current = {path.relative_to(root).as_posix(): self.content.read_digest(path) for path in discovery.paths}
         observed = {entry.relative_path: (entry.source_id, entry.content_digest) for entry in observation.entries}
         added = tuple(
             sorted(
@@ -343,7 +336,9 @@ class BatchSourceReader(SourceReader):
 
     def observe_entry(self, root: Path, path: Path) -> SourceEntry:
         content = self.content.read(path)
-        line_count = content.count(b"\n") + content.count(b"\r") - content.count(b"\r\n")
+        line_count = content.count(b"\n")
+        if b"\r" in content:
+            line_count += content.count(b"\r") - content.count(b"\r\n")
         if content and not content.endswith((b"\n", b"\r")):
             line_count += 1
         return SourceEntry(

@@ -39,8 +39,7 @@ the tree, while an included file change invalidates it.
 
 Successful file observations certify complete coverage only within their policy.
 Excluded and pruned paths remain unobserved; a filesystem error produces a typed
-failure, never a partial-success observation. This contract does not alter source
-manifests, extractor schemas, or persistent-cache identities.
+failure. Use a source observation when you need an extraction identity.
 
 ## Reuse is observable
 

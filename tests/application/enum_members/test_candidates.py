@@ -184,6 +184,6 @@ class TestEnumCandidateBoundaries(ApplicationTestCase):
             self.application.implementation_manifest(expected, self.application.implementation_manifest_formats()[0])
         )
         assert set(manifest.member_relations) == set(expected.extraction.files[FileId("example.py")].member_relations)
-        assert expected.schema_version == 21
-        assert expected.producer.extractor.version == "14"
-        assert manifest.schema_version == 13
+        assert expected.schema_version == 22
+        assert expected.producer.extractor.version == "15"
+        assert manifest.schema_version == 14

@@ -56,8 +56,7 @@ or inaccessible included targets fail explicitly. Non-regular entries such as
 sockets and FIFOs are not read. Exclusions take effect before file-type inspection.
 
 Use `observe_sources` when the result will feed language extraction or cached map
-generation. `FileObservation` has its own versioned identity and does not replace
-`SourceObservation` or change source/cache identities.
+generation. Use `observe_files` for a language-independent inventory.
 
 ## Read collection and enum evidence
 
@@ -79,10 +78,11 @@ For `SourceMemberRelationKind.PROPERTY_CANDIDATE`, read the relation's
 `source_declaration_id`, `owner_declaration_id`, `source_location`, and `reason`.
 This variant records unresolved property semantics and has no `target`. Its owner
 must retain incomplete property coverage at that location. Getter and setter
-relations continue to expose their resolved or unresolved `target`.
+relations expose their resolved or unresolved `target`.
 
-These are `CodeMap` contracts. The implementation manifest remains its documented
-projection of source facts, rather than a replacement for the complete type trees.
+Use the `CodeMap` to inspect complete type trees. For the return declarations
+each extractor recognizes, see [Language support and limits](../reference/language-support.md).
+The implementation manifest carries a subset of the observed facts.
 
 ## Reuse cached extraction and reports
 

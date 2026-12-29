@@ -394,12 +394,7 @@
           "return_type": {
             "root": {
               "form": {
-                "kind": "named",
-                "name": "void",
-                "target": {
-                  "kind": "unresolved",
-                  "reason": "unobserved"
-                }
+                "kind": "no_result"
               },
               "children": []
             },

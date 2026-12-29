@@ -15,4 +15,10 @@ class ExampleConsumer {
     <ExampleBox> ExampleBox exampleShadow(ExampleBox exampleValue) {
         return exampleValue;
     }
+
+    ExampleConsumer() {}
+    void example_explicit() {}
+    Void example_named() { return null; }
+    java.lang.Void example_qualified() { return null; }
+    ExampleConsumer example_value() { return this; }
 }

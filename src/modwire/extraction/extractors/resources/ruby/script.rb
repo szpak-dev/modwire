@@ -107,9 +107,9 @@ class RubySourceExtractor
     @callable_bindings = {}
     @binding_certain = true
     @visibility_origins = {}.compare_by_identity
-    @declaration_nodes = {}
+    @declaration_nodes = {}.compare_by_identity
     @declarations_by_qualified_name = {}
-    @call_nodes = {}
+    @call_nodes = {}.compare_by_identity
     @loads = []
     @namespaces_by_owner = {}
     @targets_by_owner = Hash.new { |hash, owner| hash[owner] = {} }
@@ -156,8 +156,11 @@ class RubySourceExtractor
     @relations.map! { |identity, kind, target| relation(identity, kind, target) }
     callable_values = []
     anonymous_callables = []
+    targets = {}
     @callable_facts.each do |fact|
       callable = fact.fetch("json")
+      name = callable.fetch("qualified_name")
+      targets[name] = targets.key?(name) ? nil : callable.fetch("declaration_id")
       callable_values << callable if callable.fetch("kind") == "callable_value"
       anonymous_callables << callable if callable.fetch("kind") == "anonymous"
     end
@@ -180,7 +183,7 @@ class RubySourceExtractor
       "callable_aliases" => @callable_aliases,
       "member_relations" => [],
       "inventory" => file_inventory,
-      "calls" => calls,
+      "calls" => calls(targets, parsed.source),
       "declaration_relations" => @relations,
       "line_count" => total_lines,
       "code_line_count" => code_lines,
@@ -220,12 +223,12 @@ class RubySourceExtractor
   end
 
   def index_nodes(node, owner, calls)
-    return if node.nil?
-
     nested_calls = calls
     body = nil
     body_calls = nil
     case node.type
+    when :constant_read_node, :local_variable_read_node, :symbol_node, :string_node
+      return
     when :class_node, :module_node
       name = declaration_name(node.constant_path, owner)
       module_declaration = node.is_a?(Prism::ModuleNode)
@@ -242,7 +245,7 @@ class RubySourceExtractor
       nested_calls = nil
     when :call_node
       calls << node unless calls.nil?
-      collect_import(node)
+      collect_import(node) if node.receiver.nil?
     when :alias_method_node
       @alias_references[node.old_name.unescaped] = true if node.old_name.is_a?(Prism::SymbolNode)
     when :def_node, :lambda_node, :block_node
@@ -343,7 +346,7 @@ class RubySourceExtractor
         end
         return visibility
       end
-      collect_composition(statement, declaration.fetch("declaration_id")) if declaration
+      collect_composition(statement, declaration.fetch("declaration_id")) if declaration && statement.receiver.nil?
     when :alias_method_node
       collect_alias(statement, owner, declaration, lexical_scope, singleton_target)
       return visibility
@@ -714,8 +717,6 @@ class RubySourceExtractor
   end
 
   def collect_composition(node, declaration_id)
-    return unless node.receiver.nil?
-
     kind = COMPOSITION_KINDS[node.name]
     return if kind.nil?
 
@@ -791,7 +792,6 @@ class RubySourceExtractor
   end
 
   def collect_import(node)
-    return unless node.receiver.nil?
     return unless node.name == :require || node.name == :require_relative
 
     items = arguments(node)
@@ -832,20 +832,30 @@ class RubySourceExtractor
     normalized.sub(/\.rb\z/, "").sub(%r{\A/+}, "")
   end
 
-  def calls
-    facts_by_qualified_name = @callable_facts.group_by do |fact|
-      fact.fetch("json").fetch("qualified_name")
-    end
+  def calls(targets, source)
     result = []
-    @callable_facts.each do |source|
-      source_identity = source.fetch("json").fetch("declaration_id")
-      owner = source.fetch("owner")
+    offsets = source.offsets
+    line = source.start_line
+    line_start = 0
+    line_end = 0
+    @callable_facts.each do |fact|
+      nodes = @call_nodes.fetch(fact.fetch("node"))
+      next if nodes.empty?
+
+      source_identity = fact.fetch("json").fetch("declaration_id")
+      owner = fact.fetch("owner")
       ordinal = 0
-      @call_nodes.fetch(source.fetch("node")).each do |node|
+      nodes.each do |node|
         ordinal += 1
+        start = node.start_offset
+        if start < line_start || start >= line_end
+          line = source.line(start)
+          index = line - source.start_line
+          line_start = offsets.fetch(index)
+          line_end = offsets[index + 1] || source.source.bytesize
+        end
         target = call_target(node, owner)
-        candidates = facts_by_qualified_name[target]
-        resolved = candidates && candidates.length == 1 ? candidates.first.fetch("json").fetch("declaration_id") : nil
+        resolved = targets[target]
         resolution = if target.nil?
                        "dynamic"
                      elsif resolved
@@ -853,17 +863,16 @@ class RubySourceExtractor
                      else
                        "unresolved"
                      end
-        fact = {
+        result << {
           "source_callable_id" => source_identity,
           "ordinal" => ordinal,
           "target_callable_id" => resolved,
           "source_id" => @source_id_reference,
-          "line" => node.location.start_line,
-          "expression" => node.slice,
+          "line" => line,
+          "expression" => source.slice(start, node.end_offset - start),
           "resolution" => resolution,
           "target_name" => call_name(node)
         }
-        result << fact
       end
     end
     result
@@ -1047,8 +1056,7 @@ class Script
         raise ArgumentError, "Expected source ids and paths to be strings."
       end
 
-      record = RubySourceExtractor.new(root, path, source_id).record
-      $stdout.write(serializer.generate(record) << "\n")
+      $stdout.write(serializer.generate(RubySourceExtractor.new(root, path, source_id).record) << "\n")
       $stdout.flush if first
       first = false
     end

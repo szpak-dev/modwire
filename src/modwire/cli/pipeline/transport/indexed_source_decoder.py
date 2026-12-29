@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from copy import copy
-from functools import cache, partial, singledispatchmethod
+from functools import cache, singledispatchmethod
 
 from pydantic import TypeAdapter, ValidationError
 from pydantic_core import PydanticCustomError, SchemaValidator
@@ -108,7 +108,7 @@ class IndexedSourceDecoder(SourceOutputDecoder):
         elif callback is ImmutableCodeValue.reuse or callback is ValueModel.reuse:
             schema["function"] = {
                 "type": "no-info",
-                "function": partial(ValueModel.reuse_indexed_fields, fields=ValueFieldReuse(self.reuse)),
+                "function": ValueFieldReuse(self.reuse).retain,
             }
 
     def read(self, document: bytes) -> tuple[FileId, ParsedSourceFile]:
