@@ -12,7 +12,7 @@ class TestProfiles(TypeEvidenceCase):
         (
             (
                 "python",
-                "union tuple nullable",
+                "union tuple nullable no_result",
                 "named enum_member imported_member callable",
                 "supported",
                 "supported",
@@ -23,7 +23,7 @@ class TestProfiles(TypeEvidenceCase):
             ),
             (
                 "typescript",
-                "union intersection array",
+                "union intersection array no_result",
                 "named enum_member tuple callable",
                 "supported",
                 "unsupported",
@@ -34,7 +34,7 @@ class TestProfiles(TypeEvidenceCase):
             ),
             (
                 "java",
-                "array wildcard",
+                "array wildcard no_result",
                 "named union intersection",
                 "unsupported",
                 "unsupported",
@@ -45,7 +45,7 @@ class TestProfiles(TypeEvidenceCase):
             ),
             (
                 "php",
-                "union intersection nullable",
+                "union intersection nullable no_result",
                 "named",
                 "unsupported",
                 "unsupported",

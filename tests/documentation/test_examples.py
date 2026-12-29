@@ -1,6 +1,8 @@
 import json
 import runpy
 import shutil
+import subprocess
+import sys
 
 from ..cli.base_test import CliTestCase
 
@@ -47,21 +49,17 @@ class TestDocumentationExamples(CliTestCase):
         assert "| Capability |" not in page
         assert "| Family | Required fact evidence |" not in page
 
-    def test_recorded_evidence_page_tracks_authoritative_json(self) -> None:
+    def test_documented_scan_reports_the_tutorial_files_and_individual_timings(self) -> None:
         page = (self.repository / "docs/reference/evidence.md").read_text(encoding="utf-8")
-        extraction = self.load_json("tests/extraction/big_projects/results.json")
-        benchmark = self.load_json("tests/extraction/scan_benchmark/results.json")
-        files = sum(project["files_built"] for project in extraction["projects"].values())
-
-        assert extraction["implementation_revision"] in page
-        assert f"{files:,}" in page
-        assert str(extraction["total_seconds"]) in page
-        assert benchmark["baseline_revision"] in page
-        assert benchmark["pruned_implementation_revision"] in page
-        assert str(benchmark["baseline"]["median_seconds"]) in page
-        assert str(benchmark["pruned"]["median_seconds"]) in page
-        assert f"{benchmark['speedup']}x" in page
-        assert f"{benchmark['reduction_percent']}%" in page
+        command = "-m tests.extraction.scan_benchmark.run --language python --root docs/_examples/tutorial --repeat 3"
+        assert f"uv run python {command}" in page
+        result = subprocess.run(
+            [sys.executable, *command.split()], cwd=self.repository, capture_output=True, text=True, check=True
+        )
+        report = json.loads(result.stdout)
+        assert report["extraction"]["files_built"] == 2
+        assert len(report["runs_seconds"]) == 3
+        assert report["median_seconds"] == sorted(report["runs_seconds"])[1]
 
     def test_canonical_slogan_has_one_product_entrance(self) -> None:
         slogan = "Polyglot architecture checks, one model."
@@ -72,7 +70,3 @@ class TestDocumentationExamples(CliTestCase):
         )
 
         assert sum(path.read_text(encoding="utf-8").count(slogan) for path in entrances) == 1
-
-    def load_json(self, relative: str) -> dict[str, object]:
-        path = self.repository / relative
-        return json.loads(path.read_text(encoding="utf-8"))

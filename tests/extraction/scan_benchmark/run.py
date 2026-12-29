@@ -65,7 +65,6 @@ class ScanBenchmark:
                     "files_excluded": extraction.files_excluded,
                     "directories_pruned": getattr(extraction, "directories_pruned", None),
                     "files_built": len(extraction.files),
-                    "modules_built": len(extraction.modules),
                 }
             )
         if any(measurement != measurements[0] for measurement in measurements[1:]):

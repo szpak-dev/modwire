@@ -468,6 +468,14 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
+    def test_manifest_rejects_the_previous_schema_even_with_current_evidence(self) -> None:
+        document = self.call_manifest_document(two_calls=False)
+        invalid = self.tampered_document(document, lambda payload: payload.update(schema_version=13))
+        with pytest.raises(InvalidImplementationManifestError) as error:
+            self.application.read_implementation_manifest(invalid)
+        assert error.value.format_id == document.format.id
+        assert error.value.reason == "document payload does not satisfy the implementation manifest schema"
+
     def test_manifest_rejects_non_canonical_call_order(self) -> None:
         document = self.call_manifest_document(two_calls=True)
         invalid = self.tampered_document(document, lambda payload: payload["calls"].reverse())

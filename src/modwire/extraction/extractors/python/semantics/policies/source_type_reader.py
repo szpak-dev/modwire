@@ -331,7 +331,9 @@ class PythonSourceTypeReader:
         value: object = annotation.value
         if value is None:
             form = (
-                SourceTypeStateForm(kind=SourceTypeKind.NO_RESULT) if result_position else self.named_form("None", context)
+                SourceTypeStateForm(kind=SourceTypeKind.NO_RESULT)
+                if result_position
+                else self.named_form("None", context)
             )
             return PythonTypeObservation(
                 root=SourceTypeNode(form=form, children=()),

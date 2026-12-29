@@ -17,6 +17,7 @@ from ..callables.source_overload_group_identity import SourceOverloadGroupIdenti
 from ..callables.source_overload_membership_kind import SourceOverloadMembershipKind
 from ..callables.source_parameter_kind import SourceParameterKind
 from ..callables.source_signature import SourceSignature
+from ..callables.source_signature_kind import SourceSignatureKind
 from ..callables.source_unresolved_method import SourceUnresolvedMethod
 from ..declarations.declaration_family import DeclarationFamily
 from ..declarations.declaration_identity import DeclarationIdentity
@@ -231,36 +232,46 @@ class SourceFile(ValueModel):
                     ordered[id(node)] = pending.pop()
         return tuple(ordered.values())
 
+    def validate_value_type(self, slot: SourceTypeObservation) -> SourceTypeObservation:
+        if slot.root.form.kind is SourceTypeKind.NO_RESULT:
+            raise CodeValidationError(CodeViolation.INVALID_NO_RESULT_POSITION, str(self.file_id))
+        return slot
+
     def type_slots(self) -> tuple[SourceTypeObservation, ...]:
         slots: list[SourceTypeObservation] = []
         parameters: list[SourceTypeParameter] = []
+        value_type = self.validate_value_type
         for callable_ in self.canonical_callables():
             slots.append(callable_.return_type)
             for argument in callable_.parameters:
                 if argument.kind is not SourceParameterKind.UNSUPPORTED:
-                    slots.append(argument.type)
+                    slots.append(value_type(argument.type))
             parameters.extend(callable_.type_parameters)
         for declaration in self.declarations:
-            slots.extend(property_.type for property_ in declaration.properties)
+            for property_ in declaration.properties:
+                slots.append(value_type(property_.type))
             if declaration.kind is SourceSymbolKind.ENUM:
-                slots.extend(
-                    property_.payload.backing_type
-                    for property_ in declaration.properties
-                    if property_.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
-                )
+                for property_ in declaration.properties:
+                    if property_.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER:
+                        slots.append(value_type(property_.payload.backing_type))
             parameters.extend(declaration.type_parameters)
             if declaration.payload.kind is SourceDeclarationPayloadKind.ALIAS:
-                slots.append(declaration.payload.target)
+                slots.append(value_type(declaration.payload.target))
             for signature in declaration.signatures:
-                slots.append(signature.return_type)
-                slots.extend(
-                    item.type for item in signature.parameters if item.kind is not SourceParameterKind.UNSUPPORTED
-                )
+                if signature.kind is SourceSignatureKind.CALL:
+                    slots.append(signature.return_type)
+                else:
+                    slots.append(value_type(signature.return_type))
+                for item in signature.parameters:
+                    if item.kind is not SourceParameterKind.UNSUPPORTED:
+                        slots.append(value_type(item.type))
                 parameters.extend(signature.type_parameters)
         for parameter in parameters:
-            slots.extend(parameter.bounds)
-            slots.append(parameter.default)
-        slots.extend(relation.target_type for relation in self.declaration_relations)
+            for bound in parameter.bounds:
+                slots.append(value_type(bound))
+            slots.append(value_type(parameter.default))
+        for relation in self.declaration_relations:
+            slots.append(value_type(relation.target_type))
         return tuple(slots)
 
     def declaration_placements(self) -> tuple[tuple[DeclarationIdentity, SourcePlacement], ...]:

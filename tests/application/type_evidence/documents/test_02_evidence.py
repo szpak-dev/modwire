@@ -20,6 +20,7 @@ class TestEvidence(TypeEvidenceCase):
             ("java", ("wildcard_bounds", "upper")),
             ("java", ("wildcard_bounds", "unbounded")),
             ("php", ("type_forms", "union")),
+            ("python", ("type_forms", "no_result")),
         ),
     )
     def test_evidence_cannot_exceed_declared_support(

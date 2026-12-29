@@ -332,7 +332,7 @@ manifests:
   scenarios:
   - name: canonical
     source: canonical/src/example.py
-    facts_digest: 343adb878426539ebaa5d8cbc9e90c4e55f5647ec582b17e6ee86b9ac2c7a52a
+    facts_digest: 4fa5e1b7092096595a26e4516af5d8444f4caa5b2aca66ea23504c8e162cc736
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -353,7 +353,7 @@ manifests:
       observation: {kind: dependency, source: src/example.py, target: abc, resolution: external}
   - name: calls
     source: calls/src/example.py
-    facts_digest: b80ac2171212045fef4ddb2e8cf93c0e5dca319fdffdbbe68eed6c6a67560206
+    facts_digest: c8f14ee201df08ec5620ec7d71d73638a2d8233bb3f671c72ba451deb23ea787
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -361,7 +361,7 @@ manifests:
       observation: {kind: call, owner: example_source, target: example_target, resolution: resolved}
   - name: no_calls
     source: no_calls/src/example.py
-    facts_digest: 665572d76e23f7dd735e9205cefb85ed567d06cd38e2bfd61602e30aa26e1c5d
+    facts_digest: b627b03c3892d12c9519b877f53ffe2df236fdd3d58a4e2e643a171946da71db
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -369,7 +369,7 @@ manifests:
       observation: {kind: call, owner: example_source, target: example_target, resolution: resolved}
   - name: negative_members
     source: negative_members/src/example.py
-    facts_digest: 9a2cfc00075a28e9720182ffcfd5fdaf0be1fb24a6ef3c4639cb7fc8dbcc77db
+    facts_digest: 83de0712b20c5ada513951c841f354a84f60fc9bdd97e92325ae1f721a22020c
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -377,7 +377,7 @@ manifests:
       observation: {kind: symbol, qualified_name: src/example.ExampleContract, symbol_kind: abstract_class}
   - name: dependencies
     source: dependencies/src/example.py
-    facts_digest: 4154cd3cb4f91b43d24647e210d4967c6c6742964fb21eb398d38f93db9bb17b
+    facts_digest: bece2e597283f46dc29ec0908e381e440b1d8a1e123e6838d5f5f1990433f47b
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}
@@ -385,13 +385,13 @@ manifests:
       observation: {kind: dependency, source: src/example.py, target: json, resolution: external}
   - name: source_edit_before
     source: source_edit_before/src/nested/example.py
-    facts_digest: d13fc0420650e4ae562280693755b21d6e4e867fc18e253a2b531ee241b4c4ee
+    facts_digest: 9700c66690eda0b79c78588a3d870b958d1a055094126026977ae7b32c5cd4ef
     claims:
     - state: present
       observation: {kind: source, relative_path: src/nested/example.py}
   - name: source_edit_after
     source: source_edit_after/src/example.py
-    facts_digest: 22a10b75452bd24d35bda8c687d65a312f27726baa67ac033207c1572ebfbfaa
+    facts_digest: a65a4e66c974ad5c0990a0acddc3499d326406261e00a3fdaa7639314beafa8f
     claims:
     - state: present
       observation: {kind: source, relative_path: src/example.py}

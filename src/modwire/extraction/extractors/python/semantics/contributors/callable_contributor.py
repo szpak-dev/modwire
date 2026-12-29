@@ -94,9 +94,7 @@ class CallableSemanticContributor(PythonSemanticContributor):
             parameters = self.parameters.read(candidate, kind, annotation_context)
             annotation = self.return_annotation_dispatch(candidate.node)
             return_type = (
-                self.types.absent.type
-                if annotation is None
-                else self.types.read_result(annotation, annotation_context)
+                self.types.absent.type if annotation is None else self.types.read_result(annotation, annotation_context)
             )
             type_parameters = self.types.type_parameters(
                 annotation_context.declared_parameters(candidate.node), annotation_context

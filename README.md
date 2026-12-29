@@ -61,12 +61,12 @@ code_map = application.generate_queryable_map(
 - [Architecture](docs/architecture/index.md)
 - [Technical reference](docs/reference/index.md)
 - [Language support and limits](docs/reference/language-support.md)
-- [Recorded evidence](docs/reference/evidence.md)
+- [Extraction measurements](docs/reference/evidence.md)
 - [Contributing](docs/how-to/contributing.md)
 
 The documentation site covers the complete first workflow, configuration, caching,
 implementation manifests, failure contracts, language capability differences,
-recorded extraction evidence, and the supported Python surface.
+extraction measurements, and the supported Python surface.
 
 ## Development
 

@@ -720,7 +720,9 @@ class TypeScriptExtractor {
         if (ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
             const callable = this.callables.get(this.identity(node));
             if (callable === undefined) throw new SourceInvariantFailure('Accessor callable was not emitted.');
-            if (ts.isGetAccessorDeclaration(node)) return callable.return_type;
+            if (ts.isGetAccessorDeclaration(node)) {
+                return callable.return_type.root.form.kind === 'no_result' ? this.type(node.type) : callable.return_type;
+            }
             const parameter = callable.parameters[0];
             if (parameter !== undefined) return parameter.type;
             const limitations: TypeLimitation[] = [];

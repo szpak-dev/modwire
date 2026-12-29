@@ -10,5 +10,4 @@ configuration. Use the [how-to guides](how-to/index.md) for a specific task and 
 defines Modwire's architecture and runtime vocabulary.
 
 Before adopting Modwire, check [Language support and limits](reference/language-support.md).
-For the production-project extraction record and the deliberately narrow traversal
-benchmark, read [Recorded evidence](reference/evidence.md).
+See [Extraction measurements](reference/evidence.md) to compare scan times and file counts.
