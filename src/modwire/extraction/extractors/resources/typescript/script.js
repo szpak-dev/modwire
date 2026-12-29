@@ -227317,6 +227317,7 @@ class TypeScriptExtractor {
     callables = new Map();
     inventory;
     methods = new Map();
+    observationNodes = [];
     callNodes = [];
     functions = [];
     callableValues = [];
@@ -227455,6 +227456,14 @@ class TypeScriptExtractor {
         }
         if (nested === node)
             this.containers.add(node);
+        if (ts_morph_1.ts.isCallExpression(node) || ts_morph_1.ts.isNewExpression(node))
+            this.callNodes.push(node);
+        if (nested === node || ts_morph_1.ts.isVariableDeclaration(node) || ts_morph_1.ts.isVariableStatement(node)
+            || ts_morph_1.ts.isImportDeclaration(node) || ts_morph_1.ts.isExportDeclaration(node) || ts_morph_1.ts.isExportAssignment(node)
+            || ts_morph_1.ts.isCallExpression(node) && (node.expression.kind === ts_morph_1.ts.SyntaxKind.ImportKeyword
+                || ts_morph_1.ts.isIdentifier(node.expression) && node.expression.text === 'require')) {
+            this.observationNodes.push(node);
+        }
         ts_morph_1.ts.forEachChild(node, child => this.index(child, nested, blocks));
     }
     indexBlockSpans(blocks) {
@@ -227678,13 +227687,13 @@ class TypeScriptExtractor {
     }
     bindingScope(node) {
         let current = node.parent;
-        if (this.callableNode(node) && (ts_morph_1.ts.isFunctionExpression(node) || ts_morph_1.ts.isArrowFunction(node)) && ts_morph_1.ts.isVariableDeclaration(current))
+        if ((ts_morph_1.ts.isFunctionExpression(node) || ts_morph_1.ts.isArrowFunction(node)) && ts_morph_1.ts.isVariableDeclaration(current))
             current = current.parent;
         const variable = ts_morph_1.ts.isVariableDeclaration(node) ? node :
             (ts_morph_1.ts.isFunctionExpression(node) || ts_morph_1.ts.isArrowFunction(node)) && ts_morph_1.ts.isVariableDeclaration(node.parent) ? node.parent : undefined;
         const hoisted = variable !== undefined && ts_morph_1.ts.isVariableDeclarationList(variable.parent) && (variable.parent.flags & ts_morph_1.ts.NodeFlags.BlockScoped) === 0;
         while (current !== this.source) {
-            if (this.callableNode(current) || ts_morph_1.ts.isClassDeclaration(current) || ts_morph_1.ts.isClassExpression(current) || ts_morph_1.ts.isInterfaceDeclaration(current) || ts_morph_1.ts.isTypeAliasDeclaration(current) || ts_morph_1.ts.isModuleDeclaration(current))
+            if (this.containers.has(current) && !ts_morph_1.ts.isEnumDeclaration(current))
                 return current;
             if (!hoisted && (ts_morph_1.ts.isBlock(current) || ts_morph_1.ts.isModuleBlock(current)))
                 return current;
@@ -228028,8 +228037,6 @@ class TypeScriptExtractor {
         throw new SourceParseFailure(this.filePath, location.line + 1, location.character + 1, 'Module specifier must be a string literal.');
     }
     observe(node) {
-        if (ts_morph_1.ts.isCallExpression(node) || ts_morph_1.ts.isNewExpression(node))
-            this.callNodes.push(node);
         if (ts_morph_1.ts.isModuleDeclaration(node))
             this.namespaces.push({ kind: ts_morph_1.ts.isStringLiteral(node.name) ? 'module' : 'namespace', declaration_id: this.identity(node), placement: this.placement(node) });
         if (ts_morph_1.ts.isImportDeclaration(node)) {
@@ -228048,7 +228055,7 @@ class TypeScriptExtractor {
             }
             this.addImport(specifier, symbols, node);
         }
-        if (ts_morph_1.ts.isCallExpression(node) && (node.expression.kind === ts_morph_1.ts.SyntaxKind.ImportKeyword || (ts_morph_1.ts.isIdentifier(node.expression) && node.expression.text === 'require'))) {
+        if (ts_morph_1.ts.isCallExpression(node)) {
             const specifier = node.arguments[0];
             if (specifier !== undefined && ts_morph_1.ts.isStringLiteral(specifier))
                 this.addImport(specifier.text, [], node);
@@ -228091,7 +228098,6 @@ class TypeScriptExtractor {
         }
         if (ts_morph_1.ts.isExportAssignment(node))
             this.export(node.isExportEquals ? 'export=' : 'default', node.expression.getText(this.source), node, '', !node.isExportEquals, node.expression);
-        ts_morph_1.ts.forEachChild(node, child => this.observe(child));
     }
     calls() {
         const result = [];
@@ -228134,7 +228140,8 @@ class TypeScriptExtractor {
             this.callables.set(this.identity(node), this.emitCallable(node, kind));
         for (const [node, kind] of this.declarationNodes)
             this.declarations.set(node, this.emitDeclaration(node, kind));
-        this.observe(this.source);
+        for (const node of this.observationNodes)
+            this.observe(node);
         const lines = this.content.split('\n');
         let codeLines = 0;
         for (const line of lines) {

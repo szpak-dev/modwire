@@ -157,7 +157,8 @@ class OrderedObservationVisitor:
             self.source_span(node),
         )
         self.callables.append(candidate)
-        self.observe_property_method(context.binding_scope, node, candidate.source_span, ordinal)
+        if node.decorator_list:
+            self.observe_property_method(context.binding_scope, node, candidate.source_span, ordinal)
         for expression in (*node.decorator_list, *node.args.defaults):
             visit(expression, depth + 1, context)
         for expression in node.args.kw_defaults:
@@ -177,8 +178,7 @@ class OrderedObservationVisitor:
     def class_property_method(
         self, scope: ast.ClassDef, node: ast.FunctionDef | ast.AsyncFunctionDef, span: tuple[int, int], ordinal: int
     ) -> None:
-        if node.decorator_list:
-            self.properties.append(PythonPropertyCandidate(node, scope, node.name, span, ordinal, node))
+        self.properties.append(PythonPropertyCandidate(node, scope, node.name, span, ordinal, node))
 
     @visit.register
     def visit_Lambda(self, node: ast.Lambda, depth: int, context: PythonTraversalContext) -> None:
@@ -211,17 +211,20 @@ class OrderedObservationVisitor:
     @visit.register
     def visit_Call(self, node: ast.Call, depth: int, context: PythonTraversalContext) -> None:
         visit = self.visit
-        self.observe_export_mutation(node.func, node, context)
         self.observe_call(context.binding_scope, node)
         visit(node.func, depth + 1, context)
         for argument in node.args:
             visit(argument, depth + 1, context)
         for keyword in node.keywords:
-            visit(keyword, depth + 1, context)
+            visit(keyword.value, depth + 2, context)
 
     @singledispatchmethod
     def observe_call(self, scope: ast.AST, node: ast.Call) -> None:
         return
+
+    @observe_call.register
+    def module_call(self, scope: ast.Module, node: ast.Call) -> None:
+        self.observe_export_mutation(node.func, node, scope)
 
     @observe_call.register(ast.FunctionDef)
     @observe_call.register(ast.AsyncFunctionDef)
@@ -270,7 +273,7 @@ class OrderedObservationVisitor:
         if statement.value is not None:
             self.observe_binding_source(target, statement.value, context)
             self.observe_member_mutation(target, context)
-        self.observe_export_mutation(target, statement, context)
+        self.observe_export_mutation(target, statement, context.binding_scope)
         self.visit(target, 0, context)
         limitation = self.inventory_limitation(
             statement,
@@ -433,7 +436,7 @@ class OrderedObservationVisitor:
         self.inventory.values.append(limitation)
         self.inventory.callable_values.append(limitation)
         self.limit_property_scope(context.binding_scope, limitation)
-        self.observe_export_mutation(node, node, context)
+        self.observe_export_mutation(node, node, context.binding_scope)
         self.observe_member_mutation(node, context)
         for child in ast.iter_child_nodes(node):
             visit(child, depth + 1, context)
@@ -445,7 +448,7 @@ class OrderedObservationVisitor:
         visit = self.visit
         for target in node.targets:
             observe_member_mutation(target, context)
-            observe_export_mutation(target, node, context)
+            observe_export_mutation(target, node, context.binding_scope)
             visit(target, depth + 1, context)
 
     @singledispatchmethod
@@ -625,30 +628,24 @@ class OrderedObservationVisitor:
             visit(child, depth + 1, context)
 
     @singledispatchmethod
-    def observe_export_mutation(
-        self, target: ast.AST, node: ast.stmt | ast.expr, context: PythonTraversalContext
-    ) -> None:
+    def observe_export_mutation(self, target: ast.AST, node: ast.stmt | ast.expr, scope: ast.AST) -> None:
         return
 
     @observe_export_mutation.register
-    def augmented_export_mutation(
-        self, target: ast.AugAssign, node: ast.stmt | ast.expr, context: PythonTraversalContext
-    ) -> None:
-        self.observe_export_mutation(target.target, node, context)
+    def augmented_export_mutation(self, target: ast.AugAssign, node: ast.stmt | ast.expr, scope: ast.AST) -> None:
+        self.observe_export_mutation(target.target, node, scope)
 
     @observe_export_mutation.register(ast.Attribute)
     @observe_export_mutation.register(ast.Subscript)
     def attribute_export_mutation(
-        self, target: ast.Attribute | ast.Subscript, node: ast.stmt | ast.expr, context: PythonTraversalContext
+        self, target: ast.Attribute | ast.Subscript, node: ast.stmt | ast.expr, scope: ast.AST
     ) -> None:
-        self.observe_export_mutation(target.value, node, context)
+        self.observe_export_mutation(target.value, node, scope)
 
     @observe_export_mutation.register
-    def named_export_mutation(
-        self, target: ast.Name, node: ast.stmt | ast.expr, context: PythonTraversalContext
-    ) -> None:
+    def named_export_mutation(self, target: ast.Name, node: ast.stmt | ast.expr, scope: ast.AST) -> None:
         if target.id == "__all__":
-            self.limit_exports(context.binding_scope, node)
+            self.limit_exports(scope, node)
 
     @singledispatchmethod
     def limit_exports(self, scope: ast.AST, node: ast.stmt | ast.expr) -> None:

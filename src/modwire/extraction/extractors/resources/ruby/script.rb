@@ -223,12 +223,12 @@ class RubySourceExtractor
   end
 
   def index_nodes(node, owner, calls)
-    return if node.nil?
-
     nested_calls = calls
     body = nil
     body_calls = nil
     case node.type
+    when :constant_read_node, :local_variable_read_node, :symbol_node, :string_node
+      return
     when :class_node, :module_node
       name = declaration_name(node.constant_path, owner)
       module_declaration = node.is_a?(Prism::ModuleNode)
@@ -245,7 +245,7 @@ class RubySourceExtractor
       nested_calls = nil
     when :call_node
       calls << node unless calls.nil?
-      collect_import(node)
+      collect_import(node) if node.receiver.nil?
     when :alias_method_node
       @alias_references[node.old_name.unescaped] = true if node.old_name.is_a?(Prism::SymbolNode)
     when :def_node, :lambda_node, :block_node
@@ -346,7 +346,7 @@ class RubySourceExtractor
         end
         return visibility
       end
-      collect_composition(statement, declaration.fetch("declaration_id")) if declaration
+      collect_composition(statement, declaration.fetch("declaration_id")) if declaration && statement.receiver.nil?
     when :alias_method_node
       collect_alias(statement, owner, declaration, lexical_scope, singleton_target)
       return visibility
@@ -717,8 +717,6 @@ class RubySourceExtractor
   end
 
   def collect_composition(node, declaration_id)
-    return unless node.receiver.nil?
-
     kind = COMPOSITION_KINDS[node.name]
     return if kind.nil?
 
@@ -794,7 +792,6 @@ class RubySourceExtractor
   end
 
   def collect_import(node)
-    return unless node.receiver.nil?
     return unless node.name == :require || node.name == :require_relative
 
     items = arguments(node)
@@ -1049,8 +1046,7 @@ class Script
         raise ArgumentError, "Expected source ids and paths to be strings."
       end
 
-      record = RubySourceExtractor.new(root, path, source_id).record
-      $stdout.write(serializer.generate(record) << "\n")
+      $stdout.write(serializer.generate(RubySourceExtractor.new(root, path, source_id).record) << "\n")
       $stdout.flush if first
       first = false
     end

@@ -695,17 +695,18 @@ function source_property_entry(
             'expression' => source_text($default, $index->content),
             'reference' => $reference ? $default->name->toString() : ''];
     }
+    $placement = $index->placement($node);
     return [
         'declaration_id' => $index->createIdentity('property', $ownerDeclarationId['qualified_name'] . '.' . $name, $node),
         'owner_declaration_id' => $ownerDeclarationId,
-        'placement' => $index->placement($node),
+        'placement' => $placement,
         'name' => $name,
         'is_optional' => $isOptional,
         'type' => $type,
         'payload' => $payload,
         ...symbol_metadata($name, $visibility, $declaration, $index->record),
         'member_kind' => $memberKind,
-        'origins' => [['kind' => $origin, 'placement' => $index->placement($node),
+        'origins' => [['kind' => $origin, 'placement' => $placement,
             'line_start' => $node->getStartLine(), 'line_end' => $node->getEndLine()]],
         'assigned_values' => [$index->record->value('assignments', $assignment)],
     ];

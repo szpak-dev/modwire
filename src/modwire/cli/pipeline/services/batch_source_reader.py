@@ -5,7 +5,7 @@ from collections.abc import Hashable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from importlib import resources
-from itertools import batched, chain, repeat
+from itertools import repeat
 from pathlib import Path
 from tempfile import TemporaryFile
 from typing import BinaryIO, Never
@@ -98,11 +98,7 @@ class BatchSourceReader(SourceReader):
         discovery = self.scanner.discover(
             resolved_root, policy, SourceFileSelection(request.runtime.file_extensions), FileScanLimit.COMPLETE
         )
-        with ThreadPoolExecutor(max_workers=request.batch_config.max_workers) as executor:
-            groups = (
-                map(self.observe_entry, repeat(resolved_root), paths) for paths in batched(discovery.paths, 32)
-            )
-            entries = tuple(chain.from_iterable(executor.map(tuple[SourceEntry, ...], groups)))
+        entries = tuple(self.observe_entry(resolved_root, path) for path in discovery.paths)
         runtime = self.manifests.observe(request)
         return SourceObservation.model_construct(
             request=request,
@@ -160,13 +156,7 @@ class BatchSourceReader(SourceReader):
             SourceFileSelection(observation.request.runtime.file_extensions),
             FileScanLimit.COMPLETE,
         )
-        with ThreadPoolExecutor(max_workers=observation.request.batch_config.max_workers) as executor:
-            groups = (map(self.content.read_digest, paths) for paths in batched(discovery.paths, 32))
-            digests = chain.from_iterable(executor.map(tuple[str, ...], groups))
-            current = {
-                path.relative_to(root).as_posix(): content_digest
-                for path, content_digest in zip(discovery.paths, digests, strict=True)
-            }
+        current = {path.relative_to(root).as_posix(): self.content.read_digest(path) for path in discovery.paths}
         observed = {entry.relative_path: (entry.source_id, entry.content_digest) for entry in observation.entries}
         added = tuple(
             sorted(
