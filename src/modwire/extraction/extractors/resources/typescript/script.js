@@ -227410,8 +227410,19 @@ class TypeScriptExtractor {
         return name;
     }
     callableNode(node) {
-        return ts_morph_1.ts.isFunctionDeclaration(node) || ts_morph_1.ts.isFunctionExpression(node) || ts_morph_1.ts.isArrowFunction(node) || ts_morph_1.ts.isMethodDeclaration(node)
-            || ts_morph_1.ts.isMethodSignature(node) || ts_morph_1.ts.isConstructorDeclaration(node) || ts_morph_1.ts.isGetAccessorDeclaration(node) || ts_morph_1.ts.isSetAccessorDeclaration(node);
+        switch (node.kind) {
+            case ts_morph_1.ts.SyntaxKind.FunctionDeclaration:
+            case ts_morph_1.ts.SyntaxKind.FunctionExpression:
+            case ts_morph_1.ts.SyntaxKind.ArrowFunction:
+            case ts_morph_1.ts.SyntaxKind.MethodDeclaration:
+            case ts_morph_1.ts.SyntaxKind.MethodSignature:
+            case ts_morph_1.ts.SyntaxKind.Constructor:
+            case ts_morph_1.ts.SyntaxKind.GetAccessor:
+            case ts_morph_1.ts.SyntaxKind.SetAccessor:
+                return true;
+            default:
+                return false;
+        }
     }
     index(node, container, blocks) {
         if (ts_morph_1.ts.isBlock(node))

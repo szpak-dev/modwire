@@ -183,7 +183,7 @@ class RubySourceExtractor
       "callable_aliases" => @callable_aliases,
       "member_relations" => [],
       "inventory" => file_inventory,
-      "calls" => calls(targets),
+      "calls" => calls(targets, parsed.source),
       "declaration_relations" => @relations,
       "line_count" => total_lines,
       "code_line_count" => code_lines,
@@ -832,18 +832,18 @@ class RubySourceExtractor
     normalized.sub(/\.rb\z/, "").sub(%r{\A/+}, "")
   end
 
-  def calls(targets)
+  def calls(targets, source)
     result = []
-    @callable_facts.each do |source|
-      nodes = @call_nodes.fetch(source.fetch("node"))
+    @callable_facts.each do |fact|
+      nodes = @call_nodes.fetch(fact.fetch("node"))
       next if nodes.empty?
 
-      source_identity = source.fetch("json").fetch("declaration_id")
-      owner = source.fetch("owner")
+      source_identity = fact.fetch("json").fetch("declaration_id")
+      owner = fact.fetch("owner")
       ordinal = 0
       nodes.each do |node|
         ordinal += 1
-        location = node.location
+        start = node.start_offset
         target = call_target(node, owner)
         resolved = targets[target]
         resolution = if target.nil?
@@ -858,8 +858,8 @@ class RubySourceExtractor
           "ordinal" => ordinal,
           "target_callable_id" => resolved,
           "source_id" => @source_id_reference,
-          "line" => location.start_line,
-          "expression" => location.slice,
+          "line" => source.line(start),
+          "expression" => source.slice(start, node.end_offset - start),
           "resolution" => resolution,
           "target_name" => call_name(node)
         }

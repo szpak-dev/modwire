@@ -103,13 +103,14 @@ public final class Script {
         if (!input.isJsonObject()) {
             throw new IllegalArgumentException("Expected a JSON object mapping source ids to Java file paths.");
         }
-        int workers = 2;
+        int workers = 3;
+        int pendingLimit = 8;
         ExecutorService executor = Executors.newFixedThreadPool(workers);
         ArrayDeque<Future<NativeRecordBuffer>> pending = new ArrayDeque<>();
         ThreadLocal<JavaSourceExtractor> extractors = ThreadLocal.withInitial(JavaSourceExtractor::new);
         Iterator<Map.Entry<String, JsonElement>> sources = input.getAsJsonObject().entrySet().iterator();
         try (BufferedOutputStream output = new BufferedOutputStream(System.out, 65536)) {
-            for (int worker = 0; worker < workers * 4 && sources.hasNext(); worker++) {
+            while (pending.size() < pendingLimit && sources.hasNext()) {
                 pending.addLast(submit(executor, extractors, sources.next()));
             }
             boolean first = true;

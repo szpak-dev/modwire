@@ -51,8 +51,12 @@ class PythonCallableClassifier(ABC):
 class OrderedPythonCallableClassifier(PythonCallableClassifier):
     rules: Mapping[Hashable, PythonCallableRule]
 
+    @cached_property
+    def ordered_rules(self) -> tuple[PythonCallableRule, ...]:
+        return tuple(sorted(self.rules.values(), key=lambda item: item.order))
+
     def classify(self, candidate: PythonCallableCandidate, context: PythonTypeContext) -> SourceCallableKind:
-        for rule in sorted(self.rules.values(), key=lambda item: item.order):
+        for rule in self.ordered_rules:
             if rule.applies(candidate, context):
                 return rule.classify(candidate)
         raise ExtractorInvariantError(ExtractorInvariantViolation.UNCLASSIFIED_CALLABLE, candidate.name)

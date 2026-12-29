@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Hashable, Mapping
 from dataclasses import dataclass
+from functools import cached_property
 
 from wireup import injectable
 
@@ -37,8 +38,12 @@ class PythonClassClassifier(ABC):
 class OrderedPythonClassClassifier(PythonClassClassifier):
     rules: Mapping[Hashable, PythonClassRule]
 
+    @cached_property
+    def ordered_rules(self) -> tuple[PythonClassRule, ...]:
+        return tuple(sorted(self.rules.values(), key=lambda item: item.order))
+
     def classify(self, candidate: PythonClassCandidate, context: PythonTypeContext) -> DeclarationFamily:
-        for rule in sorted(self.rules.values(), key=lambda item: item.order):
+        for rule in self.ordered_rules:
             if rule.applies(candidate, context):
                 return rule.classify(candidate)
         raise ExtractorInvariantError(ExtractorInvariantViolation.UNCLASSIFIED_CLASS, candidate.node.name)

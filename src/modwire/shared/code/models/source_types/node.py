@@ -39,12 +39,16 @@ class SourceTypeNode(ImmutableCodeValue):
         description="Ordered child type nodes interpreted according to this node form."
     )
 
+    @property
+    def requires_limitation(self) -> bool:
+        return self.form.kind is SourceTypeKind.UNSUPPORTED or self.form.kind is SourceTypeKind.IMPORTED_MEMBER
+
     @cached_property
     def required_limitation_paths(self) -> frozenset[tuple[int, ...]]:
         """Child-index paths that require explicit type limitations."""
 
         if not self.children:
-            if self.form.kind is SourceTypeKind.UNSUPPORTED or self.form.kind is SourceTypeKind.IMPORTED_MEMBER:
+            if self.requires_limitation:
                 return frozenset(((),))
             return frozenset()
         required: set[tuple[int, ...]] = set()
@@ -52,7 +56,7 @@ class SourceTypeNode(ImmutableCodeValue):
         while pending:
             node, path = pending.pop()
             form = node.form
-            if form.kind is SourceTypeKind.UNSUPPORTED or form.kind is SourceTypeKind.IMPORTED_MEMBER:
+            if node.requires_limitation:
                 required.add(path)
             elif form.kind is SourceTypeKind.CALLABLE:
                 for index, metadata in enumerate(form.parameter_metadata):

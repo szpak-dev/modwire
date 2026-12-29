@@ -324,8 +324,19 @@ class TypeScriptExtractor {
         return name;
     }
     callableNode(node: ts.Node): node is CallableNode {
-        return ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node) || ts.isMethodDeclaration(node)
-            || ts.isMethodSignature(node) || ts.isConstructorDeclaration(node) || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node);
+        switch (node.kind) {
+            case ts.SyntaxKind.FunctionDeclaration:
+            case ts.SyntaxKind.FunctionExpression:
+            case ts.SyntaxKind.ArrowFunction:
+            case ts.SyntaxKind.MethodDeclaration:
+            case ts.SyntaxKind.MethodSignature:
+            case ts.SyntaxKind.Constructor:
+            case ts.SyntaxKind.GetAccessor:
+            case ts.SyntaxKind.SetAccessor:
+                return true;
+            default:
+                return false;
+        }
     }
     index(node: ts.Node, container: ts.Node, blocks: ts.Block[]): void {
         if (ts.isBlock(node)) blocks.push(node);

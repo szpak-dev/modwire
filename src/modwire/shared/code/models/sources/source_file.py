@@ -148,8 +148,11 @@ class SourceFile(ValueModel):
         if foreign_source or any(identity.source_id != self.file_id for identity in call_ordinals):
             raise CodeValidationError(CodeViolation.FOREIGN_CALL_SOURCE, str(self.file_id))
         if call_ordinals:
-            callable_identities = {item.declaration_id for item in self.canonical_callables()}
-            if any(identity not in callable_identities for identity in call_ordinals):
+            for callable_ in self.canonical_callables():
+                call_ordinals.pop(callable_.declaration_id, None)
+                if not call_ordinals:
+                    break
+            if call_ordinals:
                 raise CodeValidationError(CodeViolation.UNKNOWN_CALL_SOURCE_CALLABLE, str(self.file_id))
         if self.declaration_relations:
             declaration_identities = {item.declaration_id for item in self.declarations}

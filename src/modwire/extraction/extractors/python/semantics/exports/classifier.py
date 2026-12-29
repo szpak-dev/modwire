@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Hashable, Mapping
 from dataclasses import dataclass
+from functools import cached_property
 
 from wireup import injectable
 
@@ -52,8 +53,12 @@ class PythonExportClassifier(ABC):
 class OrderedPythonExportClassifier(PythonExportClassifier):
     rules: Mapping[Hashable, PythonExportRule]
 
+    @cached_property
+    def ordered_rules(self) -> tuple[PythonExportRule, ...]:
+        return tuple(sorted(self.rules.values(), key=lambda item: item.order))
+
     def classify(self, candidate: PythonExportCandidate) -> tuple[SourceExport, ...]:
-        for rule in sorted(self.rules.values(), key=lambda item: item.order):
+        for rule in self.ordered_rules:
             if rule.applies(candidate):
                 return rule.classify(candidate)
         raise ExtractorInvariantError(ExtractorInvariantViolation.UNCLASSIFIED_EXPORT, candidate.name)
