@@ -1,6 +1,8 @@
 import shutil
 from pathlib import Path
 
+from modwire.application import SourceBindingKind, SourceTypeKind, SourceUnresolvedReason
+
 from ...support.native_source import NativeSource
 from ..base_test import ExtractionTestCase
 
@@ -226,14 +228,39 @@ class TestDependencyInvariants(ExtractionTestCase):
             (edge,) = result.external_dependency_edges().all()
             assert edge.edge.to_id is None and not result.tracked_dependency_edges().all()
             return
-        if scenario not in ("missing", "ambiguous"):
+        if scenario == "ambiguous":
+            candidates = {f"{prefix}/{target}": provider.read_text() for prefix in ("example_first", "example_second")}
+            named = language in ("java", "php")
+            for path, text in candidates.items():
+                alone = self.application.generate_map(language, self.project({**files, path: text}), self.scan_policy())
+                (single,) = alone.dependency_graph.edges
+                assert (single.to_id, single.resolution.value) == (path, "resolved")
+            combined = self.application.generate_map(
+                language, self.project({**files, **candidates}), self.scan_policy()
+            )
+            (conflict,) = combined.dependency_graph.edges
+            assert conflict.to_id is None and conflict.resolution.value == "unresolved"
+            if named:
+                source = combined.extraction.files[consumer.relative_to(root).as_posix()]
+                form = source.declarations[0].methods[0].parameters[0].type.root.form
+                assert form.kind is SourceTypeKind.NAMED and form.name == "Payment"
+                assert form.target.kind is SourceBindingKind.UNRESOLVED
+                assert form.target.reason is SourceUnresolvedReason.AMBIGUOUS
+            else:
+                exact = self.application.generate_map(
+                    language, self.project({**files, **candidates, target: provider.read_text()}), self.scan_policy()
+                )
+                (selected,) = exact.dependency_graph.edges
+                assert (selected.to_id, selected.resolution.value) == (target, "resolved")
+            return
+        if scenario != "missing":
             files[target] = provider.read_text()
-        if scenario in ("suffix", "ambiguous"):
+        if scenario == "suffix":
             for prefix in ("example_first", "example_second"):
                 files[f"{prefix}/{provider.name}"] = native_source.valid.read_text()
         result = self.application.generate_queryable_map(language, self.project(files), self.scan_policy())
         (edge,) = result.dependency_edges().all()
-        if scenario in ("missing", "ambiguous"):
+        if scenario == "missing":
             assert edge.edge.to_id is None
             assert edge.edge.resolution == ("unresolved" if language in ("typescript", "ruby") else "external")
         else:

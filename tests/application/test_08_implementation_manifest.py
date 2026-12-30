@@ -147,9 +147,19 @@ class TestImplementationManifest(ApplicationTestCase):
             assert tuple(item.relative_path for item in manifest.source_manifest.sources) == (
                 scenario.source.value.relative_to(scenario.name.value).as_posix(),
             )
-            assert all(result.satisfied for result in self.contract.evaluate_manifest(manifest, scenario)), (
+            assert all(result.satisfied for result in self.contract.evaluate_manifest(manifest, scenario, code_map)), (
                 f"{language.value}:{scenario.name.value}"
             )
+            if scenario.name.value == "calls":
+                assert len(manifest.calls) == 2
+                for calls in (manifest.calls[:1], manifest.calls[1:], manifest.calls[:1] * 2):
+                    damaged = manifest.model_copy(update={"calls": calls})
+                    failures = {
+                        item.subject
+                        for item in self.contract.evaluate_manifest(damaged, scenario, code_map)
+                        if not item.satisfied
+                    }
+                    assert {"manifest facts digest", "manifest call occurrences"} <= failures
             assert str(root) not in canonical
             assert all("annotation" not in item.model_dump() for item in manifest.attributes)
             assert "parameter_type" not in document.payload

@@ -1,3 +1,5 @@
+from collections import Counter
+
 import pytest
 
 from ...support.code_map import CodeMapFactory
@@ -34,13 +36,24 @@ class TestShapeLimits(ShapeTestCase):
 
         violations = self.report("architecture.violations.shape", config, code_map).violations
 
-        expected = {
-            (path, "method", "example_method", "max_method_lines"),
-            (path, "method", "example_method", "max_declared_args"),
-        }
+        expected = [("max_method_lines", 2 if language == "python" else 3, 1), ("max_declared_args", 2, 1)]
         if language != "java":
-            expected.add((path, "method", "example_method", "allow_optional_method_args"))
-        assert {(item.source_id, item.symbol_kind, item.symbol_name, item.rule_name) for item in violations} == expected
+            expected.append(("allow_optional_method_args", True, False))
+        assert Counter(
+            (
+                item.source_id,
+                item.realm,
+                item.symbol_kind,
+                item.symbol_name,
+                item.rule_name,
+                repr(item.actual),
+                repr(item.limit),
+            )
+            for item in violations
+        ) == Counter(
+            (path, "example-source", "method", "example_method", rule, repr(actual), repr(limit))
+            for rule, actual, limit in expected
+        )
 
         allowed = self.application.configure(
             {

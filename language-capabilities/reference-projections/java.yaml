@@ -10,6 +10,15 @@ fixture:
   - src/commerce/orders/interfaces/http/OrderController.java
   - src/commerce/payments/application/actions/CapturePayment.java
   - src/commerce/payments/domain/model/Payment.java
+native_edges:
+  - {"from_id": "src/commerce/orders/application/actions/PlaceOrder.java", "to_id": "src/commerce/orders/domain/model/Order.java", "specifier": "commerce.orders.domain.model.Order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/application/actions/PlaceOrder.java", "to_id": "src/commerce/orders/domain/services/OrderPolicy.java", "specifier": "commerce.orders.domain.services.OrderPolicy", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/domain/services/OrderPolicy.java", "to_id": "src/commerce/orders/domain/model/Order.java", "specifier": "commerce.orders.domain.model.Order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/OrderRepository.java", "to_id": "src/commerce/orders/domain/model/Order.java", "specifier": "commerce.orders.domain.model.Order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/OrderRepository.java", "to_id": null, "specifier": "java.time.Instant", "resolution": "external", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/OrderController.java", "to_id": "src/commerce/orders/application/actions/PlaceOrder.java", "specifier": "commerce.orders.application.actions.PlaceOrder", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/OrderController.java", "to_id": "src/commerce/orders/domain/model/Order.java", "specifier": "commerce.orders.domain.model.Order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/payments/application/actions/CapturePayment.java", "to_id": "src/commerce/payments/domain/model/Payment.java", "specifier": "commerce.payments.domain.model.Payment", "resolution": "resolved", "kind": "imports"}
 mappings:
   sources:
   - authored: src/commerce/orders/application/actions/PlaceOrder.java

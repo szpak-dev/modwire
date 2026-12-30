@@ -1,5 +1,4 @@
 import shutil
-from functools import cached_property
 
 import pytest
 
@@ -19,9 +18,7 @@ from ..base_test import ApplicationTestCase
 
 
 class ComputedPropertyCase(ApplicationTestCase):
-    @cached_property
-    def contract(self) -> PolyglotFixtureContract:
-        return PolyglotFixtureContract(self.repository)
+    contract = PolyglotFixtureContract(ApplicationTestCase.repository)
 
     def binding(self, language: str) -> LanguageScenarioBinding:
         return next(

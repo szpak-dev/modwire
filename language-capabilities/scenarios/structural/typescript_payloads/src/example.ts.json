@@ -41,7 +41,15 @@
   "parameters": {},
   "returns": {},
   "gaps": {
-    "alias_target": "Distinguish ExampleText=string from ExampleNumber=number."
+    "alias_target": {
+      "requirement": "Distinguish ExampleText=string from ExampleNumber=number.",
+      "fields": {
+        "declarations.0.name": "ExampleText",
+        "declarations.0.payload.target.root.form.name": "string",
+        "declarations.1.name": "ExampleNumber",
+        "declarations.1.payload.target.root.form.name": "number"
+      }
+    }
   },
   "placements": [
     [

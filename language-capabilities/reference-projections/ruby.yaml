@@ -10,6 +10,15 @@ fixture:
   - src/commerce/orders/interfaces/http/order_controller.rb
   - src/commerce/payments/application/actions/capture_payment.rb
   - src/commerce/payments/domain/model/payment.rb
+native_edges:
+  - {"from_id": "src/commerce/orders/application/actions/place_order.rb", "to_id": "src/commerce/orders/domain/model/order.rb", "specifier": "../../domain/model/order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/application/actions/place_order.rb", "to_id": "src/commerce/orders/domain/services/order_policy.rb", "specifier": "../../domain/services/order_policy", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/domain/services/order_policy.rb", "to_id": "src/commerce/orders/domain/model/order.rb", "specifier": "../model/order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/order_repository.rb", "to_id": null, "specifier": "json", "resolution": "external", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/order_repository.rb", "to_id": "src/commerce/orders/domain/model/order.rb", "specifier": "../../domain/model/order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/order_controller.rb", "to_id": "src/commerce/orders/application/actions/place_order.rb", "specifier": "../../application/actions/place_order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/order_controller.rb", "to_id": "src/commerce/orders/domain/model/order.rb", "specifier": "../../domain/model/order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/payments/application/actions/capture_payment.rb", "to_id": "src/commerce/payments/domain/model/payment.rb", "specifier": "../../domain/model/payment", "resolution": "resolved", "kind": "imports"}
 mappings:
   sources:
   - authored: src/commerce/orders/application/actions/place_order.rb

@@ -1,8 +1,12 @@
+from collections.abc import Callable
+
 from pydantic import TypeAdapter
 
 from modwire.application import (
+    CodeMap,
     FactCapability,
     RelationshipFamily,
+    ScanPolicy,
 )
 
 from ...support.code_map_fixture.conclusion import Conclusion
@@ -12,6 +16,7 @@ from ...support.code_map_fixture.language_capability_matrix.oracle.documents.lan
     LanguageApplicability,
 )
 from ...support.code_map_fixture.language_capability_matrix.oracle.scenario_kind import ScenarioKind
+from ...support.code_map_fixture.language_capability_matrix.oracle.structural_requirement import StructuralRequirement
 from ...support.code_map_fixture.language_capability_matrix.reader import LanguageCapabilityMatrixReader
 from ...support.code_map_fixture.language_capability_matrix.values.enums.observation_kind import ObservationKind
 from ...support.code_map_fixture.language_capability_matrix.values.names.identifier import Identifier
@@ -22,7 +27,9 @@ from .base import PolyglotContractCase
 
 
 class TestObligations(PolyglotContractCase):
-    def test_removed_evidence_cannot_be_replaced_by_unrelated_passing_scenarios(self) -> None:
+    def test_removed_evidence_cannot_be_replaced_by_unrelated_passing_scenarios(
+        self, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         self.copy_matrix_repository()
         catalogue = self.workspace / "language-capabilities/scenarios/catalog.yaml"
         document = LanguageCapabilityMatrixReader().read_document(catalogue, ScenarioCatalogDocument)
@@ -42,7 +49,7 @@ class TestObligations(PolyglotContractCase):
         scenario = ScenarioId("structural")
         expected = self.contract.matrix.catalog.expected[scenario].root
         assert expected.kind is ScenarioKind.SOURCE_FACTS
-        adapter = TypeAdapter(dict[Identifier, str])
+        adapter = TypeAdapter(dict[Identifier, StructuralRequirement])
         for source, expectation in expected.sources.items():
             path = self.workspace / self.contract.matrix.catalog.source_documents[scenario][source].value
             gaps = {name: requirement for name, requirement in expectation.gaps.items() if name not in removed}
@@ -55,7 +62,10 @@ class TestObligations(PolyglotContractCase):
             )
 
         output = self.workspace / "matrix.json"
-        assert ExtractionMatrixCommand(self.application).run((str(self.workspace), str(output))) == 1
+        assert (
+            ExtractionMatrixCommand(self.application).run_with_scan((str(self.workspace), str(output)), matrix_scan)
+            == 1
+        )
         report = ExtractionMatrixReport.model_validate_json(output.read_text())
         assert not report.conforms and not report.regression_passes
         assert next(line for line in report.table().splitlines() if line.startswith("| C08 |")) == (

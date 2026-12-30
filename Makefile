@@ -25,7 +25,7 @@ type-check:
 
 test: docs-links
 	mkdir -p $(DEV_DIR)/testing
-	uv run pytest -n $(TEST_WORKERS) --maxprocesses=4 --dist=loadfile
+	uv run python -m pytest -p scripts.check_language_coverage -n $(TEST_WORKERS) --maxprocesses=4 --dist=worksteal
 
 extraction-matrix:
 	uv run python -m tests.support.extraction_matrix . $(DEV_DIR)/reports/extraction-matrix.json

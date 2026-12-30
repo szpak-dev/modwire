@@ -719,14 +719,94 @@
   },
   "returns": {},
   "gaps": {
-    "property_origin": "Identify the promoted readonly exampleValue and distinguish get/set exampleProperty from stored fields.",
-    "property_readonly": "Identify the promoted readonly exampleValue and distinguish get/set exampleProperty from stored fields.",
-    "overload_roles": "Preserve call/construct/index parameter names, order, types and returns; group the two overload signatures with their implementation.",
-    "optional_parameter": "exampleOptional is optional without an authored default; exampleDefault has one; preserve destructured parameter bindings.",
-    "type_structure": "Retain arrays, unions, tuple positions and function-type parameters while preserving Map's supported generic parents.",
-    "alias_target": "Keep ExampleAlias and ExampleOtherAlias's different object targets and ExampleOwner<T extends string>.",
-    "type_parameters": "Keep ExampleAlias and ExampleOtherAlias's different object targets and ExampleOwner<T extends string>.",
-    "visibility_origin": "Preserve authored visibility/modifiers separately from default or conventional visibility, and bind exports to exact declarations."
+    "property_origin": {
+      "requirement": "Identify the promoted readonly exampleValue and distinguish get/set exampleProperty from stored fields.",
+      "fields": {
+        "declarations.3.name": "ExampleOwner",
+        "declarations.3.properties.0.name": "exampleValue",
+        "declarations.3.properties.0.origins.0.kind": "promoted_parameter",
+        "declarations.3.properties.1.name": "exampleProperty",
+        "declarations.3.properties.1.origins.0.kind": "accessor",
+        "declarations.3.properties.1.origins.1.kind": "accessor"
+      }
+    },
+    "property_readonly": {
+      "requirement": "Identify the promoted readonly exampleValue and distinguish get/set exampleProperty from stored fields.",
+      "fields": {
+        "declarations.3.properties.0.name": "exampleValue",
+        "declarations.3.properties.0.modifiers": [
+          "readonly"
+        ],
+        "declarations.3.properties.0.visibility_origin": "explicit"
+      }
+    },
+    "overload_roles": {
+      "requirement": "Preserve call/construct/index parameter names, order, types and returns; group the two overload signatures with their implementation.",
+      "fields": {
+        "declarations.3.methods.1.role": "declaration",
+        "declarations.3.methods.2.role": "declaration",
+        "declarations.3.methods.3.role": "body",
+        "declarations.3.methods.1.overload.name": "exampleMethod",
+        "declarations.3.methods.2.overload.name": "exampleMethod",
+        "declarations.3.methods.3.overload.name": "exampleMethod",
+        "declarations.0.signatures.0.kind": "call",
+        "declarations.0.signatures.1.kind": "construct",
+        "declarations.0.signatures.2.kind": "index"
+      }
+    },
+    "optional_parameter": {
+      "requirement": "exampleOptional is optional without an authored default; exampleDefault has one; preserve destructured parameter bindings.",
+      "fields": {
+        "functions.0.parameters.1.default.expression": "''",
+        "functions.0.parameters.2.is_optional": true,
+        "functions.0.parameters.2.default.kind": "absent",
+        "functions.1.parameters.3.binding.kind": "pattern",
+        "functions.1.parameters.3.binding.bound_names": [
+          "exampleValue"
+        ]
+      }
+    },
+    "type_structure": {
+      "requirement": "Retain arrays, unions, tuple positions and function-type parameters while preserving Map's supported generic parents.",
+      "fields": {
+        "functions.1.name": "exampleTypes",
+        "functions.1.parameters.0.type.root.form.name": "Map",
+        "functions.1.parameters.0.type.root.children.1.form.name": "Array",
+        "functions.1.parameters.0.type.root.children.1.children.0.form.kind": "union",
+        "functions.1.parameters.1.type.root.form.kind": "tuple",
+        "functions.1.parameters.1.type.root.children.0.form.name": "string",
+        "functions.1.parameters.1.type.root.children.1.form.name": "number",
+        "functions.1.parameters.2.type.root.form.kind": "callable"
+      }
+    },
+    "alias_target": {
+      "requirement": "Keep ExampleAlias and ExampleOtherAlias's different object targets and ExampleOwner<T extends string>.",
+      "fields": {
+        "declarations.1.name": "ExampleAlias",
+        "declarations.1.payload.kind": "object_alias",
+        "declarations.1.properties.0.type.root.form.name": "string",
+        "declarations.2.name": "ExampleOtherAlias",
+        "declarations.2.payload.kind": "object_alias",
+        "declarations.2.properties.0.type.root.form.name": "number"
+      }
+    },
+    "type_parameters": {
+      "requirement": "Keep ExampleAlias and ExampleOtherAlias's different object targets and ExampleOwner<T extends string>.",
+      "fields": {
+        "declarations.3.name": "ExampleOwner",
+        "declarations.3.type_parameters.0.name": "T",
+        "declarations.3.type_parameters.0.bound_kind": "upper",
+        "declarations.3.type_parameters.0.bounds.0.root.form.name": "string"
+      }
+    },
+    "visibility_origin": {
+      "requirement": "Preserve authored visibility/modifiers separately from default or conventional visibility, and bind exports to exact declarations.",
+      "fields": {
+        "declarations.3.visibility_origin": "language_default",
+        "declarations.3.properties.0.visibility_origin": "explicit",
+        "exports.3.binding.declaration_ids.0.qualified_name": "ExampleOwner"
+      }
+    }
   },
   "placements": [
     [

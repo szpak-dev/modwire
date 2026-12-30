@@ -10,6 +10,15 @@ fixture:
   - src/commerce/orders/interfaces/http/order-controller.ts
   - src/commerce/payments/application/actions/capture-payment.ts
   - src/commerce/payments/domain/model/payment.ts
+native_edges:
+  - {"from_id": "src/commerce/orders/application/actions/place-order.ts", "to_id": "src/commerce/orders/domain/model/order.ts", "specifier": "../../domain/model/order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/application/actions/place-order.ts", "to_id": "src/commerce/orders/domain/services/order-policy.ts", "specifier": "../../domain/services/order-policy", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/domain/services/order-policy.ts", "to_id": "src/commerce/orders/domain/model/order.ts", "specifier": "../model/order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/order-repository.ts", "to_id": null, "specifier": "node:path", "resolution": "external", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/order-repository.ts", "to_id": "src/commerce/orders/domain/model/order.ts", "specifier": "../../domain/model/order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/order-controller.ts", "to_id": "src/commerce/orders/application/actions/place-order.ts", "specifier": "../../application/actions/place-order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/order-controller.ts", "to_id": "src/commerce/orders/domain/model/order.ts", "specifier": "../../domain/model/order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/payments/application/actions/capture-payment.ts", "to_id": "src/commerce/payments/domain/model/payment.ts", "specifier": "../../domain/model/payment", "resolution": "resolved", "kind": "imports"}
 mappings:
   sources:
   - authored: src/commerce/orders/application/actions/place-order.ts

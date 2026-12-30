@@ -37,6 +37,8 @@ class FixtureCodeMapProjector:
             code_map.dependency_graph, code_map.extraction.manifest
         ):
             raise FixtureContractError("reference projection requires consistent source paths and graph identities")
+        if not projection.matches_dependencies(code_map):
+            raise FixtureContractError("native reference dependencies differ from the authored fixture")
         unsupported_type = SourceTypeObservation.model_validate(CodeMapFactory().unsupported_type())
         file_placement = SourcePlacement(lexical_scope=SourceFileScope(), namespace=SourceNoNamespace())
         file_inventory = FileInventoryCoverage.model_validate(CodeMapFactory().file_inventory())

@@ -2,7 +2,7 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from modwire.application import CacheOptions, CacheStage
+from modwire.application import CacheOptions, CacheStage, ModwireApplication
 
 from ..support.native_source import NativeSource
 from .base_test import ApplicationTestCase
@@ -304,7 +304,7 @@ class TestPersistentCache(ApplicationTestCase):
         root = self.project({native_source.path("src/example"): native_source.before.read_text()})
         selected = self.cache_options("example-selected")
         retained = self.cache_options("example-retained")
-        self.application.generate_map_cached(native_source.language, root, self.scan_policy(), selected)
+        expected = self.application.generate_map_cached(native_source.language, root, self.scan_policy(), selected)
         self.application.generate_map_cached(native_source.language, root, self.scan_policy(), retained)
         before = set((self.workspace / "cache").rglob("*.cache"))
 
@@ -314,6 +314,13 @@ class TestPersistentCache(ApplicationTestCase):
         assert root.joinpath(native_source.path("src/example")).is_file()
         assert after
         assert after < before
+        for options, hits in ((retained, 1), (selected, 0), (selected, 1)):
+            reopened = ModwireApplication.create().generate_map_cached_with_diagnostics(
+                native_source.language, root, self.scan_policy(), options
+            )
+            assert reopened.value == expected
+            outcome = reopened.outcome(CacheStage.CODE_MAP)
+            assert (outcome.namespace, outcome.hits, outcome.misses) == (options.namespace, hits, 1 - hits)
 
     def test_storage_limit_is_enforced_after_each_public_operation(self, native_source: NativeSource) -> None:
         root = self.project({native_source.path("src/example"): native_source.before.read_text()})

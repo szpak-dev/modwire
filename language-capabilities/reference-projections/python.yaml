@@ -10,6 +10,15 @@ fixture:
   - src/commerce/orders/interfaces/http/order_controller.py
   - src/commerce/payments/application/actions/capture_payment.py
   - src/commerce/payments/domain/model/payment.py
+native_edges:
+  - {"from_id": "src/commerce/orders/application/actions/place_order.py", "to_id": "src/commerce/orders/domain/model/order.py", "specifier": "commerce.orders.domain.model.order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/application/actions/place_order.py", "to_id": "src/commerce/orders/domain/services/order_policy.py", "specifier": "commerce.orders.domain.services.order_policy", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/domain/services/order_policy.py", "to_id": "src/commerce/orders/domain/model/order.py", "specifier": "commerce.orders.domain.model.order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/order_repository.py", "to_id": null, "specifier": "pathlib", "resolution": "external", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/order_repository.py", "to_id": "src/commerce/orders/domain/model/order.py", "specifier": "commerce.orders.domain.model.order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/order_controller.py", "to_id": "src/commerce/orders/application/actions/place_order.py", "specifier": "commerce.orders.application.actions.place_order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/order_controller.py", "to_id": "src/commerce/orders/domain/model/order.py", "specifier": "commerce.orders.domain.model.order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/payments/application/actions/capture_payment.py", "to_id": "src/commerce/payments/domain/model/payment.py", "specifier": "commerce.payments.domain.model.payment", "resolution": "resolved", "kind": "imports"}
 mappings:
   sources:
   - authored: src/commerce/orders/application/actions/place_order.py

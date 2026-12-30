@@ -1,6 +1,9 @@
+from collections import Counter
 from typing import Self
 
 from pydantic import model_validator
+
+from modwire.application import CodeMap, Edge
 
 from ...fixture_model import FixtureModel
 from ..contracts.fixtures.source_set import FixtureSourceSet
@@ -14,6 +17,7 @@ class ReferenceProjection(FixtureModel):
     language: LanguageId
     fixture: FixtureSourceSet
     mappings: ProjectionMappings
+    native_edges: tuple[Edge, ...]
     scenarios: tuple[ScenarioBindingDocument, ...]
 
     @property
@@ -61,3 +65,16 @@ class ReferenceProjection(FixtureModel):
             raise ValueError("authored parameter mappings contain duplicates")
         if len(self.canonical_parameters) != len(parameters):
             raise ValueError("canonical parameter mappings contain duplicates")
+
+    def matches_dependencies(self, observed: CodeMap) -> bool:
+        expected = Counter((edge.from_id, edge.to_id, edge.specifier, edge.resolution) for edge in self.native_edges)
+        imports = Counter(
+            (source.file_id, item.target_file_id, item.path, item.resolution)
+            for source in observed.extraction.files.values()
+            for item in source.imports
+        )
+        return (
+            bool(expected)
+            and imports == expected
+            and Counter(self.native_edges) == Counter(observed.dependency_graph.edges)
+        )

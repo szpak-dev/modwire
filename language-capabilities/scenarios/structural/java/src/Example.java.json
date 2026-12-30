@@ -590,13 +590,82 @@
     }
   },
   "gaps": {
-    "property_origin": "Distinguish record components, the generated canonical constructor/accessors, and authored enum constants.",
-    "overload_roles": "Group the two exampleMethod overloads without conflating their identities.",
-    "type_structure": "Retain Map<String,List<? extends Number>> parents and reliable String sibling around a local wildcard; preserve array form.",
-    "type_parameters": "ExampleOwner declares T extends Number.",
-    "visibility_origin": "Preserve explicit private/final separately from package-default visibility.",
-    "final_modifier": "Preserve explicit private/final separately from package-default visibility.",
-    "relationship_target": "Preserve class extends and interface implements separately with structural targets."
+    "property_origin": {
+      "requirement": "Distinguish record components, the generated canonical constructor/accessors, and authored enum constants.",
+      "fields": {
+        "declarations.5.name": "example.ExampleRecord",
+        "declarations.5.methods": [],
+        "declarations.5.properties.0.origins.0.kind": "record_component",
+        "declarations.5.properties.1.origins.0.kind": "record_component",
+        "declarations.6.properties.0.origins.0.kind": "enum_member",
+        "declarations.6.properties.1.origins.0.kind": "enum_member"
+      }
+    },
+    "overload_roles": {
+      "requirement": "Group the two exampleMethod overloads without conflating their identities.",
+      "fields": {
+        "declarations.2.methods.0.role": "body",
+        "declarations.2.methods.1.role": "body",
+        "declarations.2.methods.0.overload.name": "exampleMethod",
+        "declarations.2.methods.1.overload.name": "exampleMethod",
+        "declarations.2.methods.0.parameters.0.type.root.form.name": "String",
+        "declarations.2.methods.1.parameters.0.type.root.form.name": "int"
+      }
+    },
+    "type_structure": {
+      "requirement": "Retain Map<String,List<? extends Number>> parents and reliable String sibling around a local wildcard; preserve array form.",
+      "fields": {
+        "declarations.2.methods.3.name": "exampleTypes",
+        "declarations.2.methods.3.return_type.root.form.name": "Map",
+        "declarations.2.methods.3.return_type.root.children.0.form.name": "String",
+        "declarations.2.methods.3.return_type.root.children.1.form.name": "List",
+        "declarations.2.methods.3.return_type.root.children.1.children.0.form.bound_kind": "upper",
+        "declarations.2.methods.3.return_type.root.children.1.children.0.children.0.form.name": "Number",
+        "declarations.2.methods.3.parameters.2.type.root.form.kind": "array"
+      }
+    },
+    "type_parameters": {
+      "requirement": "ExampleOwner declares T extends Number.",
+      "fields": {
+        "declarations.2.name": "example.ExampleOwner",
+        "declarations.2.type_parameters.0.name": "T",
+        "declarations.2.type_parameters.0.bound_kind": "upper",
+        "declarations.2.type_parameters.0.bounds.0.root.form.name": "Number"
+      }
+    },
+    "visibility_origin": {
+      "requirement": "Preserve explicit private/final separately from package-default visibility.",
+      "fields": {
+        "declarations.2.visibility": "internal",
+        "declarations.2.visibility_origin": "language_default",
+        "declarations.2.properties.0.visibility": "private",
+        "declarations.2.properties.0.visibility_origin": "explicit"
+      }
+    },
+    "final_modifier": {
+      "requirement": "Preserve explicit private/final separately from package-default visibility.",
+      "fields": {
+        "declarations.2.modifiers": [
+          "final"
+        ],
+        "declarations.2.properties.0.modifiers": [
+          "final"
+        ]
+      }
+    },
+    "relationship_target": {
+      "requirement": "Preserve class extends and interface implements separately with structural targets.",
+      "fields": {
+        "declaration_relations.0.source_declaration_id.qualified_name": "example.ExampleOwner",
+        "declaration_relations.0.kind": "extends",
+        "declaration_relations.0.target.declaration_id.qualified_name": "example.ExampleBase",
+        "declaration_relations.0.target_type.root.form.name": "ExampleBase",
+        "declaration_relations.1.source_declaration_id.qualified_name": "example.ExampleOwner",
+        "declaration_relations.1.kind": "implements",
+        "declaration_relations.1.target.declaration_id.qualified_name": "example.ExampleContract",
+        "declaration_relations.1.target_type.root.form.name": "ExampleContract"
+      }
+    }
   },
   "placements": [
     [

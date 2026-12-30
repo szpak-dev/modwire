@@ -34,18 +34,26 @@ class TestTypeEvidenceCache(TypeEvidenceCase):
         language = native_source.language
         if language != "python":
             root = self.project(
-                self.fixture_files(f"code_map/reference_shop/languages/{language}/src/commerce/payments")
+                {
+                    "src/commerce/payments/" + name: content
+                    for name, content in self.fixture_files(
+                        f"code_map/reference_shop/languages/{language}/src/commerce/payments"
+                    ).items()
+                }
             )
-            (provider,) = (root / "domain/model").glob(f"*{native_source.suffix}")
+            (provider,) = (root / "src/commerce/payments/domain/model").glob(f"*{native_source.suffix}")
             relative = provider.relative_to(root).as_posix()
             cache = self.cache_options("example-provider")
             full = self.application.generate_map_cached(language, root, ScanPolicy(), cache)
+            self.assert_payment(full, relative, True)
             policy = ScanPolicy(excluded_patterns=(relative,))
             limited = ModwireApplication.create().generate_map_cached(language, root, policy, cache)
             assert limited == self.application.generate_map(language, root, policy)
             assert relative not in limited.extraction.files
-            assert limited.extraction.files
-            assert self.application.generate_map_cached(language, root, ScanPolicy(), cache) == full
+            self.assert_payment(limited, relative, False)
+            recovered = ModwireApplication.create().generate_map_cached(language, root, ScanPolicy(), cache)
+            self.assert_payment(recovered, relative, True)
+            assert recovered == full
             return
         root = str(examples.root("python"))
         cache = self.cache_options("example-excluded")
@@ -64,12 +72,18 @@ class TestTypeEvidenceCache(TypeEvidenceCase):
         language = native_source.language
         if language != "python":
             root = self.project(
-                self.fixture_files(f"code_map/reference_shop/languages/{language}/src/commerce/payments")
+                {
+                    "src/commerce/payments/" + name: content
+                    for name, content in self.fixture_files(
+                        f"code_map/reference_shop/languages/{language}/src/commerce/payments"
+                    ).items()
+                }
             )
-            (provider,) = (root / "domain/model").glob(f"*{native_source.suffix}")
+            (provider,) = (root / "src/commerce/payments/domain/model").glob(f"*{native_source.suffix}")
             relative = provider.relative_to(root).as_posix()
             cache = self.cache_options("example-provider")
             full = self.application.generate_map_cached(language, root, ScanPolicy(), cache)
+            self.assert_payment(full, relative, True)
             content = provider.read_bytes()
             copyfile(native_source.invalid, provider)
             with pytest.raises(SourceParseError) as error:
@@ -77,6 +91,7 @@ class TestTypeEvidenceCache(TypeEvidenceCase):
             assert error.value.path == str(provider)
             provider.write_bytes(content + b"\n")
             changed = ModwireApplication.create().generate_map_cached(language, root, ScanPolicy(), cache)
+            self.assert_payment(changed, relative, True)
             assert changed == self.application.generate_map(language, root, ScanPolicy())
             assert (
                 changed.extraction.files[relative].declarations[0].declaration_id.content_digest
@@ -113,3 +128,31 @@ class TestTypeEvidenceCache(TypeEvidenceCase):
         assert warm.outcome(CacheStage.CODE_MAP).hits == 1
         assert warm.value.producer.extractor.model_dump_json() == cold.producer.extractor.model_dump_json()
         assert CodeMap.model_validate_json(warm.value.to_json()) == cold == examples.scan(language)
+
+    def assert_payment(self, observed: CodeMap, provider: str, selected: bool) -> None:
+        (consumer,) = (source for path, source in observed.extraction.files.items() if "/actions/" in path)
+        (method,) = consumer.declarations[0].methods
+        assert method.name == "capture"
+        (parameter,) = method.parameters
+        form = parameter.type.root.form
+        (edge,) = observed.dependency_graph.edges
+        (dependency,) = consumer.imports
+        assert edge.from_id == consumer.file_id
+        assert edge.to_id == dependency.target_file_id == (provider if selected else None)
+        relative = observed.language in ("ruby", "typescript")
+        assert (
+            edge.resolution.value
+            == dependency.resolution.value
+            == ("resolved" if selected else "unresolved" if relative else "external")
+        )
+        if relative:
+            assert edge.specifier == dependency.path == "../../domain/model/payment"
+        if observed.language == "ruby":
+            assert form.kind is SourceTypeKind.ABSENT
+            return
+        assert form.kind is SourceTypeKind.NAMED and form.name == "Payment"
+        if selected:
+            (owner,) = observed.extraction.files[FileId(provider)].declarations
+            assert form.target == SourceResolvedTarget(declaration_id=owner.declaration_id)
+        else:
+            assert form.target.kind is SourceBindingKind.UNRESOLVED

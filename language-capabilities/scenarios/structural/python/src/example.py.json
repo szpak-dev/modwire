@@ -634,12 +634,68 @@
     }
   },
   "gaps": {
-    "property_origin": "Distinguish annotated example_value, the getter/setter pair example_property, and the setter's authored instance write.",
-    "positional_only": "self and example_value in example_function are positional-only; example_named is keyword-only and has an authored default.",
-    "type_structure": "Retain the union inside list, tuple shape, Callable parameter-list structure, and local uncertainty provenance.",
-    "alias_target": "ExampleAlias targets dict[str,int]; ExampleGeneric declares T bounded by str.",
-    "type_parameters": "ExampleAlias targets dict[str,int]; ExampleGeneric declares T bounded by str.",
-    "visibility_origin": "Preserve authored visibility/modifiers separately from default or conventional visibility, and bind exports to exact declarations."
+    "property_origin": {
+      "requirement": "Distinguish annotated example_value, the getter/setter pair example_property, and the setter's authored instance write.",
+      "fields": {
+        "declarations.1.name": "ExampleOwner",
+        "declarations.1.properties.0.name": "example_value",
+        "declarations.1.properties.0.origins.0.kind": "field",
+        "declarations.1.properties.0.origins.1.kind": "instance_write",
+        "declarations.1.properties.1.name": "example_property",
+        "declarations.1.properties.1.origins.0.kind": "accessor",
+        "declarations.1.properties.1.origins.1.kind": "accessor"
+      }
+    },
+    "positional_only": {
+      "requirement": "self and example_value in example_function are positional-only; example_named is keyword-only and has an authored default.",
+      "fields": {
+        "functions.0.name": "example_function",
+        "functions.0.parameters.0.kind": "positional_only",
+        "functions.0.parameters.1.kind": "positional_only",
+        "functions.0.parameters.2.kind": "named_only",
+        "functions.0.parameters.2.default.expression": "\"\""
+      }
+    },
+    "type_structure": {
+      "requirement": "Retain the union inside list, tuple shape, Callable parameter-list structure, and local uncertainty provenance.",
+      "fields": {
+        "functions.1.name": "example_types",
+        "functions.1.parameters.0.type.root.form.name": "dict",
+        "functions.1.parameters.0.type.root.children.1.form.name": "list",
+        "functions.1.parameters.0.type.root.children.1.children.0.form.kind": "union",
+        "functions.1.parameters.0.type.limitations": [],
+        "functions.1.parameters.2.type.root.form.kind": "tuple",
+        "functions.1.parameters.3.type.root.form.kind": "callable",
+        "functions.1.parameters.3.type.root.form.parameter_metadata.0.kind": "positional_only"
+      }
+    },
+    "alias_target": {
+      "requirement": "ExampleAlias targets dict[str,int]; ExampleGeneric declares T bounded by str.",
+      "fields": {
+        "declarations.5.name": "ExampleAlias",
+        "declarations.5.payload.kind": "alias",
+        "declarations.5.payload.target.root.form.name": "dict",
+        "declarations.5.payload.target.root.children.0.form.name": "str",
+        "declarations.5.payload.target.root.children.1.form.name": "int"
+      }
+    },
+    "type_parameters": {
+      "requirement": "ExampleAlias targets dict[str,int]; ExampleGeneric declares T bounded by str.",
+      "fields": {
+        "declarations.0.name": "ExampleGeneric",
+        "declarations.0.type_parameters.0.name": "T",
+        "declarations.0.type_parameters.0.bound_kind": "upper",
+        "declarations.0.type_parameters.0.bounds.0.root.form.name": "str"
+      }
+    },
+    "visibility_origin": {
+      "requirement": "Preserve authored visibility/modifiers separately from default or conventional visibility, and bind exports to exact declarations.",
+      "fields": {
+        "declarations.1.visibility_origin": "language_default",
+        "declarations.1.visibility_convention.value": "public",
+        "exports.1.binding.declaration_ids.0.qualified_name": "ExampleOwner"
+      }
+    }
   },
   "placements": [
     [

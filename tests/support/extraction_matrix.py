@@ -1,12 +1,12 @@
 import hashlib
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from pydantic import ValidationError
 
-from modwire.application import CodeValidationError, ModwireApplication
+from modwire.application import CodeMap, CodeValidationError, ModwireApplication, ScanPolicy
 
 from .code_map_fixture.claim_result import ClaimResult
 from .code_map_fixture.conclusion import Conclusion
@@ -21,6 +21,9 @@ class ExtractionMatrixCommand:
         self.application = application
 
     def run(self, arguments: Sequence[str]) -> int:
+        return self.run_with_scan(arguments, self.application.generate_map)
+
+    def run_with_scan(self, arguments: Sequence[str], scan: Callable[[str, str, ScanPolicy], CodeMap]) -> int:
         if len(arguments) != 2:
             raise MatrixInvocationError(len(arguments))
         repository = Path(arguments[0]).resolve()
@@ -56,7 +59,7 @@ class ExtractionMatrixCommand:
             file = repository / path
             if file.is_file():
                 digest.update(path.encode() + b"\0" + file.read_bytes() + b"\0")
-        report = contract.assess(self.application, revision, digest.hexdigest())
+        report = contract.assess(self.application, revision, digest.hexdigest(), scan)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
         print(report.table())

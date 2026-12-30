@@ -111,26 +111,33 @@ class TestFileObservation(ApplicationTestCase):
         assert raised.value.path == str(alias)
         assert raised.value.operation == "inspect"
 
-    @pytest.mark.parametrize(
-        "operation,language",
-        (
-            ("observe_files", ""),
-            *(
-                (operation, language)
-                for operation in ("observe_sources", "generate_map")
-                for language in ("python", "typescript", "php", "java", "ruby")
-            ),
-        ),
-    )
-    def test_a_symlink_loop_root_reports_a_typed_failure_and_recovers(self, operation: str, language: str) -> None:
+    def test_file_inventory_recovers_after_a_symlink_loop(self) -> None:
         root = self.example_files("mixed")
+        alias = self.workspace / "example_loop"
+        alias.symlink_to(alias)
+        with pytest.raises(SourceAccessError) as raised:
+            self.application.observe_files(str(alias), self.scan_policy())
+        assert raised.value.code is ModwireErrorCode.SOURCE_ACCESS
+        assert raised.value.path == str(alias)
+        assert raised.value.operation == "inspect"
+        alias.unlink()
+        alias.symlink_to(root, target_is_directory=True)
+        assert (
+            self.application.observe_files(str(alias), self.scan_policy()).coverage.status is InventoryStatus.COMPLETE
+        )
+
+    @pytest.mark.parametrize("operation", ("observe_sources", "generate_map"))
+    def test_a_symlink_loop_root_reports_a_typed_failure_and_recovers(
+        self, operation: str, native_source: NativeSource
+    ) -> None:
+        language = native_source.language
+        name = native_source.path("example")
+        root = self.project({name: native_source.valid.read_text()})
         alias = self.workspace / "example_loop"
         alias.symlink_to(alias)
 
         with pytest.raises(SourceAccessError) as raised:
-            if operation == "observe_files":
-                self.application.observe_files(str(alias), self.scan_policy())
-            elif operation == "observe_sources":
+            if operation == "observe_sources":
                 self.application.observe_sources(language, str(alias), self.scan_policy())
             else:
                 self.application.generate_map(language, str(alias), self.scan_policy())
@@ -140,9 +147,13 @@ class TestFileObservation(ApplicationTestCase):
         assert raised.value.operation == "inspect"
         alias.unlink()
         alias.symlink_to(root, target_is_directory=True)
-        assert (
-            self.application.observe_files(str(alias), self.scan_policy()).coverage.status is InventoryStatus.COMPLETE
-        )
+        if operation == "observe_sources":
+            (entry,) = self.application.observe_sources(language, str(alias), self.scan_policy()).entries
+            assert entry.relative_path == name
+        else:
+            assert tuple(self.application.generate_map(language, str(alias), self.scan_policy()).extraction.files) == (
+                name,
+            )
 
     def test_an_unreadable_file_reports_a_read_failure(self) -> None:
         root = self.example_files("mixed")

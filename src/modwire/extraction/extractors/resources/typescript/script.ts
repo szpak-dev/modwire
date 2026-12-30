@@ -936,7 +936,7 @@ class TypeScriptExtractor {
         for (const [node, kind] of this.callableNodes) this.callables.set(this.identity(node), this.emitCallable(node, kind));
         for (const [node, kind] of this.declarationNodes) this.declarations.set(node, this.emitDeclaration(node, kind));
         for (const node of this.observationNodes) this.observe(node);
-        const lines = this.content.split('\n');
+        const lines = this.content.split(/\r\n|[\r\n\u2028\u2029]/);
         let codeLines = 0;
         for (const line of lines) {
             const text = line.trimStart();

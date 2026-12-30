@@ -362,12 +362,76 @@
     }
   },
   "gaps": {
-    "property_origin": "Record exampleValue as a promoted readonly property with an authored null default.",
-    "property_readonly": "Record exampleValue as a promoted readonly property with an authored null default.",
-    "reference_parameter": "exampleReference is passed by reference; exampleRest is variadic with no authored default.",
-    "type_structure": "Preserve nullable string, string|int and ExampleLeft&ExampleRight as distinct structures.",
-    "relationship_target": "Preserve extends ExampleBase, implements ExampleContract, and use ExampleTrait with exact source owners and typed targets.",
-    "visibility_origin": "Preserve authored visibility/modifiers separately from default or conventional visibility, and bind exports to exact declarations."
+    "property_origin": {
+      "requirement": "Record exampleValue as a promoted readonly property with an authored null default.",
+      "fields": {
+        "declarations.5.properties.0.name": "exampleValue",
+        "declarations.5.properties.0.origins.0.kind": "promoted_parameter",
+        "declarations.5.properties.0.assigned_values.0.expression": "null"
+      }
+    },
+    "property_readonly": {
+      "requirement": "Record exampleValue as a promoted readonly property with an authored null default.",
+      "fields": {
+        "declarations.5.properties.0.name": "exampleValue",
+        "declarations.5.properties.0.modifiers": [
+          "readonly"
+        ],
+        "declarations.5.properties.0.visibility_origin": "explicit"
+      }
+    },
+    "reference_parameter": {
+      "requirement": "exampleReference is passed by reference; exampleRest is variadic with no authored default.",
+      "fields": {
+        "declarations.5.methods.1.name": "exampleMethod",
+        "declarations.5.methods.1.parameters.0.is_by_reference": true,
+        "declarations.5.methods.1.parameters.1.is_by_reference": false,
+        "declarations.5.methods.1.parameters.2.kind": "variadic_positional",
+        "declarations.5.methods.1.parameters.2.default.kind": "absent"
+      }
+    },
+    "type_structure": {
+      "requirement": "Preserve nullable string, string|int and ExampleLeft&ExampleRight as distinct structures.",
+      "fields": {
+        "declarations.5.methods.2.name": "exampleTypes",
+        "declarations.5.methods.2.parameters.0.type.root.form.kind": "intersection",
+        "declarations.5.methods.2.parameters.0.type.root.children.0.form.name": "ExampleLeft",
+        "declarations.5.methods.2.parameters.0.type.root.children.1.form.name": "ExampleRight",
+        "declarations.5.methods.2.parameters.1.type.root.form.kind": "union",
+        "declarations.5.methods.2.parameters.1.type.root.children.0.form.name": "string",
+        "declarations.5.methods.2.parameters.1.type.root.children.1.form.name": "int",
+        "declarations.5.methods.2.return_type.root.form.kind": "nullable",
+        "declarations.5.methods.2.return_type.root.children.0.form.name": "string"
+      }
+    },
+    "relationship_target": {
+      "requirement": "Preserve extends ExampleBase, implements ExampleContract, and use ExampleTrait with exact source owners and typed targets.",
+      "fields": {
+        "declaration_relations.0.source_declaration_id.qualified_name": "Example.ExampleOwner",
+        "declaration_relations.0.kind": "uses_trait",
+        "declaration_relations.0.target.declaration_id.qualified_name": "Example.ExampleTrait",
+        "declaration_relations.0.target_type.root.form.name": "ExampleTrait",
+        "declaration_relations.1.source_declaration_id.qualified_name": "Example.ExampleOwner",
+        "declaration_relations.1.kind": "extends",
+        "declaration_relations.1.target.declaration_id.qualified_name": "Example.ExampleBase",
+        "declaration_relations.1.target_type.root.form.name": "ExampleBase",
+        "declaration_relations.2.source_declaration_id.qualified_name": "Example.ExampleOwner",
+        "declaration_relations.2.kind": "implements",
+        "declaration_relations.2.target.declaration_id.qualified_name": "Example.ExampleContract",
+        "declaration_relations.2.target_type.root.form.name": "ExampleContract"
+      }
+    },
+    "visibility_origin": {
+      "requirement": "Preserve authored visibility/modifiers separately from default or conventional visibility, and bind exports to exact declarations.",
+      "fields": {
+        "declarations.5.visibility_origin": "language_default",
+        "declarations.5.modifiers": [
+          "final"
+        ],
+        "declarations.5.methods.1.visibility_origin": "explicit",
+        "exports.5.binding.declaration_ids.0.qualified_name": "Example.ExampleOwner"
+      }
+    }
   },
   "placements": [
     [

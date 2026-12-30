@@ -1,8 +1,11 @@
 import json
 import shutil
+from collections.abc import Callable
 
 import pytest
 from pydantic import ValidationError
+
+from modwire.application import CodeMap, ScanPolicy
 
 from ...support.code_map_fixture.claim_result import ClaimResult
 from ...support.code_map_fixture.discrepancy import Discrepancy
@@ -85,7 +88,9 @@ class TestDocumentOwnership(PolyglotContractCase):
         contract_path.write_text(original_contract, encoding="utf-8")
         PolyglotFixtureContract(self.workspace)
 
-    def test_shared_model_limitation_rejects_case_overrides_and_has_one_owner(self) -> None:
+    def test_shared_model_limitation_rejects_case_overrides_and_has_one_owner(
+        self, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         self.copy_matrix_repository()
         output = self.workspace / "matrix.json"
         command = ExtractionMatrixCommand(self.application)
@@ -105,7 +110,7 @@ class TestDocumentOwnership(PolyglotContractCase):
 
         catalogue = self.workspace / "language-capabilities/scenarios/catalog.yaml"
         catalogue.write_text(catalogue.read_text().replace("owner_issue: 106", "owner_issue: 999"))
-        assert command.run((str(self.workspace), str(output))) == 1
+        assert command.run_with_scan((str(self.workspace), str(output)), matrix_scan) == 0
         report = ExtractionMatrixReport.model_validate_json(output.read_text())
         findings = tuple(
             result

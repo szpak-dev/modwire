@@ -53,8 +53,6 @@ from modwire.application import (
     UnsupportedParserError,
 )
 
-from ..support.extractor_contract_failure import ExtractorContractFailure
-from ..support.extractor_execution_failure import ExtractorExecutionFailure
 from ..support.native_source import NativeSource
 from .base_test import ApplicationTestCase
 
@@ -67,6 +65,14 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         format = self.application.implementation_manifest_formats()[0]
         return self.application.implementation_manifest(
             self.application.generate_map(language, root, self.scan_policy()), format
+        )
+
+    @pytest.fixture(scope="module")
+    def canonical_manifest(self, native_language: str) -> ImplementationManifestDocument:
+        root = self.repository / "tests/fixtures/implementation_manifest" / native_language / "canonical"
+        return self.application.implementation_manifest(
+            self.application.generate_map(native_language, root, self.scan_policy()),
+            self.application.implementation_manifest_formats()[0],
         )
 
     def tampered_document(
@@ -178,7 +184,7 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
                 "type": "ExtractorUnavailableError",
             }
 
-    def runtime_response(self, source: NativeSource, template: str, document: str) -> str:
+    def runtime_response(self, source: NativeSource, template: str, document: str) -> None:
         runtime = self.workspace / source.executable
         script = self.fixture_source(f"behavioral/runtime_failures/{template}.py.template")
         if source.language == "ruby":
@@ -188,13 +194,13 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
             script.replace("@PYTHON@", sys.executable).replace("@DOCUMENT@", repr(document)), encoding="utf-8"
         )
         runtime.chmod(0o755)
-        result = self.failure_consumer(
-            source.valid.parent,
-            source.language,
-            {**os.environ, "PATH": str(self.workspace), "EXAMPLE_RUNTIME_PATH": os.environ["PATH"]},
-        )
-        assert result.returncode == 0, result.stderr
-        return result.stdout
+        with pytest.MonkeyPatch.context() as environment:
+            environment.setenv("EXAMPLE_RUNTIME_PATH", os.environ["PATH"])
+            environment.setenv("PATH", str(self.workspace))
+            result = self.application.generate_map(source.language, source.valid.parent, self.scan_policy())
+            assert source.language == "python"
+            assert tuple(result.extraction.files) == (source.valid.name,)
+            assert result.extraction.files[source.valid.name].declarations[0].name == "ExampleValue"
 
     @pytest.mark.parametrize(
         "scenario",
@@ -217,11 +223,12 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         document = (
             template.replace("@LANGUAGE@", native_source.language).replace("@PATH@", native_source.valid.name).strip()
         )
-        output = self.runtime_response(native_source, "example_2", document)
         if native_source.language == "python":
-            assert json.loads(output) == {"type": "success"}
+            self.runtime_response(native_source, "example_2", document)
         else:
-            failure = ExtractorContractFailure.model_validate_json(output)
+            with pytest.raises(ExtractorContractError) as raised:
+                self.runtime_response(native_source, "example_2", document)
+            failure = raised.value
             assert failure.language == native_source.language
             assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
 
@@ -241,22 +248,24 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
             .replace("@PATH@", native_source.valid.name)
             .strip()
         )
-        output = self.runtime_response(native_source, template, document)
         if native_source.language == "python":
-            assert json.loads(output) == {"type": "success"}
+            self.runtime_response(native_source, template, document)
         else:
-            failure = ExtractorContractFailure.model_validate_json(output)
+            with pytest.raises(ExtractorContractError) as raised:
+                self.runtime_response(native_source, template, document)
+            failure = raised.value
             assert failure.language == native_source.language
             assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
             if diagnostic:
                 assert failure.diagnostic == diagnostic
 
     def test_unmarked_extractor_failure_remains_an_execution_failure(self, native_source: NativeSource) -> None:
-        output = self.runtime_response(native_source, "example_4", "")
         if native_source.language == "python":
-            assert json.loads(output) == {"type": "success"}
+            self.runtime_response(native_source, "example_4", "")
         else:
-            failure = ExtractorExecutionFailure.model_validate_json(output)
+            with pytest.raises(ExtractorExecutionError) as raised:
+                self.runtime_response(native_source, "example_4", "")
+            failure = raised.value
             assert failure.language == native_source.language
             assert failure.exit_code == 1
 
@@ -296,14 +305,13 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         ),
     )
     def test_manifest_rejects_unknown_closed_vocabulary_values(
-        self, native_source: NativeSource, path: tuple[str | int, ...]
+        self,
+        native_source: NativeSource,
+        path: tuple[str | int, ...],
+        canonical_manifest: ImplementationManifestDocument,
     ) -> None:
-        root = self.repository / "tests/fixtures/implementation_manifest" / native_source.language / "canonical"
-
-        format = self.application.implementation_manifest_formats()[0]
-        document = self.application.implementation_manifest(
-            self.application.generate_map(native_source.language, root, self.scan_policy()), format
-        )
+        document = canonical_manifest
+        format = document.format
         payload: dict[str, Any] = json.loads(document.payload)
         if path[0] == "annotations" and native_source.language in ("typescript", "ruby"):
             assert payload["annotations"] == []
@@ -324,13 +332,11 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
             self.application.read_implementation_manifest(invalid_document)
         assert raised.value.format_id == format.id
 
-    def test_manifest_without_assigned_value_evidence_is_rejected(self, native_source: NativeSource) -> None:
-        root = self.repository / "tests/fixtures/implementation_manifest" / native_source.language / "canonical"
-
-        format = self.application.implementation_manifest_formats()[0]
-        document = self.application.implementation_manifest(
-            self.application.generate_map(native_source.language, root, self.scan_policy()), format
-        )
+    def test_manifest_without_assigned_value_evidence_is_rejected(
+        self, canonical_manifest: ImplementationManifestDocument
+    ) -> None:
+        document = canonical_manifest
+        format = document.format
         payload = json.loads(document.payload)
         payload["attributes"][0]["assigned_values"] = []
         invalid_payload = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)

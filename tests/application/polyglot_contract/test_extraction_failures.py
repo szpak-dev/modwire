@@ -1,7 +1,10 @@
 import shutil
+from collections.abc import Callable
 
 import pytest
 from pydantic import ValidationError
+
+from modwire.application import CodeMap, ScanPolicy
 
 from ...support.code_map_fixture.discrepancy import Discrepancy
 from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
@@ -13,13 +16,15 @@ from .base import PolyglotContractCase
 
 
 class TestExtractionFailures(PolyglotContractCase):
-    def test_failed_extraction_keeps_other_native_evidence_available(self, native_source: NativeSource) -> None:
+    def test_failed_extraction_keeps_other_native_evidence_available(
+        self, native_source: NativeSource, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         self.copy_matrix_repository()
         language_id = LanguageId(native_source.language)
         root = self.workspace / "tests/fixtures/structural_fidelity" / native_source.language / "src"
         source = root / ("Example" if native_source.language in ("php", "java") else "example")
         shutil.copyfile(native_source.invalid, source.with_suffix(native_source.suffix))
-        report = PolyglotFixtureContract(self.workspace).assess(self.application, "test", "test")
+        report = PolyglotFixtureContract(self.workspace).assess(self.application, "test", "test", matrix_scan)
 
         assert not report.conforms and not report.regression_passes
         failure = report.results[language_id][ScenarioId("structural")]

@@ -27,6 +27,7 @@ from ..contracts.scenarios.observations.namespace import NamespaceObservation
 from ..values.names.identifier import Identifier
 from ..values.names.qualified_name import QualifiedName
 from .property_type import PropertyTypeExpectation
+from .structural_requirement import StructuralRequirement
 
 
 class SourceFactExpectation(FixtureModel):
@@ -46,7 +47,7 @@ class SourceFactExpectation(FixtureModel):
     relations: tuple[SourceDeclarationRelation, ...]
     inventory: FileInventoryCoverage
     member_inventories: tuple[tuple[DeclarationIdentity, MemberInventoryCoverage], ...]
-    gaps: dict[Identifier, str]
+    gaps: dict[Identifier, StructuralRequirement]
 
     @model_validator(mode="after")
     def validate_targets(self) -> Self:
@@ -77,6 +78,4 @@ class SourceFactExpectation(FixtureModel):
             raise ScenarioContractError(ScenarioViolation.UNKNOWN_EVIDENCE, "owner at authored span")
         if not {owner.value for owner in self.signatures} <= declarations:
             raise ScenarioContractError(ScenarioViolation.UNKNOWN_EVIDENCE, "signature owner")
-        if any(not requirement.strip() for requirement in self.gaps.values()):
-            raise ScenarioContractError(ScenarioViolation.UNKNOWN_EVIDENCE, "empty source requirement")
         return self

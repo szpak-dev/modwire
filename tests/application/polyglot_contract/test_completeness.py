@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from modwire.application import (
     CapabilityStatus,
     CodeMap,
@@ -5,6 +7,7 @@ from modwire.application import (
     InventoryStatus,
     RelationshipCoverage,
     RelationshipFamily,
+    ScanPolicy,
 )
 
 from ...support.code_map_fixture.conclusion import Conclusion
@@ -22,7 +25,9 @@ from .base import PolyglotContractCase
 
 
 class TestCompleteness(PolyglotContractCase):
-    def test_non_applicable_obligation_cannot_hide_conflicting_findings(self) -> None:
+    def test_non_applicable_obligation_cannot_hide_conflicting_findings(
+        self, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         self.copy_matrix_repository()
         catalogue = self.workspace / "language-capabilities/scenarios/catalog.yaml"
         document = LanguageCapabilityMatrixReader().read_document(catalogue, ScenarioCatalogDocument)
@@ -34,7 +39,10 @@ class TestCompleteness(PolyglotContractCase):
             )
         catalogue.write_text(document.model_dump_json())
         output = self.workspace / "matrix.json"
-        assert ExtractionMatrixCommand(self.application).run((str(self.workspace), str(output))) == 1
+        assert (
+            ExtractionMatrixCommand(self.application).run_with_scan((str(self.workspace), str(output)), matrix_scan)
+            == 1
+        )
         report = ExtractionMatrixReport.model_validate_json(output.read_text())
         assert not report.conforms and not report.regression_passes
         row = next(line for line in report.table().splitlines() if line.startswith("| C11 |"))

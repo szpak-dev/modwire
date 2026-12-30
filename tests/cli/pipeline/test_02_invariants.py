@@ -4,14 +4,17 @@ import pytest
 
 from modwire.application import SourceCallResolution, SourceParseError, SourceScopeKind
 
+from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ...support.native_source import NativeSource
 from .base_test import NativeExtractionTestCase
 
 
 class TestNativeExtractionInvariants(NativeExtractionTestCase):
     def test_native_languages_preserve_dependency_resolution(self) -> None:
-        for language in self.application.supported_languages():
+        for key, projection in PolyglotFixtureContract(self.repository).projection_cases():
+            language = key.value
             result = self.fixture_map(language)
+            assert projection.matches_dependencies(result.code_map), language
             assert result.tracked_dependency_edges().count() == 7, language
             assert result.external_dependency_edges().count() == 1, language
             assert result.code_map.extraction.files_excluded == 0, language

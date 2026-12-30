@@ -1,7 +1,6 @@
 import subprocess
 import sys
 from collections.abc import Mapping
-from functools import cached_property
 from pathlib import Path
 
 import pytest
@@ -13,7 +12,9 @@ from .native_source import NativeSource
 
 
 class ServiceTestCase(BaseTestCase):
-    @pytest.fixture(scope="module", params=("python", "typescript", "php", "java", "ruby"))
+    application = ModwireApplication.create()
+
+    @pytest.fixture(scope="module", params=application.supported_languages())
     def native_language(self, request: pytest.FixtureRequest) -> str:
         return request.param
 
@@ -28,10 +29,6 @@ class ServiceTestCase(BaseTestCase):
         return NativeSource(
             language, valid, lifecycle / "invalid" / valid.name, before, edits / "after/src" / before.name
         )
-
-    @cached_property
-    def application(self) -> ModwireApplication:
-        return ModwireApplication.create()
 
     def example_configuration(self):
         return self.application.configure({"shape": {"realms": [{"name": "example-source", "match": "src"}]}})

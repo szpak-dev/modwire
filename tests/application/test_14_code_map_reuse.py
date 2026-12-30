@@ -139,7 +139,7 @@ class TestCodeMapReuse(ApplicationTestCase):
             assert owner.name == "ExampleValue"
             (method,) = owner.methods
             assert method.name == "example_method"
-            assert method.line_start == 4
+            assert 4 == method.line_start <= method.line_end <= source.line_count
             assert CodeMap.model_validate_json(result.to_json()) == result
             return
         fixture = self.repository / "tests/fixtures/code_map_reuse/java/Example.java"
@@ -188,11 +188,16 @@ class TestCodeMapReuse(ApplicationTestCase):
             (self.workspace / name).write_bytes(fixture.read_bytes().replace(b"\n", line_ending))
             result = self.application.generate_map(native_source.language, self.workspace, self.scan_policy())
             (source,) = result.extraction.files.values()
-            if line_ending == b"\r" and native_source.language in ("php", "typescript"):
-                assert source.line_count == 1
-            else:
-                trailing = 0 if native_source.language == "python" else 1
-                assert source.line_count == len(fixture.read_bytes().splitlines()) + trailing
+            physical = len(fixture.read_bytes().splitlines())
+            (entry,) = self.application.observe_sources(
+                native_source.language, str(self.workspace), self.scan_policy()
+            ).entries
+            assert entry.line_count == physical
+            trailing = 0 if native_source.language == "python" else 1
+            assert source.line_count == physical + trailing
+            assert all(
+                1 <= item.line_start <= item.line_end <= source.line_count for item in source.canonical_callables()
+            )
             return
         fixture = self.repository / "tests/fixtures/code_map_reuse/ruby_lines/example.rb"
         root = self.workspace / "example-ruby"
