@@ -7,11 +7,9 @@ from functools import cached_property, singledispatchmethod
 from wireup import injectable
 
 from ......shared.code.models.declarations.declaration_identity import DeclarationIdentity
-from ......shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
 from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ......shared.code.models.declarations.source_placement import SourcePlacement
 from ......shared.code.models.declarations.source_visibility import SourceVisibility
-from ......shared.code.models.declarations.source_visibility_convention_kind import SourceVisibilityConventionKind
 from ......shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from ......shared.code.models.source_types.observation import SourceTypeObservation
 from ......shared.code.models.values.source_assigned_value import SourceAssignedValue
@@ -25,11 +23,13 @@ from ....models.extractor_invariant_error import ExtractorInvariantError
 from ....models.extractor_invariant_violation import ExtractorInvariantViolation
 from ...observations.property_candidate import PythonPropertyCandidate
 from ..policies.source_type_reader import PythonSourceTypeReader
+from ..policies.visibility_policy import PythonVisibilityPolicy
 from ..type_context import PythonTypeContext
 
 
 class PythonPropertyRule(ABC):
     types: PythonSourceTypeReader
+    visibility: PythonVisibilityPolicy
 
     @cached_property
     def is_class_target_dispatch(self) -> Callable[[ast.AST], bool]:
@@ -96,9 +96,7 @@ class PythonPropertyRule(ABC):
             payload=payload,
             visibility=SourceVisibility.PUBLIC,
             visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
-            visibility_convention=SourceConventionalVisibility(
-                kind=SourceVisibilityConventionKind.NAMING, value=visibility
-            ),
+            visibility_convention=self.visibility.conventions[visibility],
             modifiers=modifiers,
             origins=(
                 SourcePropertyOrigin(

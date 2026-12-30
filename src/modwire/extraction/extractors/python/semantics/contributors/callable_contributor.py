@@ -14,12 +14,10 @@ from ......shared.code.models.callables.source_function import SourceFunction
 from ......shared.code.models.callables.source_overload_group_identity import SourceOverloadGroupIdentity
 from ......shared.code.models.callables.source_overload_membership_kind import SourceOverloadMembershipKind
 from ......shared.code.models.callables.source_standalone_callable import SourceStandaloneCallable
-from ......shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
 from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ......shared.code.models.declarations.source_scope_kind import SourceScopeKind
 from ......shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
 from ......shared.code.models.declarations.source_visibility import SourceVisibility
-from ......shared.code.models.declarations.source_visibility_convention_kind import SourceVisibilityConventionKind
 from ......shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from ......shared.code.models.values.source_value_declaration_kind import SourceValueDeclarationKind
 from ......shared.code.models.values.source_value_scope import SourceValueScope
@@ -88,9 +86,7 @@ class CallableSemanticContributor(PythonSemanticContributor):
             annotation_context = PythonTypeContext(
                 context, catalog, candidate.binding_scope, frozenset()
             ).for_declaration(candidate.node)
-            convention = SourceConventionalVisibility(
-                kind=SourceVisibilityConventionKind.NAMING, value=self.visibility.classify(candidate.name)
-            )
+            convention = self.visibility.convention(candidate.name)
             parameters = self.parameters.read(candidate, kind, annotation_context)
             annotation = self.return_annotation_dispatch(candidate.node)
             return_type = (

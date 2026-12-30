@@ -227425,6 +227425,8 @@ class TypeScriptExtractor {
         }
     }
     index(node, container, blocks) {
+        if (node.kind <= ts_morph_1.ts.SyntaxKind.LastToken)
+            return;
         if (ts_morph_1.ts.isBlock(node))
             blocks.push(node);
         let nested = container;

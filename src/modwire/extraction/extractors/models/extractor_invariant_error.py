@@ -13,6 +13,6 @@ class ExtractorInvariantError(ExtractorError):
     code = ModwireErrorCode.EXTRACTOR_INVARIANT
 
     def __init__(self, violation: ExtractorInvariantViolation, subject: str) -> None:
-        self.violation = violation
-        self.subject = subject
+        self.violation: ExtractorInvariantViolation = violation
+        self.subject: str = subject
         super().__init__(f"Extractor invariant violates {violation}: {subject}.")

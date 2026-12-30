@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from heapq import heapify, heappop, heappush
+from itertools import batched
 
 from wireup import injectable
 
@@ -31,6 +32,13 @@ class BalancedSourceBatchPlanner(SourceBatchPlanner):
         complete_wave_count = ((batch_count + worker_count - 1) // worker_count) * worker_count
         if complete_wave_count <= len(sources):
             batch_count = complete_wave_count
+        if batch_count == minimum_batch_count:
+            contiguous = tuple(batched(sources, config.parallel_size))
+            line_counts = tuple(sum(source.line_count for source in batch) for batch in contiguous)
+            average = sum(line_counts) / batch_count
+            largest_file = max(source.line_count for source in sources)
+            if largest_file <= average and max(line_counts) <= average + largest_file:
+                return SourceBatchPlan(parallel=True, batches=contiguous)
         batches: list[list[SourceEntry]] = [[] for _ in range(batch_count)]
         loads = [(0, 0, index) for index in range(batch_count)]
         heapify(loads)

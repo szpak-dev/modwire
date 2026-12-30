@@ -22,9 +22,9 @@ class SourceParseError(ExtractorError):
         column: int,
         diagnostic: str,
     ) -> None:
-        self.language = language
-        self.path = path
-        self.line = line
-        self.column = column
-        self.diagnostic = diagnostic
+        self.language: str = language
+        self.path: str = path
+        self.line: int = line
+        self.column: int = column
+        self.diagnostic: str = diagnostic
         super().__init__(f"Could not parse {language} source {path}:{line}:{column}: {diagnostic}")

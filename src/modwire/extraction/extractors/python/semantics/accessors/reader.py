@@ -2,6 +2,7 @@ import ast
 from collections.abc import Callable, Hashable, Mapping
 from dataclasses import dataclass
 from functools import cached_property, singledispatchmethod
+from typing import TypeGuard
 
 from wireup import injectable
 
@@ -45,7 +46,7 @@ class PythonAccessorReader:
             if rule.applies(symbols):
                 result = rule.read(symbols)
                 binding = (context.candidate.binding_scope, context.candidate.name)
-                if result.kind is PythonAccessorKind.RESOLVED and symbols[0] in (
+                if self.is_resolved(result) and symbols[0] in (
                     PythonLibrarySymbol.BUILTIN_PROPERTY,
                     PythonLibrarySymbol.PROPERTY_GETTER,
                     PythonLibrarySymbol.PROPERTY_SETTER,
@@ -57,6 +58,16 @@ class PythonAccessorReader:
                     del context.active_properties[binding]
                 return result
         raise ExtractorInvariantError(ExtractorInvariantViolation.UNCLASSIFIED_PROPERTY, context.candidate.name)
+
+    def is_resolved(
+        self, accessor: PythonOrdinaryMethod | PythonResolvedAccessor | PythonUnresolvedAccessor
+    ) -> TypeGuard[PythonResolvedAccessor]:
+        return accessor.kind is PythonAccessorKind.RESOLVED
+
+    def is_unresolved(
+        self, accessor: PythonOrdinaryMethod | PythonResolvedAccessor | PythonUnresolvedAccessor
+    ) -> TypeGuard[PythonUnresolvedAccessor]:
+        return accessor.kind is PythonAccessorKind.UNRESOLVED
 
     @singledispatchmethod
     def symbols(self, statement: ast.stmt, context: PythonAccessorContext) -> tuple[PythonLibrarySymbol, ...]:

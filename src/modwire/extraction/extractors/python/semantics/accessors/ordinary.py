@@ -1,9 +1,8 @@
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, field
 
 from .kind import PythonAccessorKind
 
 
 @dataclass(frozen=True)
 class PythonOrdinaryMethod:
-    kind: Literal[PythonAccessorKind.ORDINARY] = PythonAccessorKind.ORDINARY
+    kind: PythonAccessorKind = field(default=PythonAccessorKind.ORDINARY, init=False)

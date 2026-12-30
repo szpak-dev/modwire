@@ -1,11 +1,10 @@
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, field
 
-from ......shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
 from .kind import PythonAccessorKind
+from .relation import PythonAccessorRelation
 
 
 @dataclass(frozen=True)
 class PythonResolvedAccessor:
-    relation_kind: Literal[SourceMemberRelationKind.GETTER_OF, SourceMemberRelationKind.SETTER_OF]
-    kind: Literal[PythonAccessorKind.RESOLVED] = PythonAccessorKind.RESOLVED
+    relation_kind: PythonAccessorRelation
+    kind: PythonAccessorKind = field(default=PythonAccessorKind.RESOLVED, init=False)

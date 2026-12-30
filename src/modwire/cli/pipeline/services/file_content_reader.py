@@ -19,7 +19,10 @@ class FileContentReader:
 
     def read_digest(self, path: Path) -> str:
         try:
-            with path.open("rb") as source:
-                return hashlib.file_digest(source, "sha256").hexdigest()
+            with path.open("rb", buffering=0) as source:
+                digest = hashlib.sha256()
+                while block := source.read(64 * 1024):
+                    digest.update(block)
+                return digest.hexdigest()
         except OSError as error:
             raise SourceAccessError(str(path), "read") from error

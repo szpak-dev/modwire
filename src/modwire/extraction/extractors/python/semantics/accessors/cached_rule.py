@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 from wireup import injectable
 
-from ......shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
 from ..library_symbol import PythonLibrarySymbol
+from .relation import PythonAccessorRelation
 from .resolved import PythonResolvedAccessor
 from .rule import PythonAccessorRule
 
@@ -19,4 +19,4 @@ class CachedPropertyAccessorRule(PythonAccessorRule):
         return symbols == (PythonLibrarySymbol.CACHED_PROPERTY,)
 
     def read(self, symbols: tuple[PythonLibrarySymbol, ...]) -> PythonResolvedAccessor:
-        return PythonResolvedAccessor(relation_kind=SourceMemberRelationKind.GETTER_OF)
+        return PythonResolvedAccessor(relation_kind=PythonAccessorRelation.GETTER)

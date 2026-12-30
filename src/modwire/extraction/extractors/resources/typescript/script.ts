@@ -339,6 +339,7 @@ class TypeScriptExtractor {
         }
     }
     index(node: ts.Node, container: ts.Node, blocks: ts.Block[]): void {
+        if (node.kind <= ts.SyntaxKind.LastToken) return;
         if (ts.isBlock(node)) blocks.push(node);
         let nested = container;
         if (ts.isClassDeclaration(node) || ts.isClassExpression(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isEnumDeclaration(node)) {
