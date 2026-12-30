@@ -16,7 +16,12 @@ from .base import ImportedMemberCase
 
 
 class TestCache(ImportedMemberCase):
-    def test_equal_import_positions_are_local_to_each_file_and_respect_exclusions(self) -> None:
+    def test_equal_import_positions_are_local_to_each_file_and_respect_exclusions(
+        self, imported_control: CodeMap
+    ) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         root = self.project(
             {
                 "example_provider.py": self.source("providers/enum"),
@@ -40,7 +45,12 @@ class TestCache(ImportedMemberCase):
                 assert second.root.children[index].form == self.member(result, "example_other.py", name)
         assert ModwireApplication.create().generate_map_cached("python", root, self.scan_policy(), cache) == full
 
-    def test_provider_only_edits_recover_from_a_failed_scan_and_rebind_unchanged_consumer(self) -> None:
+    def test_provider_only_edits_recover_from_a_failed_scan_and_rebind_unchanged_consumer(
+        self, imported_control: CodeMap
+    ) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         root = self.project(
             {
                 "example_provider.py": self.source("providers/enum"),

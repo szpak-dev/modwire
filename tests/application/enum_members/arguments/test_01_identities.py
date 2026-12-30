@@ -8,26 +8,23 @@ from modwire.application import (
     CodeValidationError,
     CodeViolation,
     FileId,
-    ModwireApplication,
-    ScanPolicy,
     SourceTypeNode,
 )
 
-from ...base_test import ApplicationTestCase
 from .base import EnumArgumentCase
 
 
 class TestIdentities(EnumArgumentCase):
-    @pytest.fixture(scope="module")
-    def python_map(self) -> CodeMap:
-        root = ApplicationTestCase.repository / "tests/fixtures/enum_type_arguments/python"
-        return ModwireApplication.create().generate_map("python", root, ScanPolicy())
-
     @pytest.mark.parametrize("attack", ("wrong_owner", "ordinary_property", "foreign_file", "old_digest", "ordinal"))
-    def test_map_rejects_one_forged_leaf_among_valid_siblings(self, python_map: CodeMap, attack: str) -> None:
-        document = python_map.model_dump(mode="json")
+    def test_map_rejects_one_forged_leaf_among_valid_siblings(self, argument_map: CodeMap, attack: str) -> None:
+        language = argument_map.producer.extractor.language
+        if language not in ("python", "typescript"):
+            self.assert_unsupported_arguments(argument_map)
+            return
+        document = argument_map.model_dump(mode="json")
+        source_id = "example.py" if language == "python" else "example.ts"
         fields = next(
-            d for d in document["extraction"]["files"]["example.py"]["declarations"] if d["name"] == "ExampleFields"
+            d for d in document["extraction"]["files"][source_id]["declarations"] if d["name"] == "ExampleFields"
         )
         many = next(p for p in fields["properties"] if p["name"] == "example_many")
         form = many["type"]["root"]["children"][1]["form"]
@@ -49,6 +46,8 @@ class TestIdentities(EnumArgumentCase):
     @pytest.mark.parametrize(
         "language,owner_name,property_name",
         (
+            ("python", "ExampleOrdinary", "EXAMPLE_INT"),
+            ("typescript", "ExampleOrdinary", "EXAMPLE_INT"),
             ("java", "ExampleValues", "EXAMPLE_INT"),
             ("php", "ExampleOrdinary", "EXAMPLE_INT"),
             ("ruby", "ExampleValues", "@example_int"),
@@ -61,9 +60,9 @@ class TestIdentities(EnumArgumentCase):
             language, self.repository / "tests/fixtures/tuple_enum" / language, self.scan_policy()
         )
         document = original.model_dump(mode="json")
-        (source,) = document["extraction"]["files"].values()
         owner = next(
             item
+            for source in document["extraction"]["files"].values()
             for item in source["declarations"]
             if item["declaration_id"]["qualified_name"].split(".")[-1] == owner_name
         )
@@ -79,41 +78,61 @@ class TestIdentities(EnumArgumentCase):
             },
             "limitations": [],
         }
-        with pytest.raises(CodeValidationError) as unsupported:
-            CodeMap.model_validate(document)
-        assert unsupported.value.violation is CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY
-
-        document["producer"]["extractor"]["type_forms"]["enum_member"] = "partial"
+        if language in ("php", "java", "ruby"):
+            with pytest.raises(CodeValidationError) as unsupported:
+                CodeMap.model_validate(document)
+            assert unsupported.value.violation is CodeViolation.OBSERVED_TYPE_WITH_UNSUPPORTED_CAPABILITY
+            document["producer"]["extractor"]["type_forms"]["enum_member"] = "partial"
         with pytest.raises(CodeValidationError) as error:
             CodeMap.model_validate(document)
         assert error.value.violation is CodeViolation.UNKNOWN_ENUM_MEMBER_REFERENCE
 
     @pytest.mark.parametrize("field", ("owner_declaration_id", "member_declaration_id"))
-    def test_leaf_requires_both_identities(self, python_map: CodeMap, field: str) -> None:
-        form = self.member(python_map, "ExampleFirst", "EXAMPLE_END").model_dump(mode="json")
+    def test_leaf_requires_both_identities(self, argument_map: CodeMap, field: str) -> None:
+        language = argument_map.producer.extractor.language
+        if language not in ("python", "typescript"):
+            self.assert_unsupported_arguments(argument_map)
+            return
+        form = self.member(argument_map, "ExampleFirst", "EXAMPLE_END").model_dump(mode="json")
         del form[field]
         with pytest.raises(ValidationError) as error:
             SourceTypeNode.model_validate({"form": form, "children": []})
         assert any(item["type"] == "missing" and item["loc"][-1] == field for item in error.value.errors())
 
-    def test_enum_member_cannot_hide_a_child_type(self, python_map: CodeMap) -> None:
-        node = self.property_type(python_map, "example_single").root.children[0]
+    def test_enum_member_cannot_hide_a_child_type(self, argument_map: CodeMap) -> None:
+        language = argument_map.producer.extractor.language
+        if language not in ("python", "typescript"):
+            self.assert_unsupported_arguments(argument_map)
+            return
+        node = self.property_type(argument_map, "example_single").root
+        if language == "python":
+            node = node.children[0]
         with pytest.raises(CodeValidationError) as error:
             SourceTypeNode(form=node.form, children=(node,))
         assert error.value.violation is CodeViolation.INVALID_TYPE_ARITY
 
     @pytest.mark.parametrize("slot", ("return_type", "relation_target"))
     def test_copied_file_checks_new_cross_file_reference_against_exact_capture(
-        self, python_map: CodeMap, slot: str
+        self, argument_map: CodeMap, slot: str
     ) -> None:
+        language = argument_map.producer.extractor.language
+        if language not in ("python", "typescript"):
+            self.assert_unsupported_arguments(argument_map)
+            return
+        if language == "typescript":
+            (source,) = argument_map.extraction.files.values()
+            assert not source.functions and not source.declaration_relations
+            node = self.property_type(argument_map, "example_single").root
+            assert node.form == self.member(argument_map, "ExampleFirst", "EXAMPLE_END")
+            return
         file_id = FileId("example_consumer.py")
-        observed = self.property_type(python_map, "example_single")
-        member = self.member(python_map, "ExampleFirst", "EXAMPLE_END")
+        observed = self.property_type(argument_map, "example_single")
+        member = self.member(argument_map, "ExampleFirst", "EXAMPLE_END")
 
         with pytest.raises(CodeValidationError) as error:
-            self.with_target(python_map, slot, replace(member.member_declaration_id, content_digest="0" * 64))
+            self.with_target(argument_map, slot, replace(member.member_declaration_id, content_digest="0" * 64))
         assert error.value.violation is CodeViolation.UNKNOWN_ENUM_MEMBER_REFERENCE
-        valid = self.with_target(python_map, slot, member.member_declaration_id)
+        valid = self.with_target(argument_map, slot, member.member_declaration_id)
         changed = valid.extraction.files[file_id]
         actual = (
             changed.functions[0].return_type if slot == "return_type" else changed.declaration_relations[0].target_type

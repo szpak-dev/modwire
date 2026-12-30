@@ -26,24 +26,28 @@ class TestCompleteness(PolyglotContractCase):
         self.copy_matrix_repository()
         catalogue = self.workspace / "language-capabilities/scenarios/catalog.yaml"
         document = LanguageCapabilityMatrixReader().read_document(catalogue, ScenarioCatalogDocument)
-        python = LanguageId("python")
-        document.obligations[Conclusion.COMPLETENESS].languages[python] = LanguageApplicability(
-            applicable=False,
-            reason="Example obligation is outside the selected scope.",
-            evidence=(),
-        )
+        for language in self.contract.matrix.languages:
+            document.obligations[Conclusion.COMPLETENESS].languages[language] = LanguageApplicability(
+                applicable=False,
+                reason="Example obligation is outside the selected scope.",
+                evidence=(),
+            )
         catalogue.write_text(document.model_dump_json())
         output = self.workspace / "matrix.json"
         assert ExtractionMatrixCommand(self.application).run((str(self.workspace), str(output))) == 1
         report = ExtractionMatrixReport.model_validate_json(output.read_text())
         assert not report.conforms and not report.regression_passes
-        conflict = report.results[python][ScenarioId("obligation-C11")]
-        assert conflict[0].discrepancies == (Discrepancy.INVALID_EVIDENCE,)
         row = next(line for line in report.table().splitlines() if line.startswith("| C11 |"))
-        assert "invalid_evidence" in row.split("|")[2]
-        assert "N/A" not in row.split("|")[2]
+        for index, language in enumerate(self.contract.matrix.languages, start=2):
+            conflict = report.results[language][ScenarioId("obligation-C11")]
+            assert conflict[0].discrepancies == (Discrepancy.INVALID_EVIDENCE,)
+            assert "invalid_evidence" in row.split("|")[index]
+            assert "N/A" not in row.split("|")[index]
 
-    def test_incomplete_local_inventory_cannot_support_a_complete_producer_claim(self) -> None:
+    def test_incomplete_local_inventory_cannot_support_a_complete_producer_claim(self, native_language: str) -> None:
+        if native_language != "python":
+            self.assert_native_inventories(native_language)
+            return
         language = LanguageId("python")
         binding = self.structural_binding(language.value)
         actual = self.application.generate_map(
@@ -72,7 +76,10 @@ class TestCompleteness(PolyglotContractCase):
         )
         assert any(Discrepancy.FALSE_COMPLETENESS in result.discrepancies for result in findings)
 
-    def test_local_inventory_limitations_cannot_be_erased(self) -> None:
+    def test_local_inventory_limitations_cannot_be_erased(self, native_language: str) -> None:
+        if native_language != "ruby":
+            self.assert_native_inventories(native_language)
+            return
         language = LanguageId("ruby")
         binding = self.structural_binding(language.value)
         actual = self.application.generate_map(
@@ -101,3 +108,22 @@ class TestCompleteness(PolyglotContractCase):
             and Discrepancy.FALSE_COMPLETENESS in result.discrepancies
             for result in findings
         )
+
+    def assert_native_inventories(self, native_language: str) -> None:
+        language = LanguageId(native_language)
+        binding = self.structural_binding(native_language)
+        result = self.application.generate_map(
+            native_language, self.contract.binding_root(binding), self.contract.binding_policy(binding)
+        )
+        inventories = [
+            item
+            for item in self.contract.evaluate_binding(self.application, language, result, binding)
+            if ":C11:" in item.subject
+        ]
+        assert inventories and all(item.satisfied for item in inventories)
+        incomplete = [
+            source
+            for source in result.extraction.files.values()
+            if any(field["status"] == "incomplete" for field in source.inventory.model_dump(mode="json").values())
+        ]
+        assert bool(incomplete) == (native_language in ("python", "ruby"))

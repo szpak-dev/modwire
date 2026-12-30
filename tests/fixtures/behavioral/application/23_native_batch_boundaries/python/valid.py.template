@@ -1,0 +1,3 @@
+class Example@INDEX@:
+    def example_call(self):
+        example_target()

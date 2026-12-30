@@ -1,26 +1,59 @@
-import pytest
-
-from modwire.application import SourceDefaultKind
-
 from .base_test import ApplicationTestCase
 
 
 class TestParameterAndVisibilityBehavior(ApplicationTestCase):
-    @pytest.mark.parametrize("language", ("typescript", "php"))
-    def test_default_before_required_parameter_preserves_default_without_allowing_omission(self, language: str) -> None:
-        root = self.repository / "tests/fixtures/behavioral/parameter_and_visibility/required_parameters" / language
+    def test_method_keeps_authored_defaults_and_required_arguments_around_varargs(self, native_language: str) -> None:
+        root = (
+            self.repository / "tests/fixtures/behavioral/parameter_and_visibility/required_parameters" / native_language
+        )
+        result = self.application.generate_map(native_language, root, self.scan_policy())
+        (source,) = result.extraction.files.values()
+        (method,) = source.canonical_callables()
+        absent = {"kind": "absent"}
+        if native_language in ("python", "ruby"):
+            second_kind = "positional_only" if native_language == "ruby" else "positional_or_named"
+            expected = (
+                ("example_first", "positional_only", False, absent),
+                ("example_second", second_kind, True, {"kind": "authored", "expression": "2"}),
+                ("example_args", "variadic_positional", True, absent),
+                ("example_required", "named_only", False, absent),
+                ("example_named", "named_only", True, {"kind": "authored", "expression": '"example"'}),
+                ("example_kwargs", "variadic_named", True, absent),
+            )
+        elif native_language == "java":
+            expected = (
+                ("exampleFirst", "positional_only", False, absent),
+                ("exampleRequired", "positional_only", False, absent),
+                ("exampleRest", "variadic_positional", True, absent),
+            )
+        else:
+            passing = "positional_or_named" if native_language == "php" else "positional_only"
+            expected = (
+                ("exampleDefault", passing, False, {"kind": "authored", "expression": '""'}),
+                ("exampleRequired", passing, False, absent),
+                ("exampleRest", "variadic_positional", True, absent),
+            )
+        assert (
+            tuple(
+                (item.binding.name, item.kind.value, item.is_optional, item.default.model_dump(mode="json"))
+                for item in method.parameters
+            )
+            == expected
+        )
 
-        result = self.application.generate_map(language, str(root), self.scan_policy())
-
-        source = next(iter(result.extraction.files.values()))
-        parameters = source.functions[0].parameters
-        assert tuple(parameter.is_optional for parameter in parameters) == (False, False, True)
-        assert parameters[0].default.kind is SourceDefaultKind.AUTHORED
-        assert parameters[0].default.expression == '""'
-        assert parameters[1].default.kind is SourceDefaultKind.ABSENT
-        assert parameters[2].default.kind is SourceDefaultKind.ABSENT
-
-    def test_ruby_attribute_visibility_keeps_all_origins_and_instance_assignments(self) -> None:
+    def test_ruby_attribute_visibility_keeps_all_origins_and_instance_assignments(self, native_language: str) -> None:
+        if native_language != "ruby":
+            root = self.repository / "tests/fixtures/code_map/computed_properties" / native_language
+            (source,) = self.application.generate_map(
+                native_language, root, self.scan_policy()
+            ).extraction.files.values()
+            owner = next(item for item in source.declarations if item.name == "ExampleProperties")
+            value = next(item for item in owner.properties if item.name == "example_value")
+            assert value.origins
+            assert all(origin.kind.value != "attribute_declaration" for origin in value.origins)
+            assert value.visibility.value == "public"
+            assert not any(item.name.startswith("@") for item in owner.properties)
+            return
         root = self.repository / "tests/fixtures/behavioral/parameter_and_visibility/attribute_visibility"
 
         result = self.application.generate_map("ruby", str(root), self.scan_policy())

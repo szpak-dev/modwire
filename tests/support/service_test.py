@@ -4,12 +4,31 @@ from collections.abc import Mapping
 from functools import cached_property
 from pathlib import Path
 
+import pytest
+
 from modwire.application import ModwireApplication, ScanPolicy
 
 from .base_test import BaseTestCase
+from .native_source import NativeSource
 
 
 class ServiceTestCase(BaseTestCase):
+    @pytest.fixture(scope="module", params=("python", "typescript", "php", "java", "ruby"))
+    def native_language(self, request: pytest.FixtureRequest) -> str:
+        return request.param
+
+    @pytest.fixture(scope="module")
+    def native_source(self, native_language: str) -> NativeSource:
+        language = native_language
+        fixtures = self.repository / "tests/fixtures"
+        lifecycle = fixtures / "extraction_lifecycle" / language
+        edits = fixtures / "cache_edits" / language
+        (valid,) = (lifecycle / "valid").glob("*.*")
+        (before,) = (edits / "before/src").glob("*.*")
+        return NativeSource(
+            language, valid, lifecycle / "invalid" / valid.name, before, edits / "after/src" / before.name
+        )
+
     @cached_property
     def application(self) -> ModwireApplication:
         return ModwireApplication.create()

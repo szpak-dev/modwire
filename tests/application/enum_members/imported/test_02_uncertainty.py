@@ -1,6 +1,7 @@
 import pytest
 
 from modwire.application import (
+    CodeMap,
     SourceTypeKind,
     SourceTypeLimitationKind,
 )
@@ -13,7 +14,12 @@ class TestUncertainty(ImportedMemberCase):
         "provider",
         ("ordinary", "ignored", "duplicate", "rebound", "cycle", "implicit"),
     )
-    def test_unproven_export_never_borrows_a_matching_member_from_another_file(self, provider: str) -> None:
+    def test_unproven_export_never_borrows_a_matching_member_from_another_file(
+        self, imported_control: CodeMap, provider: str
+    ) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         result = self.scan(
             {
                 "example_provider.py": self.source(f"providers/{provider}"),
@@ -33,7 +39,10 @@ class TestUncertainty(ImportedMemberCase):
         "binding",
         ("assigned", "conflicting", "shadowed"),
     )
-    def test_conflicting_bindings_do_not_authorize_an_import(self, binding: str) -> None:
+    def test_conflicting_bindings_do_not_authorize_an_import(self, imported_control: CodeMap, binding: str) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         result = self.scan(
             {
                 "example_provider.py": self.source("providers/enum"),
@@ -45,7 +54,12 @@ class TestUncertainty(ImportedMemberCase):
         assert [node.form.kind for node in observed.root.children] == [SourceTypeKind.UNSUPPORTED] * 2
         assert [gap.node_path for gap in observed.limitations] == [(0,), (1,)]
 
-    def test_wildcard_can_shadow_literal_itself_so_dotted_arguments_remain_names(self) -> None:
+    def test_wildcard_can_shadow_literal_itself_so_dotted_arguments_remain_names(
+        self, imported_control: CodeMap
+    ) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         result = self.scan(
             {
                 "example_provider.py": self.source("providers/enum"),
@@ -62,7 +76,12 @@ class TestUncertainty(ImportedMemberCase):
         "change",
         ("replaced", "deleted", "alias_replaced", "alias_deleted"),
     )
-    def test_changed_module_attribute_cannot_prove_the_original_enum(self, change: str) -> None:
+    def test_changed_module_attribute_cannot_prove_the_original_enum(
+        self, imported_control: CodeMap, change: str
+    ) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         result = self.scan(
             {
                 "example_provider.py": self.source("providers/enum"),

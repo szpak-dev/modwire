@@ -2,6 +2,7 @@ import pytest
 
 from modwire.application import (
     SourceBindingKind,
+    SourceFile,
     SourceParameterBindingKind,
     SourceParameterKind,
     SourceTypeKind,
@@ -11,8 +12,13 @@ from .base import StructuralPayloadCase
 
 
 class TestVisibility(StructuralPayloadCase):
-    def test_ruby_preserves_aliases_forwarding_and_member_origins(self) -> None:
-        source = self.structural_source("ruby", "ruby/src/example.rb")
+    def test_ruby_preserves_aliases_forwarding_and_member_origins(
+        self, native_language: str, native_structure: SourceFile
+    ) -> None:
+        if native_language != "ruby":
+            self.assert_owner(native_structure, native_language)
+            return
+        source = native_structure
         owner = next(item for item in source.declarations if item.name == "ExampleOwner")
         method = next(item for item in owner.methods if item.name == "example_method")
         (alias,) = source.callable_aliases
@@ -52,7 +58,15 @@ class TestVisibility(StructuralPayloadCase):
         assert method.visibility.value == "public"
 
     @pytest.mark.parametrize("method_name", ("initialize", "initialize_copy", "initialize_clone", "initialize_dup"))
-    def test_ruby_initializing_visibility_preserves_native_overrides(self, method_name: str) -> None:
+    def test_ruby_initializing_visibility_preserves_native_overrides(
+        self, native_language: str, native_structure: SourceFile, method_name: str
+    ) -> None:
+        if native_language != "ruby":
+            self.assert_owner(native_structure, native_language)
+            assert not any(
+                method.name == method_name for owner in native_structure.declarations for method in owner.methods
+            )
+            return
         root = self.workspace / "example-ruby-visibility"
         root.mkdir()
         (root / "example.rb").write_text(self.fixture_source(f"behavioral/ruby_initializing/{method_name}.rb"))

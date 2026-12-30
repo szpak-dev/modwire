@@ -7,11 +7,27 @@ from modwire.application import (
     SourcePropertyPayloadKind,
 )
 
+from ...support.native_source import NativeSource
 from .base import TupleEnumCase
 
 
 class TestRecovery(TupleEnumCase):
-    def test_python_enum_classification_follows_source_edits_and_recovers(self) -> None:
+    def test_python_enum_classification_follows_source_edits_and_recovers(self, native_source: NativeSource) -> None:
+        language = native_source.language
+        if language != "python":
+            fixture = next((self.repository / "tests/fixtures/tuple_enum" / language).glob(f"*{native_source.suffix}"))
+            path = self.workspace / fixture.name
+            path.write_bytes(fixture.read_bytes())
+            original = self.application.generate_map(language, self.workspace, self.scan_policy())
+            self.assert_native_members(original)
+            path.write_bytes(native_source.valid.read_bytes())
+            changed = self.application.generate_map(language, self.workspace, self.scan_policy())
+            (source,) = changed.extraction.files.values()
+            assert [item.name for item in source.declarations] == ["ExampleValue"]
+            assert not source.declarations[0].properties
+            path.write_bytes(fixture.read_bytes())
+            assert self.application.generate_map(language, self.workspace, self.scan_policy()) == original
+            return
         path = self.workspace / "example.py"
         original_source = self.fixture_source("tuple_enum/python/example.py")
         path.write_text(original_source, encoding="utf-8")

@@ -1,7 +1,10 @@
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from modwire.application import (
+    CapabilityStatus,
     CodeMap,
     DeclarationIdentity,
     FileId,
@@ -57,3 +60,23 @@ class EnumArgumentCase(ApplicationTestCase):
             update={"files": {**python_map.extraction.files, file_id: changed}}
         )
         return CodeMap.model_validate(python_map.model_copy(update={"extraction": extraction}))
+
+    @pytest.fixture(scope="module")
+    def argument_map(self, native_language: str) -> CodeMap:
+        root = (
+            self.fixture_root(native_language)
+            if native_language in ("python", "typescript")
+            else self.repository / "tests/fixtures/tuple_enum" / native_language
+        )
+        return self.application.generate_map(native_language, root, self.scan_policy())
+
+    def assert_unsupported_arguments(self, result: CodeMap) -> None:
+        assert result.producer.extractor.type_forms[SourceTypeKind.ENUM_MEMBER] is CapabilityStatus.UNSUPPORTED
+        fields = [
+            field
+            for source in result.extraction.files.values()
+            for owner in source.declarations
+            for field in owner.properties
+        ]
+        assert fields
+        assert all(SourceTypeKind.ENUM_MEMBER not in result.type_kinds(field.type) for field in fields)

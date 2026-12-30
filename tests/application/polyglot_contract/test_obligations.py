@@ -15,7 +15,6 @@ from ...support.code_map_fixture.language_capability_matrix.oracle.scenario_kind
 from ...support.code_map_fixture.language_capability_matrix.reader import LanguageCapabilityMatrixReader
 from ...support.code_map_fixture.language_capability_matrix.values.enums.observation_kind import ObservationKind
 from ...support.code_map_fixture.language_capability_matrix.values.names.identifier import Identifier
-from ...support.code_map_fixture.language_capability_matrix.values.names.language_id import LanguageId
 from ...support.code_map_fixture.language_capability_matrix.values.names.scenario_id import ScenarioId
 from ...support.code_map_fixture.matrix_report import ExtractionMatrixReport
 from ...support.extraction_matrix import ExtractionMatrixCommand
@@ -32,13 +31,13 @@ class TestObligations(PolyglotContractCase):
         )
         for name in removed:
             del document.model_gaps[name]
-        python = LanguageId("python")
-        applicability = document.obligations[Conclusion.DECLARATIONS].languages[python]
-        document.obligations[Conclusion.DECLARATIONS].languages[python] = LanguageApplicability(
-            applicable=True,
-            reason=applicability.reason,
-            evidence=(*applicability.evidence, ScenarioId("extensions")),
-        )
+        declarations = document.obligations[Conclusion.DECLARATIONS].languages
+        for language, applicability in declarations.items():
+            declarations[language] = LanguageApplicability(
+                applicable=True,
+                reason=applicability.reason,
+                evidence=(*applicability.evidence, ScenarioId("extensions")),
+            )
         catalogue.write_text(document.model_dump_json())
         scenario = ScenarioId("structural")
         expected = self.contract.matrix.catalog.expected[scenario].root
@@ -62,9 +61,10 @@ class TestObligations(PolyglotContractCase):
         assert next(line for line in report.table().splitlines() if line.startswith("| C08 |")) == (
             "| C08 | unassessed | unassessed | N/A | unassessed | N/A |"
         )
-        missing = report.results[python][ScenarioId("obligation-C02")]
-        assert missing[0].discrepancies == (Discrepancy.UNASSESSED,)
-        assert missing[0].actual == '["extensions"]'
+        for language in declarations:
+            missing = report.results[language][ScenarioId("obligation-C02")]
+            assert missing[0].discrepancies == (Discrepancy.UNASSESSED,)
+            assert missing[0].actual == '["extensions"]'
 
     def test_type_slot_presence_never_accepts_absent_or_unsupported_types(self) -> None:
         for language, scenario in self.contract.scenario_cases():

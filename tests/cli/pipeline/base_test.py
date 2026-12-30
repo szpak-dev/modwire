@@ -16,11 +16,3 @@ class NativeExtractionTestCase(CliTestCase):
             self.fixture_root(language),
             self.configured_scan_policy(("ignored/**",), False),
         )
-
-    def external_project(self) -> Path:
-        external = self.workspace.parent / f"{self.workspace.name}-external"
-        external.mkdir()
-        (external / "example.py").write_text(
-            self.fixture_source("behavioral/cli/pipeline/base_test/example_1.py"), encoding="utf-8"
-        )
-        return external

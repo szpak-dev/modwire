@@ -23,10 +23,32 @@ from modwire.application import (
     SourceTypeObservation,
 )
 
+from ..support.native_source import NativeSource
 from .base_test import ApplicationTestCase
 
 
 class TestCodeMapReuse(ApplicationTestCase):
+    @pytest.fixture(scope="module")
+    def call_source(self, native_language: str) -> SourceFile:
+        language = native_language
+        root = self.repository / "tests/fixtures/implementation_manifest" / language / "calls"
+        (source,) = self.application.generate_map(language, root, self.scan_policy()).extraction.files.values()
+        assert len(source.calls) == 2
+        assert len(source.canonical_callables()) == 2
+        return source
+
+    @pytest.fixture(scope="module")
+    def reusable_map(self, native_language: str) -> CodeMap:
+        root = self.repository / "tests/fixtures/code_map_reuse/identities" / native_language
+        return self.application.generate_map(native_language, root, self.scan_policy())
+
+    @pytest.fixture
+    def reusable_source(self, reusable_map: CodeMap) -> SourceFile:
+        first, second = reusable_map.extraction.files.values()
+        assert first.file_id != second.file_id
+        assert len(first.canonical_callables()) == 2
+        return first
+
     @pytest.mark.parametrize(
         "order",
         (
@@ -36,14 +58,12 @@ class TestCodeMapReuse(ApplicationTestCase):
         ),
     )
     def test_call_ordinals_allow_gaps_reordering_and_interleaved_owners(
-        self, order: tuple[tuple[int, int], ...]
+        self, call_source: SourceFile, order: tuple[tuple[int, int], ...]
     ) -> None:
-        root = self.repository / "tests/fixtures/call_occurrences/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example_calls.py")
-        ]
+        source = call_source
+        callables = source.canonical_callables()
         calls = tuple(
-            replace(source.calls[0], source_callable_id=source.functions[owner].declaration_id, ordinal=ordinal)
+            replace(source.calls[0], source_callable_id=callables[owner].declaration_id, ordinal=ordinal)
             for owner, ordinal in order
         )
         changed = source.model_copy(update={"calls": calls})
@@ -61,14 +81,12 @@ class TestCodeMapReuse(ApplicationTestCase):
         ),
     )
     def test_call_ordinal_duplicates_are_rejected_for_reordered_and_interleaved_owners(
-        self, order: tuple[tuple[int, int], ...]
+        self, call_source: SourceFile, order: tuple[tuple[int, int], ...]
     ) -> None:
-        root = self.repository / "tests/fixtures/call_occurrences/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example_calls.py")
-        ]
+        source = call_source
+        callables = source.canonical_callables()
         calls = tuple(
-            replace(source.calls[0], source_callable_id=source.functions[owner].declaration_id, ordinal=ordinal)
+            replace(source.calls[0], source_callable_id=callables[owner].declaration_id, ordinal=ordinal)
             for owner, ordinal in order
         )
         changed = source.model_copy(update={"calls": calls})
@@ -81,12 +99,13 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert assembled.value.violation is CodeViolation.DUPLICATE_CALL
         assert external.value.violation is CodeViolation.DUPLICATE_CALL
 
-    @pytest.mark.parametrize("language", ("php", "java"))
-    def test_native_batch_parse_failure_preserves_diagnostics_and_recovers(self, language: str) -> None:
+    def test_native_batch_parse_failure_preserves_diagnostics_and_recovers(self, native_source: NativeSource) -> None:
+        language = native_source.language
         root = self.workspace / language
         shutil.copytree(self.repository / f"tests/fixtures/implementation_manifest/{language}/canonical/src", root)
-        broken = self.repository / f"tests/fixtures/code_map_reuse/native_failure/{language}/Broken.{language}"
-        target = root / broken.name
+        (original,) = root.glob(f"*{native_source.suffix}")
+        broken = native_source.invalid
+        target = root / native_source.path("example_broken")
         shutil.copyfile(broken, target)
 
         with pytest.raises(SourceParseError) as raised:
@@ -97,10 +116,32 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert raised.value.column >= 1
         target.unlink()
         recovered = self.application.generate_map(language, str(root), self.scan_policy())
-        assert tuple(recovered.extraction.files) == (f"Example.{language}",)
+        assert tuple(recovered.extraction.files) == (original.name,)
 
     @pytest.mark.parametrize("line_ending", (b"\n", b"\r\n", b"\r"))
-    def test_java_preserves_utf8_block_offsets_after_multibyte_text(self, line_ending: bytes) -> None:
+    def test_native_locations_after_multibyte_text(self, native_source: NativeSource, line_ending: bytes) -> None:
+        if native_source.language != "java":
+            fixture = (
+                self.repository
+                / "tests/fixtures/code_map_reuse/locations"
+                / native_source.language
+                / native_source.path("example")
+            )
+            content = fixture.read_bytes().replace(b"\n", line_ending)
+            (self.workspace / fixture.name).write_bytes(content)
+            result = self.application.generate_map(native_source.language, self.workspace, self.scan_policy())
+            (source,) = result.extraction.files.values()
+            if native_source.language == "ruby" and line_ending == b"\r":
+                assert not source.declarations
+                assert not source.canonical_callables()
+                return
+            (owner,) = source.declarations
+            assert owner.name == "ExampleValue"
+            (method,) = owner.methods
+            assert method.name == "example_method"
+            assert method.line_start == 4
+            assert CodeMap.model_validate_json(result.to_json()) == result
+            return
         fixture = self.repository / "tests/fixtures/code_map_reuse/java/Example.java"
         root = self.workspace / "example-java"
         root.mkdir()
@@ -140,7 +181,19 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert SourceTypeObservation.model_validate(value).model_dump(mode="json") == value
 
     @pytest.mark.parametrize("line_ending", (b"\n", b"\r\n", b"\r"))
-    def test_ruby_preserves_line_counts_for_each_line_ending(self, line_ending: bytes) -> None:
+    def test_preserves_line_counts_for_each_line_ending(self, native_source: NativeSource, line_ending: bytes) -> None:
+        if native_source.language != "ruby":
+            name = native_source.path("example")
+            fixture = self.repository / "tests/fixtures/code_map_reuse/locations" / native_source.language / name
+            (self.workspace / name).write_bytes(fixture.read_bytes().replace(b"\n", line_ending))
+            result = self.application.generate_map(native_source.language, self.workspace, self.scan_policy())
+            (source,) = result.extraction.files.values()
+            if line_ending == b"\r" and native_source.language in ("php", "typescript"):
+                assert source.line_count == 1
+            else:
+                trailing = 0 if native_source.language == "python" else 1
+                assert source.line_count == len(fixture.read_bytes().splitlines()) + trailing
+            return
         fixture = self.repository / "tests/fixtures/code_map_reuse/ruby_lines/example.rb"
         root = self.workspace / "example-ruby"
         root.mkdir()
@@ -153,7 +206,17 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert source.line_count == 4
         assert source.code_line_count == 0
 
-    def test_ruby_keeps_imports_and_calls_in_their_authored_scopes(self) -> None:
+    def test_ruby_keeps_imports_and_calls_in_their_authored_scopes(self, native_language: str) -> None:
+        if native_language != "ruby":
+            root = self.repository / "tests/fixtures/implementation_manifest" / native_language / "dependencies"
+            (source,) = self.application.generate_map(
+                native_language, root, self.scan_policy()
+            ).extraction.files.values()
+            (owner,) = source.canonical_callables()
+            assert source.imports and source.calls
+            assert all(call.source_callable_id == owner.declaration_id for call in source.calls)
+            assert all(item.resolution == "external" for item in source.imports)
+            return
         root = self.repository / "tests/fixtures/code_map_reuse/ruby"
         source = self.application.generate_map("ruby", str(root), self.scan_policy()).extraction.files[
             FileId("example.rb")
@@ -187,16 +250,16 @@ class TestCodeMapReuse(ApplicationTestCase):
         owner = next(item for item in source.declarations if item.name == "Example.Owner")
         assert [item.name for item in owner.properties] == ["example_value"]
 
-    def test_omitted_docstrings_round_trip_without_changing_other_declarations(self) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example.py")
-        ]
+    def test_omitted_docstrings_round_trip_without_changing_other_declarations(
+        self, reusable_source: SourceFile
+    ) -> None:
+        source = reusable_source
         document = source.model_dump(mode="json")
-        document["functions"][0].pop("docstring")
+        records = document["functions"] or document["declarations"][0]["methods"]
+        records[0].pop("docstring")
 
         restored = SourceFile.model_validate(document)
-        first, second = restored.functions
+        first, second = restored.canonical_callables()
 
         assert first.docstring == ""
         assert "docstring" not in first.model_dump(exclude_unset=True)
@@ -205,14 +268,12 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert SourceFile.model_validate_json(restored.model_dump_json(exclude_unset=True)) == restored
 
     @pytest.mark.parametrize("deep", (False, True))
-    def test_copy_updates_preserve_the_original_omitted_fields(self, deep: bool) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example.py")
-        ]
+    def test_copy_updates_preserve_the_original_omitted_fields(self, reusable_source: SourceFile, deep: bool) -> None:
+        source = reusable_source
         document = source.model_dump(mode="json")
-        document["functions"][0].pop("docstring")
-        original = SourceFile.model_validate(document).functions[0]
+        records = document["functions"] or document["declarations"][0]["methods"]
+        records[0].pop("docstring")
+        original = SourceFile.model_validate(document).canonical_callables()[0]
 
         copied = original.model_copy(update={"docstring": "example documentation"}, deep=deep)
 
@@ -236,9 +297,8 @@ class TestCodeMapReuse(ApplicationTestCase):
             SourceParameter.model_validate(invalid)
         assert SourceParameter.model_validate(valid).model_dump(mode="json") == valid
 
-    def test_external_manifest_rejects_a_changed_digest(self) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        manifest = self.application.generate_map("python", str(root), self.scan_policy()).extraction.manifest
+    def test_external_manifest_rejects_a_changed_digest(self, reusable_map: CodeMap) -> None:
+        manifest = reusable_map.extraction.manifest
         changed = manifest.model_copy(update={"digest": "0" * 64})
 
         with pytest.raises(CodeValidationError) as raised:
@@ -246,9 +306,8 @@ class TestCodeMapReuse(ApplicationTestCase):
 
         assert raised.value.violation is CodeViolation.INVALID_SOURCE_MANIFEST_DIGEST
 
-    def test_external_manifest_rejects_duplicate_source_identity(self) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        manifest = self.application.generate_map("python", str(root), self.scan_policy()).extraction.manifest
+    def test_external_manifest_rejects_duplicate_source_identity(self, reusable_map: CodeMap) -> None:
+        manifest = reusable_map.extraction.manifest
         changed = manifest.model_copy(update={"sources": (manifest.sources[0], manifest.sources[0])})
 
         with pytest.raises(CodeValidationError) as raised:
@@ -256,9 +315,8 @@ class TestCodeMapReuse(ApplicationTestCase):
 
         assert raised.value.violation is CodeViolation.DUPLICATE_SOURCE_IDENTITY
 
-    def test_external_manifest_rejects_noncanonical_source_order(self) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        manifest = self.application.generate_map("python", str(root), self.scan_policy()).extraction.manifest
+    def test_external_manifest_rejects_noncanonical_source_order(self, reusable_map: CodeMap) -> None:
+        manifest = reusable_map.extraction.manifest
         changed = manifest.model_copy(update={"sources": tuple(reversed(manifest.sources))})
 
         with pytest.raises(CodeValidationError) as raised:
@@ -266,11 +324,10 @@ class TestCodeMapReuse(ApplicationTestCase):
 
         assert raised.value.violation is CodeViolation.NON_CANONICAL_SOURCE_ARTIFACTS
 
-    def test_identity_hashing_tracks_value_equality_and_copies(self) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        code_map = self.application.generate_map("python", str(root), self.scan_policy())
+    def test_identity_hashing_tracks_value_equality_and_copies(self, reusable_map: CodeMap) -> None:
+        code_map = reusable_map
         source = next(iter(code_map.extraction.files.values()))
-        identity = source.functions[0].declaration_id
+        identity = source.canonical_callables()[0].declaration_id
         restored = TypeAdapter(DeclarationIdentity).validate_json(TypeAdapter(DeclarationIdentity).dump_json(identity))
         changed = replace(identity, ordinal=identity.ordinal + 1)
         identities = {identity: "original", changed: "changed"}
@@ -280,12 +337,9 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert identities[changed] == "changed"
         assert changed.canonical() != identity.canonical()
 
-    def test_scope_record_serializes_its_default_discriminator(self) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example.py")
-        ]
-        scope = SourceDeclarationScope(declaration_id=source.functions[0].declaration_id)
+    def test_scope_record_serializes_its_default_discriminator(self, reusable_source: SourceFile) -> None:
+        source = reusable_source
+        scope = SourceDeclarationScope(declaration_id=source.canonical_callables()[0].declaration_id)
         adapter = TypeAdapter(SourceDeclarationScope)
 
         document = adapter.dump_json(scope, exclude_unset=True)
@@ -293,32 +347,27 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert adapter.dump_python(scope, exclude_unset=True)["kind"] == "declaration"
         assert adapter.validate_json(document) == scope
 
-    def test_replaced_placement_preserves_value_hashing_and_original_scope(self) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example.py")
-        ]
-        first, second = source.functions
+    def test_replaced_placement_preserves_value_hashing_and_original_scope(self, reusable_source: SourceFile) -> None:
+        source = reusable_source
+        first, second = source.canonical_callables()
         placement = replace(first.placement, lexical_scope=SourceDeclarationScope(declaration_id=second.declaration_id))
         adapter = TypeAdapter(SourcePlacement)
         restored = adapter.validate_json(adapter.dump_json(placement))
 
-        assert first.placement.lexical_scope.kind is SourceScopeKind.FILE
+        expected = SourceScopeKind.FILE if source.functions else SourceScopeKind.DECLARATION
+        assert first.placement.lexical_scope.kind is expected
         assert placement.lexical_scope.kind is SourceScopeKind.DECLARATION
         assert hash(placement) == hash(restored)
         assert placement == restored
         assert first.placement != restored
 
     @pytest.mark.parametrize("kind", ("file", "unknown", None, 1))
-    def test_scope_record_rejects_an_invalid_discriminator(self, kind: object) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example.py")
-        ]
+    def test_scope_record_rejects_an_invalid_discriminator(self, reusable_source: SourceFile, kind: object) -> None:
+        source = reusable_source
 
         with pytest.raises(ValidationError) as raised:
             TypeAdapter(SourceDeclarationScope).validate_python(
-                {"kind": kind, "declaration_id": source.functions[0].declaration_id}
+                {"kind": kind, "declaration_id": source.canonical_callables()[0].declaration_id}
             )
 
         assert raised.value.errors()[0]["type"] == "literal_error"
@@ -335,13 +384,10 @@ class TestCodeMapReuse(ApplicationTestCase):
         ),
     )
     def test_copied_identity_retains_hash_lookup_after_each_field_changes(
-        self, field: str, value: object, deep: bool
+        self, reusable_source: SourceFile, field: str, value: object, deep: bool
     ) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example.py")
-        ]
-        identity = source.functions[0].declaration_id
+        source = reusable_source
+        identity = source.canonical_callables()[0].declaration_id
         original = {identity: "original"}
 
         changed = replace(deepcopy(identity) if deep else copy(identity), **{field: value})
@@ -353,24 +399,24 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert original[identity] == "original"
 
     @pytest.mark.parametrize("self_cycle", (False, True))
-    def test_external_document_rejects_cyclic_lexical_ownership(self, self_cycle: bool) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        source = self.application.generate_map("python", str(root), self.scan_policy()).extraction.files[
-            FileId("example.py")
-        ]
-        first, second = source.functions
+    def test_external_document_rejects_cyclic_lexical_ownership(
+        self, reusable_source: SourceFile, self_cycle: bool
+    ) -> None:
+        source = reusable_source
+        first, second = source.canonical_callables()
         first_scope = SourceDeclarationScope(
             declaration_id=first.declaration_id if self_cycle else second.declaration_id
         )
         second_scope = SourceDeclarationScope(declaration_id=first.declaration_id)
-        changed = source.model_copy(
-            update={
-                "functions": (
-                    first.model_copy(update={"placement": replace(first.placement, lexical_scope=first_scope)}),
-                    second.model_copy(update={"placement": replace(second.placement, lexical_scope=second_scope)}),
-                )
-            }
+        items = (
+            first.model_copy(update={"placement": replace(first.placement, lexical_scope=first_scope)}),
+            second.model_copy(update={"placement": replace(second.placement, lexical_scope=second_scope)}),
         )
+        if source.functions:
+            changed = source.model_copy(update={"functions": items})
+        else:
+            owner = source.declarations[0].model_copy(update={"methods": items})
+            changed = source.model_copy(update={"declarations": (owner,)})
 
         with pytest.raises(CodeValidationError) as raised:
             SourceFile.model_validate_json(changed.to_json())
@@ -378,32 +424,43 @@ class TestCodeMapReuse(ApplicationTestCase):
         assert raised.value.violation is CodeViolation.CYCLIC_LEXICAL_SCOPE
 
     @pytest.mark.parametrize("deep", (False, True))
-    def test_structural_copies_observe_their_own_callables_and_placements(self, deep: bool) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        code_map = self.application.generate_map("python", str(root), self.scan_policy())
+    def test_structural_copies_observe_their_own_callables_and_placements(
+        self, reusable_map: CodeMap, deep: bool
+    ) -> None:
+        code_map = reusable_map
         source = next(iter(code_map.extraction.files.values()))
         original_callables = source.canonical_callables()
         original_placements = source.declaration_placements()
 
-        changed = source.model_copy(update={"functions": source.functions[1:]}, deep=deep)
-        emptied = changed.model_copy(update={"functions": ()}, deep=deep)
-
-        assert tuple(item.name for item in changed.canonical_callables()) == ("second",)
-        assert tuple(identity.qualified_name for identity, _ in changed.declaration_placements()) == ("second",)
+        if source.functions:
+            changed = source.model_copy(update={"functions": source.functions[1:]}, deep=deep)
+            emptied = changed.model_copy(update={"functions": ()}, deep=deep)
+        else:
+            owner = source.declarations[0]
+            updated = owner.model_copy(update={"methods": owner.methods[1:]}, deep=deep)
+            changed = source.model_copy(update={"declarations": (updated,)}, deep=deep)
+            emptied = changed.model_copy(update={"declarations": ()}, deep=deep)
+        assert tuple(item.name for item in changed.canonical_callables()) == ("example_second",)
+        assert {identity for identity, _ in changed.declaration_placements()} == {
+            identity for identity, _ in original_placements if identity != original_callables[0].declaration_id
+        }
         assert emptied.canonical_callables() == ()
         assert emptied.declaration_placements() == ()
         assert source.canonical_callables() == original_callables
         assert source.declaration_placements() == original_placements
 
-    def test_external_documents_still_reject_foreign_capture_identity(self) -> None:
-        root = self.repository / "tests/fixtures/code_map_reuse/python"
-        code_map = self.application.generate_map("python", str(root), self.scan_policy())
+    def test_external_documents_still_reject_foreign_capture_identity(self, reusable_map: CodeMap) -> None:
+        code_map = reusable_map
         source_id, source = next(iter(code_map.extraction.files.items()))
-        function = source.functions[0]
+        function = source.canonical_callables()[0]
         changed_function = function.model_copy(
             update={"declaration_id": replace(function.declaration_id, content_digest="0" * 64)}
         )
-        changed_source = source.model_copy(update={"functions": (changed_function,), "exports": []})
+        if source.functions:
+            changed_source = source.model_copy(update={"functions": (changed_function,), "exports": []})
+        else:
+            owner = source.declarations[0].model_copy(update={"methods": (changed_function,)})
+            changed_source = source.model_copy(update={"declarations": (owner,), "exports": []})
         changed = code_map.model_copy(
             update={
                 "extraction": code_map.extraction.model_copy(

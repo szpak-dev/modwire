@@ -1,0 +1,3 @@
+class Example@INDEX@ {
+    String example_item = "@VALUE@";
+}

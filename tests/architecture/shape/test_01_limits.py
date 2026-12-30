@@ -8,11 +8,14 @@ class TestShapeLimits(ShapeTestCase):
     @pytest.mark.parametrize(
         ("language", "path"),
         (
+            ("python", "src/example.py"),
+            ("typescript", "src/example.ts"),
+            ("java", "src/ExampleOwner.java"),
             ("ruby", "src/example.rb"),
             ("php", "src/example.php"),
         ),
     )
-    def test_module_and_trait_methods_obey_method_limits(self, language: str, path: str) -> None:
+    def test_class_module_and_trait_methods_obey_method_limits(self, language: str, path: str) -> None:
         root = self.repository / "tests/fixtures/shape" / language
         code_map = self.application.generate_queryable_map(language, str(root), self.scan_policy())
         config = self.application.configure(
@@ -31,11 +34,13 @@ class TestShapeLimits(ShapeTestCase):
 
         violations = self.report("architecture.violations.shape", config, code_map).violations
 
-        assert {(item.source_id, item.symbol_kind, item.symbol_name, item.rule_name) for item in violations} == {
+        expected = {
             (path, "method", "example_method", "max_method_lines"),
             (path, "method", "example_method", "max_declared_args"),
-            (path, "method", "example_method", "allow_optional_method_args"),
         }
+        if language != "java":
+            expected.add((path, "method", "example_method", "allow_optional_method_args"))
+        assert {(item.source_id, item.symbol_kind, item.symbol_name, item.rule_name) for item in violations} == expected
 
         allowed = self.application.configure(
             {

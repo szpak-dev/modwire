@@ -10,13 +10,17 @@ from modwire.application import (
     SourceUnresolvedReason,
 )
 
+from ..support.native_source import NativeSource
 from .base_test import ApplicationTestCase
 
 
 class TestNativeBatchBoundaries(ApplicationTestCase):
     fixtures = "behavioral/application/23_native_batch_boundaries"
 
-    @pytest.mark.parametrize("language,extension", (("java", "java"), ("ruby", "rb")))
+    @pytest.mark.parametrize(
+        "language,extension",
+        (("python", "py"), ("typescript", "ts"), ("php", "php"), ("java", "java"), ("ruby", "rb")),
+    )
     def test_late_parse_failure_preserves_the_first_diagnostic_and_repaired_sources(
         self, language: str, extension: str
     ) -> None:
@@ -45,7 +49,15 @@ class TestNativeBatchBoundaries(ApplicationTestCase):
             assert call.source_id == source.file_id == method.declaration_id.source_id
             assert call.source_callable_id == method.declaration_id and call.ordinal == 1
 
-    def test_ruby_aliases_capture_the_binding_at_the_alias_site_and_never_cross_owners(self) -> None:
+    def test_aliases_capture_the_binding_at_the_alias_site_and_never_cross_owners(self, native_language: str) -> None:
+        if native_language != "ruby":
+            root = self.repository / "tests/fixtures/structural_fidelity" / native_language
+            observed = self.application.generate_map(native_language, root, self.scan_policy())
+            sources = observed.extraction.files.values()
+            assert any(item.canonical_callables() for item in sources)
+            assert all(not item.callable_aliases for item in sources)
+            assert CodeMap.model_validate_json(observed.to_json()) == observed
+            return
         root = self.project(self.fixture_files(f"{self.fixtures}/aliases"))
         result = self.application.generate_map("ruby", root, self.scan_policy())
         source = result.extraction.files[FileId("example.rb")]
@@ -62,19 +74,28 @@ class TestNativeBatchBoundaries(ApplicationTestCase):
         assert late.target.declaration_id == replacement.declaration_id
         assert CodeMap.model_validate_json(result.to_json()) == result
 
-    def test_ruby_repeated_assignments_keep_all_origins_across_large_and_small_utf8_records(self) -> None:
+    def test_assignment_origins_across_large_and_small_utf8_records(self, native_source: NativeSource) -> None:
         values = ("example_α", "example_漢" * 10000, "example_β")
-        template = self.fixture_source(f"{self.fixtures}/ruby/assignment.rb.template")
+        language = native_source.language
+        template = self.fixture_source(f"{self.fixtures}/{language}/assignment{native_source.suffix}.template")
         root = self.project(
             {
-                f"example_{index}.rb": template.replace("@INDEX@", str(index)).replace("@VALUE@", value)
+                native_source.path(f"example_{index}"): template.replace("@INDEX@", str(index)).replace(
+                    "@VALUE@", value
+                )
                 for index, value in enumerate(values)
             }
         )
-        result = self.application.generate_map("ruby", root, self.scan_policy())
+        result = self.application.generate_map(language, root, self.scan_policy())
         for index, value in enumerate(values):
-            source = result.extraction.files[FileId(f"example_{index}.rb")]
+            source = result.extraction.files[FileId(native_source.path(f"example_{index}"))]
             (item,) = source.declarations[0].properties
+            if language != "ruby":
+                assert item.name == "example_item"
+                assert [origin.line_start for origin in item.origins] == [3 if language == "php" else 2]
+                expected = repr(value) if language == "python" else f'"{value}"'
+                assert [assigned.expression for assigned in item.assigned_values] == [expected]
+                continue
             assert [origin.line_start for origin in item.origins] == [3, 4, 5]
             assert [assigned.expression for assigned in item.assigned_values] == [
                 f"'{value}'",
@@ -83,7 +104,23 @@ class TestNativeBatchBoundaries(ApplicationTestCase):
             ]
         assert CodeMap.model_validate_json(result.to_json()) == result
 
-    def test_java_calls_belong_only_to_the_nearest_method_or_lambda_in_source_order(self) -> None:
+    def test_java_calls_belong_only_to_the_nearest_method_or_lambda_in_source_order(self, native_language: str) -> None:
+        if native_language != "java":
+            root = self.repository / "tests/fixtures/call_occurrences" / native_language
+            result = self.application.generate_map(native_language, root, self.scan_policy())
+            ((source, owner),) = [
+                (source, item)
+                for source in result.extraction.files.values()
+                for item in source.canonical_callables()
+                if item.name.lower().replace("_", "") == "examplemixedcaller"
+            ]
+            assert [
+                (call.ordinal, call.target_name.lower().replace("_", ""))
+                for call in source.calls
+                if call.source_callable_id == owner.declaration_id
+            ] == [(1, "exampleouter"), (2, "exampleinner"), (3, "examplevalue")]
+            assert CodeMap.model_validate_json(result.to_json()) == result
+            return
         root = self.project(self.fixture_files(f"{self.fixtures}/calls"))
         result = self.application.generate_map("java", root, self.scan_policy())
         source = result.extraction.files[FileId("ExampleOuter.java")]
@@ -101,10 +138,10 @@ class TestNativeBatchBoundaries(ApplicationTestCase):
             ] == list(enumerate(targets, start=1))
         assert CodeMap.model_validate_json(result.to_json()) == result
 
-    def test_changing_one_public_field_set_does_not_change_sibling_serialization(self) -> None:
-        root = self.project(self.fixture_files(f"{self.fixtures}/field_sets"))
-        result = self.application.generate_map("python", root, self.scan_policy())
-        first, second = result.extraction.files[FileId("example.py")].functions
+    def test_changing_one_public_field_set_does_not_change_sibling_serialization(self, native_language: str) -> None:
+        root = self.repository / "tests/fixtures/code_map_reuse/identities" / native_language
+        result = self.application.generate_map(native_language, root, self.scan_policy())
+        first, second = next(iter(result.extraction.files.values())).canonical_callables()
         before = second.model_dump_json(exclude_unset=True)
         first.model_fields_set.remove("name")
         assert "name" not in first.model_dump(exclude_unset=True)

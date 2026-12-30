@@ -87,17 +87,21 @@ class TestDocumentOwnership(PolyglotContractCase):
 
     def test_shared_model_limitation_rejects_case_overrides_and_has_one_owner(self) -> None:
         self.copy_matrix_repository()
-        source = self.workspace / "language-capabilities/scenarios/structural/python/src/example.py.json"
-        original = source.read_text()
-        invalid = json.loads(original)
-        invalid["gaps"]["type_parameters"] = {"owner_issue": 999}
-        source.write_text(json.dumps(invalid))
         output = self.workspace / "matrix.json"
         command = ExtractionMatrixCommand(self.application)
-        assert command.run((str(self.workspace), str(output))) == 2
-        failure = ClaimResult.model_validate_json(output.read_text())
-        assert failure.discrepancies == (Discrepancy.INVALID_EVIDENCE,)
-        source.write_text(original)
+        for language in self.application.supported_languages():
+            root = self.workspace / "language-capabilities/scenarios/structural" / language / "src"
+            (source,) = root.glob("[eE]xample.*.json")
+            original = source.read_text()
+            invalid = json.loads(original)
+            name = "type_parameters" if language == "python" else "property_origin"
+            assert name in invalid["gaps"]
+            invalid["gaps"][name] = {"owner_issue": 999}
+            source.write_text(json.dumps(invalid))
+            assert command.run((str(self.workspace), str(output))) == 2
+            failure = ClaimResult.model_validate_json(output.read_text())
+            assert failure.discrepancies == (Discrepancy.INVALID_EVIDENCE,)
+            source.write_text(original)
 
         catalogue = self.workspace / "language-capabilities/scenarios/catalog.yaml"
         catalogue.write_text(catalogue.read_text().replace("owner_issue: 106", "owner_issue: 999"))

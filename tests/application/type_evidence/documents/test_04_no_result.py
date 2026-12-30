@@ -14,7 +14,12 @@ class TestNoResultDocuments(TypeEvidenceCase):
         assert error.value.violation is CodeViolation.INVALID_TYPE_ARITY
 
     @pytest.mark.parametrize("position", ("argument", "callback_input", "union", "generic"))
-    def test_valid_return_cannot_be_reused_in_a_value_position(self, examples: ExampleMaps, position: str) -> None:
+    def test_valid_return_cannot_be_reused_in_a_value_position(
+        self, native_language: str, examples: ExampleMaps, position: str
+    ) -> None:
+        if native_language != "typescript":
+            examples.assert_return_context(native_language)
+            return
         document = examples.scan("typescript").model_dump(mode="json")
         source = document["extraction"]["files"]["example_consumer.ts"]
         functions = {item["name"]: item for item in source["functions"]}
@@ -31,7 +36,12 @@ class TestNoResultDocuments(TypeEvidenceCase):
         assert error.value.violation is CodeViolation.INVALID_NO_RESULT_POSITION
 
     @pytest.mark.parametrize("kind", ("index", "construct"))
-    def test_only_call_signatures_accept_no_result(self, examples: ExampleMaps, kind: str) -> None:
+    def test_only_call_signatures_accept_no_result(
+        self, native_language: str, examples: ExampleMaps, kind: str
+    ) -> None:
+        if native_language != "typescript":
+            examples.assert_return_context(native_language)
+            return
         document = examples.scan("typescript").model_dump(mode="json")
         source = document["extraction"]["files"]["example_consumer.ts"]
         signatures = {s["kind"]: s for item in source["declarations"] for s in item["signatures"]}
@@ -40,7 +50,10 @@ class TestNoResultDocuments(TypeEvidenceCase):
             CodeMap.model_validate(document)
         assert error.value.violation is CodeViolation.INVALID_NO_RESULT_POSITION
 
-    def test_property_cannot_claim_its_getters_result(self, examples: ExampleMaps) -> None:
+    def test_property_cannot_claim_its_getters_result(self, native_language: str, examples: ExampleMaps) -> None:
+        if native_language != "typescript":
+            examples.assert_return_context(native_language)
+            return
         document = examples.scan("typescript").model_dump(mode="json")
         source = document["extraction"]["files"]["example_consumer.ts"]
         owner = next(item for item in source["declarations"] if item["name"] == "ExampleAccess")

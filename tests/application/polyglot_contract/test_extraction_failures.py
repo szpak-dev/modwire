@@ -8,25 +8,28 @@ from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ...support.code_map_fixture.language_capability_matrix.values.names.language_id import LanguageId
 from ...support.code_map_fixture.language_capability_matrix.values.names.scenario_id import ScenarioId
 from ...support.code_map_fixture.runtime_contract_error import RuntimeContractError
+from ...support.native_source import NativeSource
 from .base import PolyglotContractCase
 
 
 class TestExtractionFailures(PolyglotContractCase):
-    def test_failed_extraction_keeps_other_native_evidence_available(self) -> None:
+    def test_failed_extraction_keeps_other_native_evidence_available(self, native_source: NativeSource) -> None:
         self.copy_matrix_repository()
-        source = self.workspace / "tests/fixtures/structural_fidelity/python/src/example.py"
-        shutil.copyfile(self.repository / "tests/fixtures/command_transport/python/invalid/example_invalid.py", source)
+        language_id = LanguageId(native_source.language)
+        root = self.workspace / "tests/fixtures/structural_fidelity" / native_source.language / "src"
+        source = root / ("Example" if native_source.language in ("php", "java") else "example")
+        shutil.copyfile(native_source.invalid, source.with_suffix(native_source.suffix))
         report = PolyglotFixtureContract(self.workspace).assess(self.application, "test", "test")
 
         assert not report.conforms and not report.regression_passes
-        failure = report.results[LanguageId("python")][ScenarioId("structural")]
+        failure = report.results[language_id][ScenarioId("structural")]
         assert len(failure) == 1 and failure[0].discrepancies == (Discrepancy.EXTRACTION_FAILURE,)
         assert "source_parse" in failure[0].subject
-        assert ScenarioId("structural") not in report.observations[LanguageId("python")]
+        assert ScenarioId("structural") not in report.observations[language_id]
         assert all(
             ScenarioId("structural") in observations
             for language, observations in report.observations.items()
-            if language != LanguageId("python")
+            if language != language_id
         )
 
     def test_runtime_and_evidence_attacks_are_rejected_before_each_contract_recovers(self) -> None:

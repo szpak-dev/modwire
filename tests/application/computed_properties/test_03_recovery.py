@@ -14,25 +14,44 @@ from .base import ComputedPropertyCase
 
 
 class TestRecovery(ComputedPropertyCase):
-    def test_cached_source_changes_deletion_and_recovery_preserve_completeness(self) -> None:
-        self.copy_python_scenario("supported/direct.py")
+    def test_cached_source_changes_deletion_and_recovery_preserve_completeness(self, native_language: str) -> None:
+        fixtures = self.repository / "tests/fixtures"
+        if native_language == "python":
+            original = fixtures / "computed_properties/python/supported/direct.py"
+            mutation = fixtures / "computed_properties/python/recovery.py"
+        else:
+            binding = self.binding(native_language)
+            original = self.contract.binding_root(binding) / binding.fixture.sources[0].value
+            mutation = fixtures / "computed_properties/mutations" / native_language / original.name
+        target = self.workspace / original.name
+        shutil.copyfile(original, target)
         cache = self.cache_options("example-computed-recovery")
-        first = self.application.generate_map_cached("python", str(self.workspace), self.scan_policy(), cache)
-        self.copy_python_scenario("recovery.py")
+        first = self.application.generate_map_cached(native_language, self.workspace, self.scan_policy(), cache)
+        shutil.copyfile(mutation, target)
         changed = ModwireApplication.create().generate_map_cached(
-            "python", str(self.workspace), self.scan_policy(), cache
+            native_language, self.workspace, self.scan_policy(), cache
         )
-        assert self.owner(changed, "ExampleProperties").inventory.properties.status is InventoryStatus.INCOMPLETE
-        assert not self.owner(changed, "ExampleProperties").properties
-        (self.workspace / "example.py").unlink()
-        deleted = self.application.generate_map_cached("python", str(self.workspace), self.scan_policy(), cache)
+        before = self.owner(first, "ExampleProperties")
+        after = self.owner(changed, "ExampleProperties")
+        assert after.properties != before.properties
+        if native_language == "python":
+            assert after.inventory.properties.status is InventoryStatus.INCOMPLETE
+            assert not after.properties
+            assert before.inventory.properties.status is InventoryStatus.COMPLETE
+        elif native_language == "ruby":
+            assert {item.name for item in after.properties} == {"example_write", "example_value"}
+        else:
+            field = next(item for item in after.properties if item.name == "example_value")
+            assert field.type.root.form.name == ("number" if native_language == "typescript" else "int")
+        target.unlink()
+        deleted = self.application.generate_map_cached(native_language, self.workspace, self.scan_policy(), cache)
         assert not deleted.extraction.files
-        self.copy_python_scenario("supported/direct.py")
+        shutil.copyfile(original, target)
         recovered = ModwireApplication.create().generate_map_cached(
-            "python", str(self.workspace), self.scan_policy(), cache
+            native_language, self.workspace, self.scan_policy(), cache
         )
         assert recovered == first
-        assert self.owner(recovered, "ExampleProperties").inventory.properties.status is InventoryStatus.COMPLETE
+        assert self.owner(recovered, "ExampleProperties").inventory == before.inventory
 
     @pytest.mark.parametrize("language", ("python", "typescript", "java", "php", "ruby"))
     def test_authored_matrix_detects_property_changes_and_recovers(self, language: str) -> None:

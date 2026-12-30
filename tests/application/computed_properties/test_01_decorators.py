@@ -31,8 +31,11 @@ class TestDecorators(ComputedPropertyCase):
         ),
     )
     def test_unknown_shadowed_and_wrapped_decorators_keep_local_uncertainty(
-        self, scenario: str, python_scenarios: CodeMap
+        self, native_properties: CodeMap, scenario: str, python_scenarios: CodeMap
     ) -> None:
+        if native_properties.producer.extractor.language != "python":
+            self.assert_native_accessors(native_properties)
+            return
         source = python_scenarios.extraction.files[FileId(f"attacks/{scenario}.py")]
         owner = next(item for item in source.declarations if item.name == "ExampleProperties")
         assert "example_value" not in {item.name for item in owner.properties}
@@ -100,8 +103,11 @@ class TestDecorators(ComputedPropertyCase):
         ),
     )
     def test_mutated_library_members_keep_method_local_uncertainty(
-        self, scenario: str, python_scenarios: CodeMap
+        self, native_properties: CodeMap, scenario: str, python_scenarios: CodeMap
     ) -> None:
+        if native_properties.producer.extractor.language != "python":
+            self.assert_native_accessors(native_properties)
+            return
         source = python_scenarios.extraction.files[FileId(f"attacks/{scenario}.py")]
         owner = next(item for item in source.declarations if item.name == "ExampleProperties")
         assert {item.name for item in owner.properties} == {"example_sibling"}
@@ -125,8 +131,11 @@ class TestDecorators(ComputedPropertyCase):
     @pytest.mark.parametrize("accessor", ("getter", "setter", "deleter"))
     @pytest.mark.parametrize("initial", ("cached_property", "property"))
     def test_rebound_or_cached_properties_do_not_grant_accessor_bindings(
-        self, initial: str, accessor: str, python_scenarios: CodeMap
+        self, native_properties: CodeMap, initial: str, accessor: str, python_scenarios: CodeMap
     ) -> None:
+        if native_properties.producer.extractor.language != "python":
+            self.assert_native_accessors(native_properties)
+            return
         source = python_scenarios.extraction.files[FileId(f"bindings/{initial}_{accessor}.py")]
         owner = source.declarations[0]
         assert owner.inventory.properties.status is InventoryStatus.INCOMPLETE

@@ -66,9 +66,31 @@ class TestSnapshotIdentity(PolyglotContractCase):
                 for signature in declaration.signatures
             )
 
-    @pytest.mark.parametrize("language", ("typescript", "java"))
+    @pytest.mark.parametrize("language", ("python", "typescript", "php", "java", "ruby"))
     @pytest.mark.parametrize("variant", ("inserted", "reordered"))
-    def test_overload_edits_do_not_claim_cross_revision_identity(self, language: str, variant: str) -> None:
+    def test_method_edits_do_not_claim_cross_revision_identity(self, language: str, variant: str) -> None:
+        if language in ("python", "php", "ruby"):
+            edits = self.repository / "tests/fixtures/identity_edits/distinct_methods" / language
+            root = self.workspace / "src"
+            shutil.copytree(edits / "before", root)
+            before = self.application.generate_map(language, root, self.scan_policy())
+            shutil.copytree(edits / variant, root, dirs_exist_ok=True)
+            after = self.application.generate_map(language, root, self.scan_policy())
+            (first,) = before.extraction.files.values()
+            (second,) = after.extraction.files.values()
+            original = first.declarations[0].methods
+            changed = second.declarations[0].methods
+            assert tuple(item.name for item in original) == ("example_first", "example_second")
+            names = (
+                ("example_added", "example_first", "example_second")
+                if variant == "inserted"
+                else ("example_second", "example_first")
+            )
+            assert tuple(item.name for item in changed) == names
+            assert len({item.declaration_id for item in changed}) == len(names)
+            assert {item.declaration_id for item in original}.isdisjoint(item.declaration_id for item in changed)
+            assert all(item.overload.membership_kind.value == "standalone" for item in (*original, *changed))
+            return
         root = self.copy_structural_sources()
         binding = self.structural_binding(language)
         before = self.application.generate_map(language, str(root), self.contract.binding_policy(binding))
