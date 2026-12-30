@@ -16,13 +16,9 @@ use PhpParser\ParserFactory;
 use PhpParser\Parser;
 use PhpParser\PrettyPrinter\Standard;
 
-function line_count_for_content(string $content): int {
-    return max(1, substr_count($content, "\n") + 1);
-}
-
-function code_line_count_for_content(string $content): int {
+function code_line_count(array $lines): int {
     $count = 0;
-    foreach (explode("\n", $content) as $line) {
+    foreach ($lines as $line) {
         $trimmed = trim($line);
         if (
             $trimmed !== ''
@@ -1083,6 +1079,7 @@ function extract_file(Parser $parser, string $path, ?string $sourceId = null, ?s
     $inventory['callable_aliases'] = inventory_coverage($index->record, [], 'not_applicable');
     $inventory['member_relations'] = inventory_coverage($index->record, $index->limitations['member_relations'] ?? []);
 
+    $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $content));
     return $index->record->encode([
         'imports' => collect_imports($content, $index),
         'exports' => $definitions['exports'],
@@ -1107,8 +1104,8 @@ function extract_file(Parser $parser, string $path, ?string $sourceId = null, ?s
         )),
         'calls' => collect_calls($index, $graph['callables']),
         'declaration_relations' => $definitions['declaration_relations'],
-        'line_count' => line_count_for_content($content),
-        'code_line_count' => code_line_count_for_content($content),
+        'line_count' => count($lines),
+        'code_line_count' => code_line_count($lines),
         'public_symbol_count' => count($definitions['exports']),
     ]);
 }

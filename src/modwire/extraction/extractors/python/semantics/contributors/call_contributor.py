@@ -48,17 +48,15 @@ class CallSemanticContributor(PythonSemanticContributor):
                 if len(matches) == 1:
                     binding = SourceResolvedTarget(declaration_id=matches[0])
                 else:
-                    binding = SourceUnresolvedTarget(
-                        reason=SourceUnresolvedReason.AMBIGUOUS
-                        if reference.is_reference
-                        else SourceUnresolvedReason.DYNAMIC
-                    )
+                    binding = catalog.unresolved_targets[
+                        SourceUnresolvedReason.AMBIGUOUS if reference.is_reference else SourceUnresolvedReason.DYNAMIC
+                    ]
             elif not reference.is_reference:
-                binding = SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
+                binding = catalog.unresolved_targets[SourceUnresolvedReason.DYNAMIC]
             elif target.kind is SourceBindingKind.UNRESOLVED:
                 binding = target
             else:
-                binding = SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED)
+                binding = catalog.unresolved_targets[SourceUnresolvedReason.UNOBSERVED]
             candidates.append(
                 PythonCallCandidate(
                     node=call.node,

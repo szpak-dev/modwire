@@ -424,6 +424,15 @@ class FixtureClaimEvaluator:
                 for callable_fact in source.canonical_callables()
             )
         elif observation.kind is ObservationKind.SPAN_OWNER:
+            owners = tuple(
+                item.declaration_id
+                for item in source.declarations
+                if item.declaration_id.qualified_name == observation.owner.value
+            )
+            if len(owners) != 1:
+                return self.compare(
+                    "span owner", "1", str(len(owners)), Discrepancy.INVALID_EVIDENCE, (Conclusion.CALLABLES,), 95
+                )
             present = any(
                 callable_fact.qualified_name == observation.owner.value
                 and callable_fact.line_start > 0
@@ -733,16 +742,17 @@ class FixtureClaimEvaluator:
             for item in expected.property_types
         )
         gaps = tuple(
-            ClaimResult(
-                subject=f"{source.file_id}:{gap.conclusion}:{identifier}",
-                expected=required_fact,
-                actual=gap.missing_representation,
-                discrepancies=(gap.state,),
-                conclusions=(gap.conclusion,),
-                owner_issue=gap.owner_issue,
+            self.compare(
+                f"{source.file_id}:{gap.conclusion}:{identifier}",
+                json.dumps(requirement.fields, sort_keys=True),
+                json.dumps(observed, sort_keys=True),
+                Discrepancy.INCORRECT if observed.keys() == requirement.fields.keys() else Discrepancy.INVALID_EVIDENCE,
+                (gap.conclusion,),
+                gap.owner_issue,
             )
-            for identifier, required_fact in expected.gaps.items()
+            for identifier, requirement in expected.gaps.items()
             for gap in (model_gaps[identifier],)
+            for observed in (requirement.observe(source),)
         )
         structure = (
             self.compare(

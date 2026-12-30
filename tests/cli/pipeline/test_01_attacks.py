@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 from pathlib import Path
@@ -13,6 +14,7 @@ from modwire.application import (
 from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ...support.code_map_fixture.language_capability_matrix.values.names.language_id import LanguageId
 from ...support.extractor_execution_failure import ExtractorExecutionFailure
+from ...support.native_source import NativeSource
 from .base_test import NativeExtractionTestCase
 
 
@@ -29,34 +31,44 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
         assert raised.value.line > 0
         assert raised.value.column > 0
 
-    def test_extraction_recovers_after_a_source_parse_failure(self) -> None:
-        self.write_files(
-            self.fixture_files("behavioral/cli/pipeline/01_attacks/extraction_recovers_after_a_source_parse_failure")
-        )
+    def test_extraction_recovers_after_a_source_parse_failure(self, native_source: NativeSource) -> None:
+        target = self.workspace / native_source.valid.name
+        shutil.copyfile(native_source.invalid, target)
         with pytest.raises(SourceParseError):
-            self.extract_project("python")
+            self.extract_project(native_source.language)
+        shutil.copyfile(native_source.valid, target)
+        recovered = self.extract_project(native_source.language)
+        assert tuple(recovered.extraction.files) == (target.name,)
 
+    def test_runtime_lookup_from_the_cli_environment(self, native_source: NativeSource) -> None:
+        template = self.fixture_source("behavioral/cli/base_test/architecture.yaml.template")
         self.write_files(
-            self.fixture_files("behavioral/cli/pipeline/01_attacks/extraction_recovers_after_a_source_parse_failure_2")
+            {
+                native_source.path("src/example"): native_source.valid.read_text(),
+                ".modwire/architecture.yaml": template.replace("@FUNCTION_LIMIT@", "1"),
+            }
         )
-        recovered = self.extract_project("python")
-
-        assert tuple(recovered.extraction.files) == ("example.py",)
-
-    def test_reports_missing_runtime_from_process_environment(self) -> None:
-        self.write_project(1)
         result = self.run_cli_with_environment(
-            ("report", "--language", "typescript"),
-            {**os.environ, "PATH": ""},
+            ("report", "--language", native_source.language), {**os.environ, "PATH": ""}
         )
-        assert result.returncode != 0
-        assert "typescript extractor runtime is not available on PATH: node" in result.stderr
+        if native_source.language == "python":
+            assert result.returncode == 0
+            assert "Architecture checks passed." in result.stdout
+        else:
+            assert result.returncode != 0
+            assert (
+                f"{native_source.language} extractor runtime is not available on PATH: {native_source.executable}"
+                in result.stderr
+            )
 
-    def test_missing_ruby_startup_file_fails_and_recovers_with_real_runtime(self) -> None:
-        root = self.repository / "tests/fixtures/extraction_lifecycle/ruby/valid"
+    def test_missing_ruby_startup_file_fails_and_recovers_with_real_runtime(self, native_source: NativeSource) -> None:
+        root = native_source.valid.parent
         missing = self.workspace / "example_missing_library.rb"
-        result = self.failure_consumer(root, "ruby", {**os.environ, "RUBYOPT": f"-r{missing}"})
+        result = self.failure_consumer(root, native_source.language, {**os.environ, "RUBYOPT": f"-r{missing}"})
         assert result.returncode == 0, result.stderr
+        if native_source.language != "ruby":
+            assert json.loads(result.stdout) == {"type": "success"}
+            return
         failure = ExtractorExecutionFailure.model_validate_json(result.stdout)
         assert failure.language == "ruby"
         assert "cannot load such file" in failure.diagnostic
@@ -64,11 +76,11 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
         recovered = self.application.generate_map("ruby", str(root), self.scan_policy())
         assert recovered.extraction.files["example.rb"].declarations[0].name == "ExampleValue"
 
-    def test_incompatible_prism_fails_and_recovers_with_real_runtime(self) -> None:
-        root = self.repository / "tests/fixtures/extraction_lifecycle/ruby/valid"
+    def test_incompatible_prism_fails_and_recovers_with_real_runtime(self, native_source: NativeSource) -> None:
+        root = native_source.valid.parent
         result = self.failure_consumer(
             root,
-            "ruby",
+            native_source.language,
             {
                 **os.environ,
                 "GEM_HOME": str(self.workspace / "gems"),
@@ -78,14 +90,17 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
             },
         )
         assert result.returncode == 0, result.stderr
+        if native_source.language != "ruby":
+            assert json.loads(result.stdout) == {"type": "success"}
+            return
         failure = ExtractorExecutionFailure.model_validate_json(result.stdout)
         assert failure.language == "ruby"
         assert "Prism 1.9.x is required." in failure.diagnostic
         recovered = self.application.generate_map("ruby", str(root), self.scan_policy())
         assert recovered.extraction.files["example.rb"].declarations[0].name == "ExampleValue"
 
-    def test_incompatible_ruby_fails_before_loading_prism_and_recovers(self) -> None:
-        root = self.repository / "tests/fixtures/extraction_lifecycle/ruby/valid"
+    def test_incompatible_ruby_fails_before_loading_prism_and_recovers(self, native_source: NativeSource) -> None:
+        root = native_source.valid.parent
         contract = PolyglotFixtureContract(self.repository)
         requirement = contract.matrix.languages[LanguageId("ruby")].contract.runtime
         assert "MODWIRE_TEST_REJECTED_RUBY" in os.environ, "Configure the rejected Ruby described in contributing."
@@ -95,9 +110,14 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
         rejected_bin.mkdir()
         (rejected_bin / requirement.runtime.value).symlink_to(executable)
         result = self.failure_consumer(
-            root, "ruby", {**os.environ, "PATH": str(rejected_bin) + os.pathsep + os.environ["PATH"], "RUBYOPT": ""}
+            root,
+            native_source.language,
+            {**os.environ, "PATH": str(rejected_bin) + os.pathsep + os.environ["PATH"], "RUBYOPT": ""},
         )
         assert result.returncode == 0, result.stderr
+        if native_source.language != "ruby":
+            assert json.loads(result.stdout) == {"type": "success"}
+            return
         failure = ExtractorExecutionFailure.model_validate_json(result.stdout)
         assert failure.language == "ruby"
         assert "Ruby 4.0.x is required." in failure.diagnostic
@@ -110,8 +130,13 @@ class TestNativeExtractionAttacks(NativeExtractionTestCase):
         assert raised.value.language == "example_unknown"
         assert raised.value.supported_languages == self.application.supported_languages()
 
-    def test_reports_duplicate_module_identities(self) -> None:
+    def test_reports_duplicate_module_identities(self, native_source: NativeSource) -> None:
         self.write_files(self.fixture_files("behavioral/cli/pipeline/01_attacks/reports_duplicate_module_identities"))
+        if native_source.language != "typescript":
+            name = native_source.path("example_component")
+            shutil.copyfile(native_source.valid, self.workspace / name)
+            assert tuple(self.extract_project(native_source.language).extraction.files) == (name,)
+            return
         with pytest.raises(DuplicateIdentityError) as raised:
             self.extract_project("typescript")
         assert raised.value.identity == "example_component"

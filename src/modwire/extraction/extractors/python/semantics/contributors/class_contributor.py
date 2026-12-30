@@ -4,14 +4,12 @@ from dataclasses import dataclass
 from wireup import injectable
 
 from ......shared.code.models.declarations.declaration_family import DeclarationFamily
-from ......shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
 from ......shared.code.models.declarations.source_declaration import SourceDeclaration
 from ......shared.code.models.declarations.source_declaration_payload_kind import SourceDeclarationPayloadKind
 from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ......shared.code.models.declarations.source_ordinary_declaration_payload import SourceOrdinaryDeclarationPayload
 from ......shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
 from ......shared.code.models.declarations.source_visibility import SourceVisibility
-from ......shared.code.models.declarations.source_visibility_convention_kind import SourceVisibilityConventionKind
 from ......shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from ......shared.code.models.inventories.inventory_coverage import InventoryCoverage
 from ......shared.code.models.inventories.inventory_status import InventoryStatus
@@ -74,9 +72,7 @@ class ClassSemanticContributor(PythonSemanticContributor):
             name=candidate.node.name,
             visibility=SourceVisibility.PUBLIC,
             visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
-            visibility_convention=SourceConventionalVisibility(
-                kind=SourceVisibilityConventionKind.NAMING, value=self.visibility.classify(candidate.node.name)
-            ),
+            visibility_convention=self.visibility.convention(candidate.node.name),
             modifiers=tuple(
                 SourceModifierKind.FINAL
                 for decorator in candidate.node.decorator_list

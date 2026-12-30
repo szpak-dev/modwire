@@ -1,10 +1,15 @@
 import json
+import platform
 import shutil
+from collections.abc import Callable
 
 import pytest
 from pydantic import ValidationError
 
+from modwire.application import CodeMap, ScanPolicy
+
 from ...support.code_map_fixture.claim_result import ClaimResult
+from ...support.code_map_fixture.conclusion import Conclusion
 from ...support.code_map_fixture.discrepancy import Discrepancy
 from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ...support.code_map_fixture.fixture_contract_error import FixtureContractError
@@ -85,24 +90,56 @@ class TestDocumentOwnership(PolyglotContractCase):
         contract_path.write_text(original_contract, encoding="utf-8")
         PolyglotFixtureContract(self.workspace)
 
-    def test_shared_model_limitation_rejects_case_overrides_and_has_one_owner(self) -> None:
+    def test_shared_model_limitation_rejects_case_overrides_and_has_one_owner(
+        self, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         self.copy_matrix_repository()
-        source = self.workspace / "language-capabilities/scenarios/structural/python/src/example.py.json"
-        original = source.read_text()
-        invalid = json.loads(original)
-        invalid["gaps"]["type_parameters"] = {"owner_issue": 999}
-        source.write_text(json.dumps(invalid))
         output = self.workspace / "matrix.json"
         command = ExtractionMatrixCommand(self.application)
-        assert command.run((str(self.workspace), str(output))) == 2
-        failure = ClaimResult.model_validate_json(output.read_text())
-        assert failure.discrepancies == (Discrepancy.INVALID_EVIDENCE,)
-        source.write_text(original)
+        for language in self.application.supported_languages():
+            root = self.workspace / "language-capabilities/scenarios/structural" / language / "src"
+            (source,) = root.glob("[eE]xample.*.json")
+            original = source.read_text()
+            invalid = json.loads(original)
+            name = "type_parameters" if language == "python" else "property_origin"
+            assert name in invalid["gaps"]
+            invalid["gaps"][name] = {"owner_issue": 999}
+            source.write_text(json.dumps(invalid))
+            assert command.run((str(self.workspace), str(output))) == 2
+            failure = ClaimResult.model_validate_json(output.read_text())
+            assert failure.discrepancies == (Discrepancy.INVALID_EVIDENCE,)
+            source.write_text(original)
 
         catalogue = self.workspace / "language-capabilities/scenarios/catalog.yaml"
         catalogue.write_text(catalogue.read_text().replace("owner_issue: 106", "owner_issue: 999"))
-        assert command.run((str(self.workspace), str(output))) == 1
+        status = command.run_with_scan((str(self.workspace), str(output)), matrix_scan)
         report = ExtractionMatrixReport.model_validate_json(output.read_text())
+        host = platform.python_version()
+        failures = [
+            (language.value, case.value, item)
+            for language, cases in report.results.items()
+            for case, items in cases.items()
+            for item in items
+            if not item.satisfied
+        ]
+        if host == self.matrix_python:
+            assert status == 0 and report.conforms and not failures
+        else:
+            assert status == 1 and not report.conforms
+            assert failures == [
+                (
+                    "python",
+                    "runtime",
+                    ClaimResult(
+                        subject="python:version_mismatch",
+                        expected=self.matrix_python,
+                        actual=host,
+                        discrepancies=(Discrepancy.INVALID_EVIDENCE,),
+                        conclusions=(Conclusion.PROVENANCE,),
+                        owner_issue=84,
+                    ),
+                )
+            ]
         findings = tuple(
             result
             for cases in report.results.values()

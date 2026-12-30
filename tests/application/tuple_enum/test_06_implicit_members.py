@@ -1,4 +1,5 @@
 from modwire.application import (
+    CodeMap,
     SourcePropertyPayloadKind,
     SourceTypeKind,
     SourceTypeSyntaxKind,
@@ -8,7 +9,10 @@ from .base import TupleEnumCase
 
 
 class TestImplicitMembers(TupleEnumCase):
-    def test_large_implicit_typescript_enum_preserves_every_member(self) -> None:
+    def test_large_implicit_typescript_enum_preserves_every_member(self, native_enum: CodeMap) -> None:
+        if native_enum.producer.extractor.language != "typescript":
+            self.assert_native_members(native_enum)
+            return
         count = 10_000
         names = tuple(f"EXAMPLE_{index}" for index in range(count))
         template = self.fixture_source("behavioral/application/17_tuple_enum/large/example.ts.template")
@@ -22,7 +26,12 @@ class TestImplicitMembers(TupleEnumCase):
             assert member.payload.backing_type.root.form.name == "number"
             assert not member.payload.backing_type.limitations
 
-    def test_typescript_implicit_enum_backing_keeps_local_uncertainty_and_numeric_resets(self) -> None:
+    def test_typescript_implicit_enum_backing_keeps_local_uncertainty_and_numeric_resets(
+        self, native_enum: CodeMap
+    ) -> None:
+        if native_enum.producer.extractor.language != "typescript":
+            self.assert_native_members(native_enum)
+            return
         self.write_files(self.fixture_files("behavioral/application/17_tuple_enum/numeric_reset"))
         code_map = self.application.generate_map("typescript", self.workspace, self.scan_policy())
         members = {item.name: item for item in self.example_properties(code_map, "ExampleValues")}

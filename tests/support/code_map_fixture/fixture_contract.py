@@ -1,16 +1,22 @@
 import hashlib
+import json
+from collections.abc import Callable
 from pathlib import Path
+
+from pydantic import TypeAdapter
 
 from modwire.application import (
     CodeMap,
     CodeValidationError,
     ExtractionError,
+    ExtractorDescriptor,
     FactCapability,
     FileId,
     ImplementationManifest,
     ModwireApplication,
     RelationshipFamily,
     ScanPolicy,
+    SourceCall,
     SourceFile,
 )
 
@@ -48,8 +54,15 @@ class PolyglotFixtureContract:
         self.evaluator = FixtureClaimEvaluator()
         self.projector = FixtureCodeMapProjector()
         self.runtime = FixtureRuntimeContract(self.matrix)
+        self.descriptors: dict[LanguageId, ExtractorDescriptor] = {}
 
-    def assess(self, application: ModwireApplication, revision: str, workspace_digest: str) -> ExtractionMatrixReport:
+    def assess(
+        self,
+        application: ModwireApplication,
+        revision: str,
+        workspace_digest: str,
+        scan: Callable[[str, str, ScanPolicy], CodeMap],
+    ) -> ExtractionMatrixReport:
         results: dict[LanguageId, dict[ScenarioId, tuple[ClaimResult, ...]]] = {
             language: {} for language in self.matrix.languages
         }
@@ -73,9 +86,7 @@ class PolyglotFixtureContract:
             if binding.projection is ScenarioProjectionKind.COMMON_REFERENCE:
                 equivalence.add(binding.scenario)
             try:
-                code_map = application.generate_map(
-                    language.value, str(self.binding_root(binding)), self.binding_policy(binding)
-                )
+                code_map = scan(language.value, str(self.binding_root(binding)), self.binding_policy(binding))
             except (ExtractionError, CodeValidationError) as error:
                 results[language][binding.scenario] = (
                     ClaimResult(
@@ -101,7 +112,9 @@ class PolyglotFixtureContract:
             for format in application.implementation_manifest_formats():
                 document = application.implementation_manifest(observations[language][binding.scenario], format)
                 manifest = application.read_implementation_manifest(document)
-                results[language][binding.scenario] += self.evaluate_manifest(manifest, scenario)
+                results[language][binding.scenario] += self.evaluate_manifest(
+                    manifest, scenario, observations[language][binding.scenario]
+                )
         results = self.evaluator.evaluate_obligations(self.matrix.catalog, results, frozenset(equivalence))
         return ExtractionMatrixReport(
             revision=revision,
@@ -109,6 +122,20 @@ class PolyglotFixtureContract:
             matrix_schema_version=self.matrix.index.schema_version.root,
             runtime_requirements=self.runtime_document(),
             obligations=self.matrix.catalog.obligations,
+            required_sources={
+                language: {
+                    binding.scenario: tuple(mapping.authored.value.as_posix() for mapping in binding.mappings)
+                    for binding in bundle.scenarios
+                }
+                for language, bundle in self.matrix.languages.items()
+            },
+            result_digests={
+                language: {
+                    case: hashlib.sha256(b"\n".join(item.model_dump_json().encode() for item in claims)).hexdigest()
+                    for case, claims in scenarios.items()
+                }
+                for language, scenarios in results.items()
+            },
             results=results,
             observations=observations,
             equivalence_cases=frozenset(equivalence),
@@ -190,9 +217,22 @@ class PolyglotFixtureContract:
     ) -> tuple[ClaimResult, ...]:
         producer = self.evaluate_producer(application, language, code_map)
         if binding.projection is ScenarioProjectionKind.COMMON_REFERENCE:
-            code_map = self.projector.project(
-                code_map, self.matrix.languages[language].reference_projection, self.matrix.reference_code_map
-            )
+            try:
+                code_map = self.projector.project(
+                    code_map, self.matrix.languages[language].reference_projection, self.matrix.reference_code_map
+                )
+            except FixtureContractError as error:
+                return (
+                    producer,
+                    self.evaluator.compare(
+                        "reference projection",
+                        "authored native source and dependency inventory",
+                        str(error),
+                        Discrepancy.INVALID_EVIDENCE,
+                        (Conclusion.RELATIONSHIPS,),
+                        95,
+                    ),
+                )
             sources = {
                 FileId(mapping.canonical.value.as_posix()): FileId(mapping.canonical.value.as_posix())
                 for mapping in binding.mappings
@@ -210,7 +250,9 @@ class PolyglotFixtureContract:
     def evaluate_producer(
         self, application: ModwireApplication, language: LanguageId, code_map: CodeMap
     ) -> ClaimResult:
-        descriptor = self.runtime.descriptor(application, language, str(self.repository))
+        if language not in self.descriptors:
+            self.descriptors[language] = self.runtime.descriptor(application, language, str(self.repository))
+        descriptor = self.descriptors[language]
         return self.evaluator.evaluate_producer(code_map.producer, self.matrix.languages[language].contract, descriptor)
 
     def expected_source(self, language: LanguageId, scenario: CapabilityScenario) -> SourceFile:
@@ -236,6 +278,7 @@ class PolyglotFixtureContract:
         self,
         manifest: ImplementationManifest,
         scenario: ManifestScenario,
+        code_map: CodeMap,
     ) -> tuple[ClaimResult, ...]:
         language = LanguageId(manifest.producer.extractor.language)
         binding = self.matrix.manifest_binding(language, scenario)
@@ -243,7 +286,29 @@ class PolyglotFixtureContract:
             self.matrix.catalog.code_map(binding.scenario),
             FileId(scenario.source.value.relative_to(scenario.name.value).as_posix()),
         )
-        return tuple(self.evaluator.evaluate_manifest(manifest, claim, expected) for claim in scenario.claims)
+        adapter = TypeAdapter(SourceCall)
+        calls = sorted(
+            adapter.dump_json(call).decode() for source in code_map.extraction.files.values() for call in source.calls
+        )
+        return (
+            self.evaluator.compare(
+                "manifest facts digest",
+                scenario.facts_digest,
+                self.manifest_facts_digest(manifest),
+                Discrepancy.INCORRECT,
+                (Conclusion.PROVENANCE,),
+                95,
+            ),
+            self.evaluator.compare(
+                "manifest call occurrences",
+                json.dumps(calls),
+                json.dumps(sorted(adapter.dump_json(call).decode() for call in manifest.calls)),
+                Discrepancy.INCORRECT,
+                (Conclusion.CALLABLES,),
+                95,
+            ),
+            *(self.evaluator.evaluate_manifest(manifest, claim, expected) for claim in scenario.claims),
+        )
 
     def manifest_facts_digest(self, manifest: ImplementationManifest) -> str:
         facts = manifest.model_dump_json(exclude={"producer", "source_manifest"})

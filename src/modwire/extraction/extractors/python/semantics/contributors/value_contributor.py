@@ -7,13 +7,11 @@ from wireup import injectable
 
 from ......shared.code.models.declarations.declaration_family import DeclarationFamily
 from ......shared.code.models.declarations.source_alias_declaration_payload import SourceAliasDeclarationPayload
-from ......shared.code.models.declarations.source_conventional_visibility import SourceConventionalVisibility
 from ......shared.code.models.declarations.source_declaration import SourceDeclaration
 from ......shared.code.models.declarations.source_declaration_payload_kind import SourceDeclarationPayloadKind
 from ......shared.code.models.declarations.source_modifier_kind import SourceModifierKind
 from ......shared.code.models.declarations.source_symbol_kind import SourceSymbolKind
 from ......shared.code.models.declarations.source_visibility import SourceVisibility
-from ......shared.code.models.declarations.source_visibility_convention_kind import SourceVisibilityConventionKind
 from ......shared.code.models.declarations.source_visibility_origin import SourceVisibilityOrigin
 from ......shared.code.models.inventories.inventory_coverage import InventoryCoverage
 from ......shared.code.models.inventories.inventory_status import InventoryStatus
@@ -90,9 +88,7 @@ class ValueSemanticContributor(PythonSemanticContributor):
             name=candidate.target.id,
             visibility=SourceVisibility.PUBLIC,
             visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
-            visibility_convention=SourceConventionalVisibility(
-                kind=SourceVisibilityConventionKind.NAMING, value=self.visibility.classify(candidate.target.id)
-            ),
+            visibility_convention=self.visibility.convention(candidate.target.id),
             modifiers=(),
             type_parameters=self.types.type_parameters(
                 annotation_context.declared_parameters(candidate.statement), annotation_context
@@ -123,9 +119,7 @@ class ValueSemanticContributor(PythonSemanticContributor):
             name=candidate.target.id,
             visibility=SourceVisibility.PUBLIC,
             visibility_origin=SourceVisibilityOrigin.LANGUAGE_DEFAULT,
-            visibility_convention=SourceConventionalVisibility(
-                kind=SourceVisibilityConventionKind.NAMING, value=self.visibility.classify(candidate.target.id)
-            ),
+            visibility_convention=self.visibility.convention(candidate.target.id),
             modifiers=(SourceModifierKind.FINAL,) if final else (),
             line_count=end - start + 1,
             declaration_kind=(

@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 from wireup import injectable
 
-from ......shared.code.models.declarations.source_member_relation_kind import SourceMemberRelationKind
 from ..library_symbol import PythonLibrarySymbol
+from .relation import PythonAccessorRelation
 from .resolved import PythonResolvedAccessor
 from .rule import PythonAccessorRule
 
@@ -29,7 +29,7 @@ class BuiltinPropertyAccessorRule(PythonAccessorRule):
 
     def read(self, symbols: tuple[PythonLibrarySymbol, ...]) -> PythonResolvedAccessor:
         return PythonResolvedAccessor(
-            relation_kind=SourceMemberRelationKind.SETTER_OF
+            relation_kind=PythonAccessorRelation.SETTER
             if symbols[0] is PythonLibrarySymbol.PROPERTY_SETTER
-            else SourceMemberRelationKind.GETTER_OF
+            else PythonAccessorRelation.GETTER
         )

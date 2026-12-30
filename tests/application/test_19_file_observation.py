@@ -17,6 +17,7 @@ from modwire.application import (
     SourceAccessError,
 )
 
+from ..support.native_source import NativeSource
 from .base_test import ApplicationTestCase
 
 
@@ -110,20 +111,12 @@ class TestFileObservation(ApplicationTestCase):
         assert raised.value.path == str(alias)
         assert raised.value.operation == "inspect"
 
-    @pytest.mark.parametrize("operation", ("observe_files", "observe_sources", "generate_map"))
-    def test_a_symlink_loop_root_reports_a_typed_failure_and_recovers(self, operation: str) -> None:
+    def test_file_inventory_recovers_after_a_symlink_loop(self) -> None:
         root = self.example_files("mixed")
         alias = self.workspace / "example_loop"
         alias.symlink_to(alias)
-
         with pytest.raises(SourceAccessError) as raised:
-            if operation == "observe_files":
-                self.application.observe_files(str(alias), self.scan_policy())
-            elif operation == "observe_sources":
-                self.application.observe_sources("python", str(alias), self.scan_policy())
-            else:
-                self.application.generate_map("python", str(alias), self.scan_policy())
-
+            self.application.observe_files(str(alias), self.scan_policy())
         assert raised.value.code is ModwireErrorCode.SOURCE_ACCESS
         assert raised.value.path == str(alias)
         assert raised.value.operation == "inspect"
@@ -132,6 +125,35 @@ class TestFileObservation(ApplicationTestCase):
         assert (
             self.application.observe_files(str(alias), self.scan_policy()).coverage.status is InventoryStatus.COMPLETE
         )
+
+    @pytest.mark.parametrize("operation", ("observe_sources", "generate_map"))
+    def test_a_symlink_loop_root_reports_a_typed_failure_and_recovers(
+        self, operation: str, native_source: NativeSource
+    ) -> None:
+        language = native_source.language
+        name = native_source.path("example")
+        root = self.project({name: native_source.valid.read_text()})
+        alias = self.workspace / "example_loop"
+        alias.symlink_to(alias)
+
+        with pytest.raises(SourceAccessError) as raised:
+            if operation == "observe_sources":
+                self.application.observe_sources(language, str(alias), self.scan_policy())
+            else:
+                self.application.generate_map(language, str(alias), self.scan_policy())
+
+        assert raised.value.code is ModwireErrorCode.SOURCE_ACCESS
+        assert raised.value.path == str(alias)
+        assert raised.value.operation == "inspect"
+        alias.unlink()
+        alias.symlink_to(root, target_is_directory=True)
+        if operation == "observe_sources":
+            (entry,) = self.application.observe_sources(language, str(alias), self.scan_policy()).entries
+            assert entry.relative_path == name
+        else:
+            assert tuple(self.application.generate_map(language, str(alias), self.scan_policy()).extraction.files) == (
+                name,
+            )
 
     def test_an_unreadable_file_reports_a_read_failure(self) -> None:
         root = self.example_files("mixed")
@@ -397,17 +419,22 @@ class TestFileObservation(ApplicationTestCase):
         assert tuple(entry.relative_path for entry in observation.entries) == ("example.py",)
         assert observation.coverage.status is InventoryStatus.COMPLETE
 
-    def test_language_selected_observation_and_extraction_preserve_their_source_subset(self) -> None:
+    def test_language_selected_observation_and_extraction_preserve_their_source_subset(
+        self, native_source: NativeSource
+    ) -> None:
         root = self.example_files("mixed")
+        for language in self.application.supported_languages():
+            directory = self.repository / "tests/fixtures/extraction_lifecycle" / language / "valid"
+            shutil.copytree(directory, root, dirs_exist_ok=True)
         policy = self.scan_policy()
 
         files = self.application.observe_files(str(root), policy)
-        sources = self.application.observe_sources("python", str(root), policy)
-        code_map = self.application.generate_map("python", str(root), policy)
+        sources = self.application.observe_sources(native_source.language, str(root), policy)
+        code_map = self.application.generate_map(native_source.language, str(root), policy)
 
-        assert tuple(entry.relative_path for entry in sources.entries) == ("example.py",)
-        assert tuple(map(str, code_map.extraction.files)) == ("example.py",)
+        assert tuple(entry.relative_path for entry in sources.entries) == (native_source.valid.name,)
+        assert tuple(map(str, code_map.extraction.files)) == (native_source.valid.name,)
         assert code_map.extraction.manifest == sources.manifest
         assert sources.entries[0].content_digest == next(
-            entry.content_digest for entry in files.entries if entry.relative_path == "example.py"
+            entry.content_digest for entry in files.entries if entry.relative_path == native_source.valid.name
         )

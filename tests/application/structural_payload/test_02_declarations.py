@@ -1,6 +1,7 @@
 from modwire.application import (
     SourceBindingKind,
     SourceDeclarationPayloadKind,
+    SourceFile,
     SourceParameterBindingKind,
     SourceParameterKind,
     SourceTypeKind,
@@ -10,8 +11,13 @@ from .base import StructuralPayloadCase
 
 
 class TestDeclarations(StructuralPayloadCase):
-    def test_python_preserves_authored_structural_payloads(self) -> None:
-        source = self.structural_source("python", "python/src/example.py")
+    def test_python_preserves_authored_structural_payloads(
+        self, native_language: str, native_structure: SourceFile
+    ) -> None:
+        if native_language != "python":
+            self.assert_owner(native_structure, native_language)
+            return
+        source = native_structure
         declarations = {item.name: item for item in source.declarations}
         owner = declarations["ExampleOwner"]
         properties = {item.name: item for item in owner.properties}
@@ -61,8 +67,13 @@ class TestDeclarations(StructuralPayloadCase):
         assert owner.visibility_convention.model_dump(mode="json") == {"kind": "naming", "value": "public"}
         assert all(export.binding.kind is SourceBindingKind.RESOLVED for export in source.exports)
 
-    def test_typescript_preserves_signatures_overloads_and_bindings(self) -> None:
-        source = self.structural_source("typescript", "typescript/src/example.ts")
+    def test_typescript_preserves_signatures_overloads_and_bindings(
+        self, native_language: str, native_structure: SourceFile
+    ) -> None:
+        if native_language != "typescript":
+            self.assert_owner(native_structure, native_language)
+            return
+        source = native_structure
         declarations = {item.name: item for item in source.declarations}
         contract = declarations["ExampleContract"]
         assert tuple(signature.kind.value for signature in contract.signatures) == ("call", "construct", "index")

@@ -12,7 +12,19 @@ LANGUAGE_EXTENSIONS = ExtractionTestCase.repository / "tests/fixtures/code_map/l
 class TestNativeSymbols(ExtractionTestCase):
     contract = PolyglotFixtureContract(ExtractionTestCase.repository)
 
-    def test_python_nullability_describes_the_property_value(self) -> None:
+    def test_python_nullability_describes_the_property_value(self, native_language: str) -> None:
+        if native_language != "python":
+            mapped = self.application.generate_queryable_map(
+                native_language, LANGUAGE_EXTENSIONS / native_language, self.scan_policy()
+            )
+            owner = next(
+                item.item for item in mapped.classes().all() if item.item.name.split(".")[-1] == "ExampleImplementation"
+            )
+            selected = [
+                item.is_optional for item in owner.properties if self.normalized_name(item.name) == "exampleoptional"
+            ]
+            assert selected == ([] if native_language == "ruby" else [native_language != "java"])
+            return
         root = self.repository / "tests/fixtures/property_nullability"
         result = self.application.generate_queryable_map("python", str(root), self.scan_policy())
         declaration = result.classes().first()
@@ -136,7 +148,7 @@ class TestNativeSymbols(ExtractionTestCase):
             if members[0].is_optional:
                 optional_members.append(language)
 
-        assert optional_members
+        assert set(optional_members) == {"python", "typescript", "php"}
 
     def test_interfaces_expose_method_signatures(self) -> None:
         interface_languages: list[str] = []
@@ -154,31 +166,78 @@ class TestNativeSymbols(ExtractionTestCase):
             ), language
             assert len(contracts[0].abstract_methods[0].parameters) == 1, language
 
-        assert interface_languages
+        assert set(interface_languages) == {"typescript", "php", "java"}
 
-    def test_java_declaration_forms_use_shared_symbol_families(self) -> None:
-        root = LANGUAGE_EXTENSIONS / "java"
-        result = self.application.generate_queryable_map("java", str(root), self.scan_policy())
+    def test_native_declaration_forms_use_shared_symbol_families(self, native_language: str) -> None:
+        root = LANGUAGE_EXTENSIONS / native_language
+        result = self.application.generate_queryable_map(native_language, root, self.scan_policy())
         declarations = {item.item.name: item.item.kind for item in result.declarations().all()}
-        assert declarations == {
-            "example.shapes.ExampleAbstract": "abstract_class",
-            "example.shapes.ExampleAnnotation": "annotation",
-            "example.shapes.ExampleContract": "interface",
-            "example.shapes.ExampleImplementation": "class",
-            "example.shapes.ExampleRecord": "record",
-            "example.shapes.ExampleStatus": "enum",
+        expected = {
+            "python": {
+                "ExampleAssignedValues": "class",
+                "ExampleContract": "abstract_class",
+                "ExampleImplementation": "class",
+            },
+            "typescript": {
+                "ExampleContract": "interface",
+                "ExampleCallback": "type_alias",
+                "ExampleCallableObject": "type_alias",
+                "ExampleAbstract": "abstract_class",
+                "ExampleImplementation": "class",
+            },
+            "php": {
+                "ExampleShapes.ExampleContract": "interface",
+                "ExampleShapes.ExampleAbstract": "abstract_class",
+                "ExampleShapes.ExampleImplementation": "class",
+            },
+            "ruby": {
+                "ExampleLogging": "module",
+                "ExampleValidation": "module",
+                "ExampleClassMethods": "module",
+                "ExampleAbstract": "class",
+                "ExampleImplementation": "class",
+                "ExampleSupport": "module",
+            },
+            "java": {
+                "example.shapes.ExampleAbstract": "abstract_class",
+                "example.shapes.ExampleAnnotation": "annotation",
+                "example.shapes.ExampleContract": "interface",
+                "example.shapes.ExampleImplementation": "class",
+                "example.shapes.ExampleRecord": "record",
+                "example.shapes.ExampleStatus": "enum",
+            },
         }
+        assert declarations == expected[native_language]
 
-    def test_typescript_callable_object_keeps_optional_signature_arguments(self) -> None:
-        root = LANGUAGE_EXTENSIONS / "typescript"
-        result = self.application.generate_queryable_map("typescript", str(root), self.scan_policy())
+    def test_callable_object_keeps_optional_signature_arguments(self, native_language: str) -> None:
+        root = LANGUAGE_EXTENSIONS / native_language
+        result = self.application.generate_queryable_map(native_language, str(root), self.scan_policy())
         callback_result = result.types().where_equal(lambda item: item.item.name, "ExampleCallableObject").first()
+        if native_language != "typescript":
+            assert callback_result is None
+            expected = {"module"} if native_language == "ruby" else set()
+            assert {item.item.kind.value for item in result.types().all()} == expected
+            return
         assert callback_result is not None
         callback = callback_result.item
         assert len(callback.signatures[0].parameters) == 2
         assert sum(parameter.is_optional for parameter in callback.signatures[0].parameters) == 1
 
-    def test_python_async_arguments_and_top_level_callable_scope_are_preserved(self) -> None:
+    def test_python_async_arguments_and_top_level_callable_scope_are_preserved(self, native_language: str) -> None:
+        if native_language != "python":
+            root = self.repository / "tests/fixtures/code_map/parameter_kinds" / native_language
+            result = self.application.generate_queryable_map(native_language, root, self.scan_policy())
+            (item,) = [
+                entry.item
+                for entry in result.callables().all()
+                if self.normalized_name(entry.item.name) == "exampleparameters"
+            ]
+            assert item.parameters
+            assert item.placement.lexical_scope.kind is (
+                SourceScopeKind.DECLARATION if native_language == "java" else SourceScopeKind.FILE
+            )
+            assert all(self.normalized_name(entry.item.name) != "exampleasync" for entry in result.callables().all())
+            return
         root = LANGUAGE_EXTENSIONS / "python"
         result = self.application.generate_queryable_map("python", str(root), self.scan_policy())
         asynchronous_result = result.functions().where_equal(lambda item: item.item.name, "example_async").first()
@@ -195,10 +254,15 @@ class TestNativeSymbols(ExtractionTestCase):
         assert nested.item.placement.lexical_scope.kind is SourceScopeKind.DECLARATION
         assert nested.item.placement.lexical_scope.declaration_id.qualified_name == "example_outer"
 
-    def test_typescript_function_alias_preserves_its_call_signature(self) -> None:
-        root = LANGUAGE_EXTENSIONS / "typescript"
-        result = self.application.generate_queryable_map("typescript", str(root), self.scan_policy())
+    def test_function_alias_preserves_its_call_signature(self, native_language: str) -> None:
+        root = LANGUAGE_EXTENSIONS / native_language
+        result = self.application.generate_queryable_map(native_language, str(root), self.scan_policy())
         callback_result = result.types().where_equal(lambda item: item.item.name, "ExampleCallback").first()
+        if native_language != "typescript":
+            assert callback_result is None
+            expected = {"module"} if native_language == "ruby" else set()
+            assert {item.item.kind.value for item in result.types().all()} == expected
+            return
         assert callback_result is not None
         callback = callback_result.item
         assert callback.visibility == "public"
@@ -229,4 +293,4 @@ class TestNativeSymbols(ExtractionTestCase):
             assert variable.declaration_kind == "assignment", language
             assert constant.declaration_kind == "constant", language
 
-        assert module_variable_languages
+        assert set(module_variable_languages) == {"python", "typescript", "php"}

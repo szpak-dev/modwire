@@ -10,6 +10,15 @@ fixture:
   - src/commerce/orders/interfaces/http/OrderController.php
   - src/commerce/payments/application/actions/CapturePayment.php
   - src/commerce/payments/domain/model/Payment.php
+native_edges:
+  - {"from_id": "src/commerce/orders/application/actions/PlaceOrder.php", "to_id": "src/commerce/orders/domain/model/Order.php", "specifier": "ModwireFixture\\Commerce\\Orders\\Domain\\Model\\Order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/application/actions/PlaceOrder.php", "to_id": "src/commerce/orders/domain/services/OrderPolicy.php", "specifier": "ModwireFixture\\Commerce\\Orders\\Domain\\Services\\OrderPolicy", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/domain/services/OrderPolicy.php", "to_id": "src/commerce/orders/domain/model/Order.php", "specifier": "ModwireFixture\\Commerce\\Orders\\Domain\\Model\\Order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/OrderRepository.php", "to_id": null, "specifier": "DateTimeImmutable", "resolution": "external", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/infrastructure/repositories/OrderRepository.php", "to_id": "src/commerce/orders/domain/model/Order.php", "specifier": "ModwireFixture\\Commerce\\Orders\\Domain\\Model\\Order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/OrderController.php", "to_id": "src/commerce/orders/application/actions/PlaceOrder.php", "specifier": "ModwireFixture\\Commerce\\Orders\\Application\\Actions\\PlaceOrder", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/orders/interfaces/http/OrderController.php", "to_id": "src/commerce/orders/domain/model/Order.php", "specifier": "ModwireFixture\\Commerce\\Orders\\Domain\\Model\\Order", "resolution": "resolved", "kind": "imports"}
+  - {"from_id": "src/commerce/payments/application/actions/CapturePayment.php", "to_id": "src/commerce/payments/domain/model/Payment.php", "specifier": "ModwireFixture\\Commerce\\Payments\\Domain\\Model\\Payment", "resolution": "resolved", "kind": "imports"}
 mappings:
   sources:
   - authored: src/commerce/orders/application/actions/PlaceOrder.php

@@ -53,19 +53,26 @@ from modwire.application import (
     UnsupportedParserError,
 )
 
-from ..support.extractor_contract_failure import ExtractorContractFailure
-from ..support.extractor_execution_failure import ExtractorExecutionFailure
+from ..support.native_source import NativeSource
 from .base_test import ApplicationTestCase
 
 
 class TestModwireApplicationAttacks(ApplicationTestCase):
-    def call_manifest_document(self, *, two_calls: bool) -> ImplementationManifestDocument:
-        fixture = "two_calls.py" if two_calls else "one_call.py"
-        root = self.project({"src/example.py": self.fixture_source(f"behavioral/application/call_manifest/{fixture}")})
+    @pytest.fixture(scope="module")
+    def call_manifest_document(self, native_language: str) -> ImplementationManifestDocument:
+        language = native_language
+        root = self.repository / "tests/fixtures/implementation_manifest" / language / "calls"
         format = self.application.implementation_manifest_formats()[0]
         return self.application.implementation_manifest(
-            self.application.generate_map("python", root, self.scan_policy()),
-            format,
+            self.application.generate_map(language, root, self.scan_policy()), format
+        )
+
+    @pytest.fixture(scope="module")
+    def canonical_manifest(self, native_language: str) -> ImplementationManifestDocument:
+        root = self.repository / "tests/fixtures/implementation_manifest" / native_language / "canonical"
+        return self.application.implementation_manifest(
+            self.application.generate_map(native_language, root, self.scan_policy()),
+            self.application.implementation_manifest_formats()[0],
         )
 
     def tampered_document(
@@ -94,8 +101,10 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         member["evidence_requirements"] = []
 
     @pytest.mark.parametrize("ordinal", (None, 0, True, "1", 1.0))
-    def test_source_call_rejects_an_invalid_occurrence_ordinal(self, ordinal: bool | str | float | int | None) -> None:
-        document = self.call_manifest_document(two_calls=False)
+    def test_source_call_rejects_an_invalid_occurrence_ordinal(
+        self, call_manifest_document: ImplementationManifestDocument, ordinal: bool | str | float | int | None
+    ) -> None:
+        document = call_manifest_document
         call = json.loads(document.payload)["calls"][0]
         if ordinal is None:
             del call["ordinal"]
@@ -155,164 +164,110 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert issubclass(error_type, ModwireError)
         assert not issubclass(error_type, (RuntimeError, ValueError))
 
-    def test_invalid_source_root_reports_the_rejected_public_input(self) -> None:
+    def test_invalid_source_root_reports_the_rejected_public_input(self, native_source: NativeSource) -> None:
         missing = self.workspace / "example-missing"
 
         with pytest.raises(InvalidSourceRootError) as raised:
-            self.application.generate_map("python", str(missing), self.scan_policy())
+            self.application.generate_map(native_source.language, str(missing), self.scan_policy())
 
         assert raised.value.root == str(missing)
 
-    @pytest.mark.parametrize(
-        ("language", "executable"),
-        (("typescript", "node"), ("java", "java"), ("ruby", "ruby")),
-    )
-    def test_unavailable_extractor_reports_the_runtime_contract(self, language: str, executable: str) -> None:
-        root = self.repository / "tests/fixtures/extraction_lifecycle" / language / "valid"
-
-        result = self.failure_consumer(root, language, {**os.environ, "PATH": ""})
-
+    def test_runtime_lookup_with_an_empty_path(self, native_source: NativeSource) -> None:
+        result = self.failure_consumer(native_source.valid.parent, native_source.language, {**os.environ, "PATH": ""})
         assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout) == {
-            "executable": executable,
-            "language": language,
-            "type": "ExtractorUnavailableError",
-        }
+        if native_source.language == "python":
+            assert json.loads(result.stdout) == {"type": "success"}
+        else:
+            assert json.loads(result.stdout) == {
+                "executable": native_source.executable,
+                "language": native_source.language,
+                "type": "ExtractorUnavailableError",
+            }
 
-    def test_invalid_extractor_output_reports_a_contract_violation(self) -> None:
-        root = self.project(
-            self.fixture_files(
-                "behavioral/application/01_attacks/invalid_extractor_output_reports_a_contract_violation"
-            )
-        )
-        runtime_directory = self.workspace / "example-runtime"
-        runtime_directory.mkdir()
-        runtime = runtime_directory / "node"
+    def runtime_response(self, source: NativeSource, template: str, document: str) -> None:
+        runtime = self.workspace / source.executable
+        script = self.fixture_source(f"behavioral/runtime_failures/{template}.py.template")
+        if source.language == "ruby":
+            startup = self.fixture_source("behavioral/runtime_failures/ruby_startup.py.template")
+            script = script.replace("import sys", startup, 1)
         runtime.write_text(
-            self.fixture_source("behavioral/runtime_failures/example_1.py.template").replace(
-                "@PYTHON@", sys.executable
-            ),
-            encoding="utf-8",
+            script.replace("@PYTHON@", sys.executable).replace("@DOCUMENT@", repr(document)), encoding="utf-8"
         )
         runtime.chmod(0o755)
-
-        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
-
-        assert result.returncode == 0, result.stderr
-        failure = ExtractorContractFailure.model_validate_json(result.stdout)
-        assert failure.language == "typescript"
-        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
+        with pytest.MonkeyPatch.context() as environment:
+            environment.setenv("EXAMPLE_RUNTIME_PATH", os.environ["PATH"])
+            environment.setenv("PATH", str(self.workspace))
+            result = self.application.generate_map(source.language, source.valid.parent, self.scan_policy())
+            assert source.language == "python"
+            assert tuple(result.extraction.files) == (source.valid.name,)
+            assert result.extraction.files[source.valid.name].declarations[0].name == "ExampleValue"
 
     @pytest.mark.parametrize(
-        "document",
+        "scenario",
         (
-            "{}",
-            '["source_parse"]',
-            '{"language":"typescript","path":"example.ts","line":1,"column":1,"diagnostic":"invalid"}',
-            '{"code":"source_parse","language":"typescript","path":"example.ts","line":"1","column":1,"diagnostic":"invalid"}',
-            '{"code":"source_parse","language":"typescript","path":"example.ts","line":true,"column":1,"diagnostic":"invalid"}',
-            '{"code":"source_parse","language":"typescript","path":"example.ts","line":null,"column":1,"diagnostic":"invalid"}',
-            '{"code":"source_parse","language":"typescript","path":"example.ts","line":0,"column":1,"diagnostic":"invalid"}',
-            '{"code":"source_parse","language":"typescript","path":"example.ts","line":1,"column":1,"diagnostic":"invalid","extra":"forbidden"}',
+            "empty",
+            "list",
+            "missing_code",
+            "string_line",
+            "boolean_line",
+            "null_line",
+            "zero_line",
+            "extra_field",
+            "wrong_code",
         ),
     )
-    def test_malformed_typed_extractor_failure_reports_a_contract_violation(self, document: str) -> None:
-        root = self.project(
-            self.fixture_files(
-                "behavioral/application/01_attacks/malformed_typed_extractor_failure_reports_a_contract_violation"
-            )
-        )
-        runtime_directory = self.workspace / "example-malformed-failure-runtime"
-        runtime_directory.mkdir()
-        runtime = runtime_directory / "node"
-        runtime.write_text(
-            self.fixture_source("behavioral/runtime_failures/example_2.py.template")
-            .replace("@PYTHON@", sys.executable)
-            .replace("@DOCUMENT@", repr(document)),
-            encoding="utf-8",
-        )
-        runtime.chmod(0o755)
-
-        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
-
-        assert result.returncode == 0, result.stderr
-        failure = ExtractorContractFailure.model_validate_json(result.stdout)
-        assert failure.language == "typescript"
-        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
-
-    def test_extractor_failure_language_must_match_its_runtime(self) -> None:
-        root = self.project(
-            self.fixture_files("behavioral/application/01_attacks/extractor_failure_language_must_match_its_runtime")
-        )
-        runtime_directory = self.workspace / "example-wrong-language-runtime"
-        runtime_directory.mkdir()
-        runtime = runtime_directory / "node"
+    def test_malformed_typed_extractor_failure_reports_a_contract_violation(
+        self, native_source: NativeSource, scenario: str
+    ) -> None:
+        template = self.fixture_source(f"behavioral/runtime_failures/{scenario}.json.template")
         document = (
-            '{"code":"source_parse","language":"python","path":"example.ts","line":1,"column":1,"diagnostic":"invalid"}'
+            template.replace("@LANGUAGE@", native_source.language).replace("@PATH@", native_source.valid.name).strip()
         )
-        runtime.write_text(
-            self.fixture_source("behavioral/runtime_failures/example_3.py.template")
-            .replace("@PYTHON@", sys.executable)
-            .replace("@DOCUMENT@", repr(document)),
-            encoding="utf-8",
+        if native_source.language == "python":
+            self.runtime_response(native_source, "example_2", document)
+        else:
+            with pytest.raises(ExtractorContractError) as raised:
+                self.runtime_response(native_source, "example_2", document)
+            failure = raised.value
+            assert failure.language == native_source.language
+            assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
+
+    @pytest.mark.parametrize(
+        "template,diagnostic",
+        (
+            ("example_1", ""),
+            ("example_3", "extractor failure document language does not match its runtime"),
+            ("example_5", "extractor emitted multiple failure documents"),
+        ),
+    )
+    def test_malformed_output_wrong_language_and_duplicate_failures_are_rejected(
+        self, native_source: NativeSource, template: str, diagnostic: str
+    ) -> None:
+        document = (
+            self.fixture_source("behavioral/runtime_failures/wrong_language.json.template")
+            .replace("@PATH@", native_source.valid.name)
+            .strip()
         )
-        runtime.chmod(0o755)
+        if native_source.language == "python":
+            self.runtime_response(native_source, template, document)
+        else:
+            with pytest.raises(ExtractorContractError) as raised:
+                self.runtime_response(native_source, template, document)
+            failure = raised.value
+            assert failure.language == native_source.language
+            assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
+            if diagnostic:
+                assert failure.diagnostic == diagnostic
 
-        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
-
-        assert result.returncode == 0, result.stderr
-        failure = ExtractorContractFailure.model_validate_json(result.stdout)
-        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
-        assert failure.diagnostic == "extractor failure document language does not match its runtime"
-
-    def test_unmarked_extractor_failure_remains_an_execution_failure(self) -> None:
-        root = self.project(
-            self.fixture_files(
-                "behavioral/application/01_attacks/unmarked_extractor_failure_remains_an_execution_failure"
-            )
-        )
-        runtime_directory = self.workspace / "example-unmarked-failure-runtime"
-        runtime_directory.mkdir()
-        runtime = runtime_directory / "node"
-        runtime.write_text(
-            self.fixture_source("behavioral/runtime_failures/example_4.py.template").replace(
-                "@PYTHON@", sys.executable
-            ),
-            encoding="utf-8",
-        )
-        runtime.chmod(0o755)
-
-        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
-
-        assert result.returncode == 0, result.stderr
-        failure = ExtractorExecutionFailure.model_validate_json(result.stdout)
-        assert failure.language == "typescript"
-        assert failure.exit_code == 1
-
-    def test_multiple_typed_extractor_failures_report_a_contract_violation(self) -> None:
-        root = self.project(
-            self.fixture_files(
-                "behavioral/application/01_attacks/multiple_typed_extractor_failures_report_a_contract_violation"
-            )
-        )
-        runtime_directory = self.workspace / "example-multiple-failure-runtime"
-        runtime_directory.mkdir()
-        runtime = runtime_directory / "node"
-        runtime.write_text(
-            self.fixture_source("behavioral/runtime_failures/example_5.py.template").replace(
-                "@PYTHON@", sys.executable
-            ),
-            encoding="utf-8",
-        )
-        runtime.chmod(0o755)
-
-        result = self.failure_consumer(root, "typescript", {**os.environ, "PATH": str(runtime_directory)})
-
-        assert result.returncode == 0, result.stderr
-        failure = ExtractorContractFailure.model_validate_json(result.stdout)
-        assert failure.language == "typescript"
-        assert failure.violation is ExtractorContractViolation.INVALID_OUTPUT
-        assert failure.diagnostic == "extractor emitted multiple failure documents"
+    def test_unmarked_extractor_failure_remains_an_execution_failure(self, native_source: NativeSource) -> None:
+        if native_source.language == "python":
+            self.runtime_response(native_source, "example_4", "")
+        else:
+            with pytest.raises(ExtractorExecutionError) as raised:
+                self.runtime_response(native_source, "example_4", "")
+            failure = raised.value
+            assert failure.language == native_source.language
+            assert failure.exit_code == 1
 
     def test_cache_access_reports_the_public_cache_path(self) -> None:
         cache_file = self.workspace / "example-cache-file"
@@ -324,14 +279,11 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
 
         assert raised.value.path == str(cache_file)
 
-    def test_unsupported_manifest_format_reports_registered_formats(self) -> None:
-        root = self.project(
-            self.fixture_files(
-                "behavioral/application/01_attacks/unsupported_manifest_format_reports_registered_formats"
-            )
-        )
+    def test_unsupported_manifest_format_reports_registered_formats(self, native_source: NativeSource) -> None:
+        root = self.repository / "tests/fixtures/implementation_manifest" / native_source.language / "canonical"
+
         format = ManifestFormat(id="example-unsupported", media_type="application/example")
-        code_map = self.application.generate_map("python", root, self.scan_policy())
+        code_map = self.application.generate_map(native_source.language, root, self.scan_policy())
 
         with pytest.raises(UnsupportedManifestFormatError) as raised:
             self.application.implementation_manifest(code_map, format)
@@ -352,15 +304,18 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
             ("dependencies", 0, "resolution"),
         ),
     )
-    def test_manifest_rejects_unknown_closed_vocabulary_values(self, path: tuple[str | int, ...]) -> None:
-        root = self.project(
-            self.fixture_files("behavioral/application/01_attacks/manifest_rejects_unknown_closed_vocabulary_values")
-        )
-        format = self.application.implementation_manifest_formats()[0]
-        document = self.application.implementation_manifest(
-            self.application.generate_map("python", root, self.scan_policy()), format
-        )
+    def test_manifest_rejects_unknown_closed_vocabulary_values(
+        self,
+        native_source: NativeSource,
+        path: tuple[str | int, ...],
+        canonical_manifest: ImplementationManifestDocument,
+    ) -> None:
+        document = canonical_manifest
+        format = document.format
         payload: dict[str, Any] = json.loads(document.payload)
+        if path[0] == "annotations" and native_source.language in ("typescript", "ruby"):
+            assert payload["annotations"] == []
+            return
         target: Any = payload
         for segment in path[:-1]:
             target = target[segment]
@@ -377,14 +332,11 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
             self.application.read_implementation_manifest(invalid_document)
         assert raised.value.format_id == format.id
 
-    def test_manifest_without_assigned_value_evidence_is_rejected(self) -> None:
-        root = self.project(
-            self.fixture_files("behavioral/application/01_attacks/manifest_without_assigned_value_evidence_is_rejected")
-        )
-        format = self.application.implementation_manifest_formats()[0]
-        document = self.application.implementation_manifest(
-            self.application.generate_map("python", root, self.scan_policy()), format
-        )
+    def test_manifest_without_assigned_value_evidence_is_rejected(
+        self, canonical_manifest: ImplementationManifestDocument
+    ) -> None:
+        document = canonical_manifest
+        format = document.format
         payload = json.loads(document.payload)
         payload["attributes"][0]["assigned_values"] = []
         invalid_payload = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
@@ -400,8 +352,10 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.format_id == format.id
 
     @pytest.mark.parametrize("field", ("source_callable_id", "target_callable_id"))
-    def test_manifest_rejects_calls_with_unknown_callable_references(self, field: str) -> None:
-        document = self.call_manifest_document(two_calls=False)
+    def test_manifest_rejects_calls_with_unknown_callable_references(
+        self, call_manifest_document: ImplementationManifestDocument, field: str
+    ) -> None:
+        document = call_manifest_document
         invalid = self.tampered_document(
             document,
             lambda payload: payload["calls"][0][field].__setitem__("qualified_name", "example_missing_callable"),
@@ -413,8 +367,10 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
-    def test_manifest_rejects_a_call_from_an_unknown_source(self) -> None:
-        document = self.call_manifest_document(two_calls=False)
+    def test_manifest_rejects_a_call_from_an_unknown_source(
+        self, call_manifest_document: ImplementationManifestDocument
+    ) -> None:
+        document = call_manifest_document
         invalid = self.tampered_document(
             document,
             lambda payload: payload["calls"][0].__setitem__("source_id", "src/example-missing.py"),
@@ -426,8 +382,10 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
-    def test_manifest_rejects_a_call_target_that_contradicts_its_resolution(self) -> None:
-        document = self.call_manifest_document(two_calls=False)
+    def test_manifest_rejects_a_call_target_that_contradicts_its_resolution(
+        self, call_manifest_document: ImplementationManifestDocument
+    ) -> None:
+        document = call_manifest_document
         invalid = self.tampered_document(
             document,
             lambda payload: payload["calls"][0].__setitem__("resolution", "external"),
@@ -439,26 +397,22 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
-    def test_manifest_rejects_a_call_owned_by_another_source_callable(self) -> None:
-        root = self.project(
-            self.fixture_files(
-                "behavioral/application/01_attacks/manifest_rejects_a_call_owned_by_another_source_callable"
-            )
-        )
+    def test_manifest_rejects_a_call_owned_by_another_source_callable(self, native_source: NativeSource) -> None:
+        fixtures = self.repository / "tests/fixtures/implementation_manifest" / native_source.language
+        (caller,) = (fixtures / "calls/src").glob(f"*{native_source.suffix}")
+        (other,) = (fixtures / "no_calls/src").glob(f"*{native_source.suffix}")
+        other_id = native_source.path("src/example_other")
+        root = self.project({native_source.path("src/example_calls"): caller.read_text(), other_id: other.read_text()})
         format = self.application.implementation_manifest_formats()[0]
         document = self.application.implementation_manifest(
-            self.application.generate_map("python", root, self.scan_policy()),
+            self.application.generate_map(native_source.language, root, self.scan_policy()),
             format,
         )
         invalid = self.tampered_document(
             document,
             lambda payload: payload["calls"][0].__setitem__(
                 "source_callable_id",
-                next(
-                    item["symbol_id"]
-                    for item in payload["callables"]
-                    if item["symbol_id"]["qualified_name"] == "other_callable"
-                ),
+                next(item["symbol_id"] for item in payload["callables"] if item["symbol_id"]["source_id"] == other_id),
             ),
         )
 
@@ -468,16 +422,20 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
-    def test_manifest_rejects_the_previous_schema_even_with_current_evidence(self) -> None:
-        document = self.call_manifest_document(two_calls=False)
+    def test_manifest_rejects_the_previous_schema_even_with_current_evidence(
+        self, call_manifest_document: ImplementationManifestDocument
+    ) -> None:
+        document = call_manifest_document
         invalid = self.tampered_document(document, lambda payload: payload.update(schema_version=13))
         with pytest.raises(InvalidImplementationManifestError) as error:
             self.application.read_implementation_manifest(invalid)
         assert error.value.format_id == document.format.id
         assert error.value.reason == "document payload does not satisfy the implementation manifest schema"
 
-    def test_manifest_rejects_non_canonical_call_order(self) -> None:
-        document = self.call_manifest_document(two_calls=True)
+    def test_manifest_rejects_non_canonical_call_order(
+        self, call_manifest_document: ImplementationManifestDocument
+    ) -> None:
+        document = call_manifest_document
         invalid = self.tampered_document(document, lambda payload: payload["calls"].reverse())
 
         with pytest.raises(InvalidImplementationManifestError) as raised:
@@ -486,8 +444,10 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
-    def test_manifest_rejects_duplicate_call_facts(self) -> None:
-        document = self.call_manifest_document(two_calls=False)
+    def test_manifest_rejects_duplicate_call_facts(
+        self, call_manifest_document: ImplementationManifestDocument
+    ) -> None:
+        document = call_manifest_document
         invalid = self.tampered_document(document, lambda payload: payload["calls"].append(payload["calls"][0]))
 
         with pytest.raises(InvalidImplementationManifestError) as raised:
@@ -496,8 +456,10 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
-    def test_manifest_rejects_duplicate_call_occurrence_identities(self) -> None:
-        document = self.call_manifest_document(two_calls=False)
+    def test_manifest_rejects_duplicate_call_occurrence_identities(
+        self, call_manifest_document: ImplementationManifestDocument
+    ) -> None:
+        document = call_manifest_document
 
         invalid = self.tampered_document(document, self.repeat_identity_with_different_evidence)
 
@@ -507,8 +469,10 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
-    def test_manifest_translates_nested_code_contract_failures(self) -> None:
-        document = self.call_manifest_document(two_calls=False)
+    def test_manifest_translates_nested_code_contract_failures(
+        self, call_manifest_document: ImplementationManifestDocument
+    ) -> None:
+        document = call_manifest_document
 
         invalid = self.tampered_document(document, self.remove_relationship_evidence)
 
@@ -518,19 +482,17 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.reason == "document payload does not satisfy the implementation manifest schema"
         assert raised.value.format_id == document.format.id
 
-    def test_invalid_python_syntax_reports_the_source_location_and_diagnostic(self) -> None:
-        root = self.project(
-            self.fixture_files(
-                "behavioral/application/01_attacks/invalid_python_syntax_reports_the_source_location_and_diagnostic"
-            )
-        )
+    def test_invalid_source_syntax_reports_the_source_location_and_diagnostic(
+        self, native_source: NativeSource
+    ) -> None:
+        root = self.project({native_source.path("src/example"): native_source.invalid.read_text()})
 
         with pytest.raises(SourceParseError) as raised:
-            self.application.generate_map("python", root, self.scan_policy())
+            self.application.generate_map(native_source.language, root, self.scan_policy())
 
-        assert raised.value.language == "python"
-        assert raised.value.path.endswith("src/example.py")
-        assert raised.value.line == 1
+        assert raised.value.language == native_source.language
+        assert raised.value.path.endswith(native_source.path("src/example"))
+        assert raised.value.line >= 1
         assert raised.value.column > 0
         assert raised.value.diagnostic
 
@@ -575,7 +537,25 @@ class TestModwireApplicationAttacks(ApplicationTestCase):
         assert raised.value.violation is ArchitectureConfigViolation.INVALID_CONFIGURATION
         assert raised.value.subject == "architecture configuration"
 
-    def test_configuration_does_not_leak_between_calls(self) -> None:
+    def test_configuration_does_not_leak_between_calls(self, native_language: str) -> None:
+        if native_language != "python":
+            root = self.repository / "tests/fixtures/shape" / native_language
+            mapped = self.application.generate_queryable_map(native_language, root, self.scan_policy())
+
+            for limit, expected in ((1, {"example_method"}), (2, set()), (1, {"example_method"})):
+                rules = {"max_declared_args": limit}
+                config = self.application.configure(
+                    {"shape": {"realms": [{"name": "example-source", "match": "src", "shape": rules}]}}
+                )
+                report = next(
+                    item
+                    for item in self.application.analyze(mapped, config)
+                    if item.metadata.id == "architecture.violations.shape"
+                )
+                assert {
+                    item.symbol_name for item in report.violations if item.rule_name == "max_declared_args"
+                } == expected
+            return
         code_map = self.application.generate_queryable_map(
             "python",
             self.project(

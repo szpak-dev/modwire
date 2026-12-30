@@ -1,3 +1,5 @@
+from collections import Counter
+
 import pytest
 
 from ...support.code_map import CodeMapFactory
@@ -8,11 +10,14 @@ class TestShapeLimits(ShapeTestCase):
     @pytest.mark.parametrize(
         ("language", "path"),
         (
+            ("python", "src/example.py"),
+            ("typescript", "src/example.ts"),
+            ("java", "src/ExampleOwner.java"),
             ("ruby", "src/example.rb"),
             ("php", "src/example.php"),
         ),
     )
-    def test_module_and_trait_methods_obey_method_limits(self, language: str, path: str) -> None:
+    def test_class_module_and_trait_methods_obey_method_limits(self, language: str, path: str) -> None:
         root = self.repository / "tests/fixtures/shape" / language
         code_map = self.application.generate_queryable_map(language, str(root), self.scan_policy())
         config = self.application.configure(
@@ -31,11 +36,24 @@ class TestShapeLimits(ShapeTestCase):
 
         violations = self.report("architecture.violations.shape", config, code_map).violations
 
-        assert {(item.source_id, item.symbol_kind, item.symbol_name, item.rule_name) for item in violations} == {
-            (path, "method", "example_method", "max_method_lines"),
-            (path, "method", "example_method", "max_declared_args"),
-            (path, "method", "example_method", "allow_optional_method_args"),
-        }
+        expected = [("max_method_lines", 2 if language == "python" else 3, 1), ("max_declared_args", 2, 1)]
+        if language != "java":
+            expected.append(("allow_optional_method_args", True, False))
+        assert Counter(
+            (
+                item.source_id,
+                item.realm,
+                item.symbol_kind,
+                item.symbol_name,
+                item.rule_name,
+                repr(item.actual),
+                repr(item.limit),
+            )
+            for item in violations
+        ) == Counter(
+            (path, "example-source", "method", "example_method", rule, repr(actual), repr(limit))
+            for rule, actual, limit in expected
+        )
 
         allowed = self.application.configure(
             {

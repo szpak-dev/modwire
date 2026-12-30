@@ -8,23 +8,15 @@ from modwire.application import (
     CodeViolation,
     FactCapability,
     FileId,
-    ModwireApplication,
-    ScanPolicy,
     SourceImportedMemberTypeForm,
     SourceTypeKind,
     SourceTypeNode,
 )
 
-from ...base_test import ApplicationTestCase
-from .base import FIXTURES, ImportedMemberCase
+from .base import ImportedMemberCase
 
 
 class TestEvidence(ImportedMemberCase):
-    @pytest.fixture(scope="module")
-    def external_map(self) -> CodeMap:
-        root = ApplicationTestCase.repository / "tests/fixtures" / FIXTURES / "external"
-        return ModwireApplication.create().generate_map("python", root, ScanPolicy())
-
     @pytest.mark.parametrize(
         "field,value",
         (
@@ -68,9 +60,12 @@ class TestEvidence(ImportedMemberCase):
         ),
     )
     def test_map_rejects_forged_evidence_among_valid_siblings(
-        self, external_map: CodeMap, attack: str, violation: CodeViolation
+        self, imported_control: CodeMap, attack: str, violation: CodeViolation
     ) -> None:
-        document = external_map.model_dump(mode="json")
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
+        document = imported_control.model_dump(mode="json")
         source = document["extraction"]["files"]["example_consumer.py"]
         observed = source["declarations"][0]["properties"][0]["type"]
         leaf = observed["root"]["children"][1]
@@ -89,10 +84,13 @@ class TestEvidence(ImportedMemberCase):
         with pytest.raises(CodeValidationError) as error:
             CodeMap.model_validate(document)
         assert error.value.violation is violation
-        assert CodeMap.model_validate_json(external_map.to_json()) == external_map
+        assert CodeMap.model_validate_json(imported_control.to_json()) == imported_control
 
-    def test_external_members_cannot_be_reported_as_complete_type_coverage(self, external_map: CodeMap) -> None:
-        document = external_map.model_dump(mode="json")
+    def test_external_members_cannot_be_reported_as_complete_type_coverage(self, imported_control: CodeMap) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
+        document = imported_control.model_dump(mode="json")
         coverage = next(
             item
             for item in document["producer"]["capabilities"]
@@ -107,7 +105,12 @@ class TestEvidence(ImportedMemberCase):
             CodeMap.model_validate(document)
         assert error.value.violation is CodeViolation.UNSUPPORTED_TYPE_WITH_SUPPORTED_CAPABILITY
 
-    def test_copy_cannot_reuse_a_clean_files_validation_after_replacing_a_return_annotation(self) -> None:
+    def test_copy_cannot_reuse_a_clean_files_validation_after_replacing_a_return_annotation(
+        self, imported_control: CodeMap
+    ) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         result = self.scan(
             {
                 "example_consumer.py": self.source("external/example_consumer"),

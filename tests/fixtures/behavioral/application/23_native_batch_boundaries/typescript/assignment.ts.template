@@ -1,0 +1,3 @@
+class Example@INDEX@ {
+    example_item = "@VALUE@";
+}

@@ -338,11 +338,65 @@
     }
   },
   "gaps": {
-    "property_origin": "Distinguish attr_accessor :example_value from the authored @example_value write and runtime-generated members.",
-    "callable_alias": "Preserve alias example_alias example_method and separate authored def declarations from generated accessor methods.",
-    "block_forwarding": "Preserve required keyword, keyword-rest, block and ... forwarding distinctions, independently of default presence.",
-    "visibility_origin": "Distinguish conventional default visibility from authored modifiers.",
-    "relationship_target": "Keep superclass, include, prepend and extend distinct with exact source owners."
+    "property_origin": {
+      "requirement": "Distinguish attr_accessor :example_value from the authored @example_value write and runtime-generated members.",
+      "fields": {
+        "declarations.4.properties.0.name": "example_value",
+        "declarations.4.properties.0.origins.0.kind": "attribute_declaration",
+        "declarations.4.properties.1.name": "@example_value",
+        "declarations.4.properties.1.origins.0.kind": "instance_write"
+      }
+    },
+    "callable_alias": {
+      "requirement": "Preserve alias example_alias example_method and separate authored def declarations from generated accessor methods.",
+      "fields": {
+        "callable_aliases.0.name": "example_alias",
+        "callable_aliases.0.target_reference": "example_method",
+        "callable_aliases.0.owner.declaration_id.qualified_name": "ExampleOwner",
+        "callable_aliases.0.target.declaration_id.qualified_name": "ExampleOwner.example_method"
+      }
+    },
+    "block_forwarding": {
+      "requirement": "Preserve required keyword, keyword-rest, block and ... forwarding distinctions, independently of default presence.",
+      "fields": {
+        "declarations.4.methods.1.parameters.3.kind": "named_only",
+        "declarations.4.methods.1.parameters.3.is_optional": false,
+        "declarations.4.methods.1.parameters.4.kind": "variadic_named",
+        "declarations.4.methods.1.parameters.5.kind": "block",
+        "declarations.4.methods.4.parameters.0.kind": "forwarding",
+        "declarations.4.methods.4.parameters.0.default.kind": "absent"
+      }
+    },
+    "visibility_origin": {
+      "requirement": "Distinguish conventional default visibility from authored modifiers.",
+      "fields": {
+        "declarations.4.methods.0.visibility": "private",
+        "declarations.4.methods.0.visibility_origin": "language_default",
+        "declarations.4.methods.1.visibility": "public",
+        "declarations.4.methods.1.visibility_origin": "language_default"
+      }
+    },
+    "relationship_target": {
+      "requirement": "Keep superclass, include, prepend and extend distinct with exact source owners.",
+      "fields": {
+        "declaration_relations.0.source_declaration_id.qualified_name": "ExampleOwner",
+        "declaration_relations.0.kind": "extends",
+        "declaration_relations.0.target.declaration_id.qualified_name": "ExampleBase",
+        "declaration_relations.0.target_type.root.form.name": "ExampleBase",
+        "declaration_relations.1.source_declaration_id.qualified_name": "ExampleOwner",
+        "declaration_relations.1.kind": "includes",
+        "declaration_relations.1.target.declaration_id.qualified_name": "ExampleIncluded",
+        "declaration_relations.1.target_type.root.form.name": "ExampleIncluded",
+        "declaration_relations.2.source_declaration_id.qualified_name": "ExampleOwner",
+        "declaration_relations.2.kind": "prepends",
+        "declaration_relations.2.target.declaration_id.qualified_name": "ExamplePrepended",
+        "declaration_relations.2.target_type.root.form.name": "ExamplePrepended",
+        "declaration_relations.3.source_declaration_id.qualified_name": "ExampleOwner",
+        "declaration_relations.3.kind": "extends_singleton",
+        "declaration_relations.3.target.declaration_id.qualified_name": "ExampleExtended",
+        "declaration_relations.3.target_type.root.form.name": "ExampleExtended"
+      }
+    }
   },
   "placements": [
     [

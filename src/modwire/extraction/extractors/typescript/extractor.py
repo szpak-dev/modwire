@@ -15,6 +15,7 @@ from ....shared.code.models.sources.import_identity import ImportIdentity
 from ....shared.code.models.sources.source_file import SourceFile
 from ..domain import SourceExtractor
 from ..models.batch_config import BatchConfig
+from ..models.batch_planner_kind import BatchPlannerKind
 from ..models.entrypoints.file_entrypoint import FileExtractorEntrypoint
 from ..models.extractor_runtime import ExtractorRuntime
 from ..models.native_output_format import NativeOutputFormat
@@ -226,6 +227,7 @@ class TypeScriptExtractor(SourceExtractor):
             parallel_threshold=300,
             parallel_size=300,
             max_workers=16,
+            planner=BatchPlannerKind.BALANCED,
         )
 
     def import_identities(self, files: dict[FileId, SourceFile]) -> dict[FileId, tuple[ImportIdentity, ...]]:

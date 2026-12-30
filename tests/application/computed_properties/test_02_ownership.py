@@ -17,11 +17,51 @@ from .base import ComputedPropertyCase
 
 
 class TestOwnership(ComputedPropertyCase):
+    @pytest.fixture(scope="module")
+    def accessor_map(self, native_language: str) -> CodeMap:
+        return self.example_map(native_language)
+
+    @pytest.mark.parametrize(
+        "original,forged",
+        (
+            ("property_candidate", "getter_of"),
+            ("property_candidate", "setter_of"),
+            ("getter_of", "property_candidate"),
+            ("setter_of", "property_candidate"),
+        ),
+    )
+    def test_public_map_rejects_a_relation_kind_incompatible_with_its_payload(
+        self, accessor_map: CodeMap, native_language: str, original: str, forged: str
+    ) -> None:
+        payload = json.loads(accessor_map.to_json())
+        (source,) = payload["extraction"]["files"].values()
+        relations = source["member_relations"]
+        kinds = {
+            "python": {"getter_of", "setter_of", "property_candidate"},
+            "typescript": {"getter_of", "setter_of"},
+            "java": set(),
+            "ruby": set(),
+            "php": set(),
+        }[native_language]
+        assert {item["kind"] for item in relations} == kinds
+        if original not in kinds:
+            expected = "incomplete" if native_language == "php" else "complete"
+            assert source["inventory"]["member_relations"]["status"] == expected
+            assert CodeMap.model_validate_json(json.dumps(payload)) == accessor_map
+            return
+        relation = next(item for item in relations if item["kind"] == original)
+        relation["kind"] = forged
+        with pytest.raises(ValidationError):
+            CodeMap.model_validate_json(json.dumps(payload))
+
     @pytest.mark.parametrize("relation_kind", ("property_candidate", "getter_of", "setter_of"))
     @pytest.mark.parametrize("attack", ("complete", "mislocated", "scope_only"))
     def test_public_map_rejects_erased_or_unrelated_completeness_evidence(
-        self, property_map: CodeMap, relation_kind: str, attack: str
+        self, native_properties: CodeMap, property_map: CodeMap, relation_kind: str, attack: str
     ) -> None:
+        if native_properties.producer.extractor.language != "python":
+            self.assert_native_accessors(native_properties)
+            return
         original = property_map
         coverage = self.owner(original, "ExampleProperties").inventory.properties
         candidate = next(
@@ -53,7 +93,12 @@ class TestOwnership(ComputedPropertyCase):
             CodeMap.model_validate_json(serialized.replace(marker, replacement, 1))
         assert CodeMap.model_validate_json(original.model_dump_json()) == original
 
-    def test_public_map_rejects_resolved_property_candidate(self, property_map: CodeMap) -> None:
+    def test_public_map_rejects_resolved_property_candidate(
+        self, native_properties: CodeMap, property_map: CodeMap
+    ) -> None:
+        if native_properties.producer.extractor.language != "python":
+            self.assert_native_accessors(native_properties)
+            return
         original = property_map
         source = original.extraction.files[FileId("src/example.py")]
         candidate = next(
@@ -72,7 +117,12 @@ class TestOwnership(ComputedPropertyCase):
         )
 
     @pytest.mark.parametrize("attack", ("missing_member", "foreign_owner"))
-    def test_partial_limitations_cannot_hide_other_unresolved_members(self, attack: str) -> None:
+    def test_partial_limitations_cannot_hide_other_unresolved_members(
+        self, native_properties: CodeMap, attack: str
+    ) -> None:
+        if native_properties.producer.extractor.language != "python":
+            self.assert_native_accessors(native_properties)
+            return
         self.copy_python_scenario("multiple_owners.py")
         original = self.application.generate_map("python", str(self.workspace), self.scan_policy())
         first = self.owner(original, "ExampleFirst").inventory.properties
@@ -90,11 +140,18 @@ class TestOwnership(ComputedPropertyCase):
         assert self.owner(original, "ExampleEmpty").inventory.properties.status is InventoryStatus.COMPLETE
         assert CodeMap.model_validate_json(original.to_json()) == original
 
-    def test_public_map_rejects_accessor_target_from_another_owner(self) -> None:
-        self.copy_python_scenario("owners.py")
-        original = self.application.generate_map("python", str(self.workspace), self.scan_policy())
-        source = original.extraction.files[FileId("example.py")]
+    def test_public_map_rejects_accessor_target_from_another_owner(self, native_properties: CodeMap) -> None:
+        language = native_properties.language
+        if language not in ("python", "typescript"):
+            self.assert_native_accessors(native_properties)
+            return
+        suffix = "py" if language == "python" else "ts"
+        self.write_files({f"example.{suffix}": self.fixture_source(f"computed_properties/{language}/owners.{suffix}")})
+        original = self.application.generate_map(language, str(self.workspace), self.scan_policy())
+        (source,) = original.extraction.files.values()
+        assert len(source.member_relations) == 2
         relation = source.member_relations[0]
+        assert relation.target.declaration_id == self.owner(original, "ExampleFirst").properties[0].declaration_id
         other = self.owner(original, "ExampleSecond").properties[0]
         forged = relation.model_copy(update={"target": SourceResolvedTarget(declaration_id=other.declaration_id)})
         serialized = original.model_dump_json()
@@ -102,3 +159,4 @@ class TestOwnership(ComputedPropertyCase):
         with pytest.raises(CodeValidationError) as raised:
             CodeMap.model_validate_json(serialized.replace(relation.model_dump_json(), forged.model_dump_json(), 1))
         assert raised.value.violation is CodeViolation.INVALID_MEMBER_RELATION
+        assert CodeMap.model_validate_json(serialized) == original

@@ -1,5 +1,6 @@
 from modwire.application import (
     SourceBindingKind,
+    SourceFile,
     SourceParameterKind,
     SourceTypeKind,
 )
@@ -8,8 +9,13 @@ from .base import StructuralPayloadCase
 
 
 class TestMembers(StructuralPayloadCase):
-    def test_php_preserves_promoted_properties_reference_parameters_and_type_compositions(self) -> None:
-        source = self.structural_source("php", "php/src/Example.php")
+    def test_php_preserves_promoted_properties_reference_parameters_and_type_compositions(
+        self, native_language: str, native_structure: SourceFile
+    ) -> None:
+        if native_language != "php":
+            self.assert_owner(native_structure, native_language)
+            return
+        source = native_structure
         owner = next(
             item for item in source.declarations if item.declaration_id.qualified_name == "Example.ExampleOwner"
         )
@@ -38,8 +44,13 @@ class TestMembers(StructuralPayloadCase):
         assert all(item.visibility_origin.value == "explicit" for item in owner.methods)
         assert tuple(modifier.value for modifier in owner.modifiers) == ("final",)
 
-    def test_java_preserves_wildcards_arrays_generics_and_authored_record_components(self) -> None:
-        source = self.structural_source("java", "java/src/Example.java")
+    def test_java_preserves_wildcards_arrays_generics_and_authored_record_components(
+        self, native_language: str, native_structure: SourceFile
+    ) -> None:
+        if native_language != "java":
+            self.assert_owner(native_structure, native_language)
+            return
+        source = native_structure
         owner = next(
             item for item in source.declarations if item.declaration_id.qualified_name == "example.ExampleOwner"
         )

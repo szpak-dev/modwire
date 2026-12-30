@@ -227425,6 +227425,8 @@ class TypeScriptExtractor {
         }
     }
     index(node, container, blocks) {
+        if (node.kind <= ts_morph_1.ts.SyntaxKind.LastToken)
+            return;
         if (ts_morph_1.ts.isBlock(node))
             blocks.push(node);
         let nested = container;
@@ -228154,7 +228156,7 @@ class TypeScriptExtractor {
             this.declarations.set(node, this.emitDeclaration(node, kind));
         for (const node of this.observationNodes)
             this.observe(node);
-        const lines = this.content.split('\n');
+        const lines = this.content.split(/\r\n|[\r\n\u2028\u2029]/);
         let codeLines = 0;
         for (const line of lines) {
             const text = line.trimStart();

@@ -1,6 +1,9 @@
 import shutil
+from collections.abc import Callable
 
 import pytest
+
+from modwire.application import CodeMap, ScanPolicy
 
 from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ...support.code_map_fixture.fixture_contract_error import FixtureContractError
@@ -44,6 +47,9 @@ class TestTupleEnum(PolyglotContractCase):
             ("python", "tuple", "example_fixed"),
             ("typescript", "backing", "EXAMPLE_STRING:type evidence"),
             ("typescript", "tuple", "example_fixed"),
+            ("php", "backing", "EXAMPLE_STRING:type evidence"),
+            ("java", "membership", "C04:properties"),
+            ("ruby", "ordinary", "C04:properties"),
         ),
     )
     def test_tuple_enum_matrix_rejects_source_semantic_changes_and_recovers(
@@ -72,14 +78,16 @@ class TestTupleEnum(PolyglotContractCase):
         )
 
     @pytest.mark.parametrize("language", ("python", "typescript", "php", "java", "ruby"))
-    def test_tuple_enum_native_matrix_matches_independent_expectations(self, language: str) -> None:
+    def test_tuple_enum_native_matrix_matches_independent_expectations(
+        self, language: str, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         binding = next(
             binding
             for candidate, binding in self.contract.scenario_bindings()
             if candidate.value == language and binding.scenario == ScenarioId("tuple-enum")
         )
-        observed = self.application.generate_map(
-            language, self.contract.binding_root(binding), self.contract.binding_policy(binding)
+        observed = matrix_scan(
+            language, str(self.contract.binding_root(binding)), self.contract.binding_policy(binding)
         )
         results = self.contract.evaluate_binding(self.application, LanguageId(language), observed, binding)
         assert results

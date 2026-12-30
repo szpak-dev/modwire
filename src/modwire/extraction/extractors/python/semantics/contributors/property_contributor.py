@@ -29,6 +29,7 @@ from ...observations.source_observation import PythonSourceObservation
 from ..accessors.context import PythonAccessorContext
 from ..accessors.kind import PythonAccessorKind
 from ..accessors.reader import PythonAccessorReader
+from ..accessors.relation import PythonAccessorRelation
 from ..catalog import PythonSemanticCatalog
 from ..contribution import PythonSemanticContribution
 from ..policies.declaration_identity_factory import PythonDeclarationIdentityFactory
@@ -98,7 +99,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
                 )
                 continue
             owner_id = owner.declaration_id
-            if accessor.kind is PythonAccessorKind.UNRESOLVED:
+            if self.accessors.is_unresolved(accessor):
                 start, end = candidate.source_span
                 member_relations.append(
                     SourcePropertyCandidateRelation(
@@ -113,10 +114,7 @@ class PropertySemanticContributor(PythonSemanticContributor):
             if owner_id not in by_class:
                 by_class[owner_id] = {}
             properties = by_class[owner_id]
-            if (
-                accessor.kind is PythonAccessorKind.RESOLVED
-                and accessor.relation_kind is SourceMemberRelationKind.SETTER_OF
-            ):
+            if self.accessors.is_resolved(accessor) and accessor.relation_kind is PythonAccessorRelation.SETTER:
                 key = (candidate.name, kind, SourcePropertyPayloadKind.ORDINARY)
                 current = properties[key]
                 properties[key] = replace(
@@ -145,11 +143,11 @@ class PropertySemanticContributor(PythonSemanticContributor):
             )
             key = (incoming.name, incoming.member_kind, incoming.payload.kind)
             properties[key] = self.merge(properties[key], incoming) if key in properties else incoming
-            if accessor.kind is PythonAccessorKind.RESOLVED:
+            if self.accessors.is_resolved(accessor):
                 member_relations.append(
                     SourceMemberRelation(
                         source_declaration_id=catalog.scope_identities[candidate.statement],
-                        kind=accessor.relation_kind,
+                        kind=SourceMemberRelationKind.GETTER_OF,
                         target=SourceResolvedTarget(declaration_id=properties[key].declaration_id),
                     )
                 )

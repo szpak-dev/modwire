@@ -234,6 +234,10 @@ class PythonSemanticCatalog:
     def skip_class_lookup(self, scope: ast.ClassDef) -> ast.AST:
         return self.lookup_parent(self.binding_scopes[scope])
 
+    @cached_property
+    def unresolved_targets(self) -> dict[SourceUnresolvedReason, SourceUnresolvedTarget]:
+        return {reason: SourceUnresolvedTarget(reason=reason) for reason in SourceUnresolvedReason}
+
     def resolve(
         self, reference: str, binding_scope: ast.AST
     ) -> tuple[SourceResolvedTarget | SourceUnresolvedTarget, ast.AST]:
@@ -243,23 +247,23 @@ class PythonSemanticCatalog:
         while True:
             name = parts[position]
             if scope in self.unresolved_bindings and name in self.unresolved_bindings[scope]:
-                return SourceUnresolvedTarget(reason=self.unresolved_bindings[scope][name]), scope
+                return self.unresolved_targets[self.unresolved_bindings[scope][name]], scope
             if scope in self.wildcard_scopes:
-                return SourceUnresolvedTarget(reason=SourceUnresolvedReason.EXTERNAL), scope
+                return self.unresolved_targets[SourceUnresolvedReason.EXTERNAL], scope
             key = (scope, name)
             matches = self.bindings[key] if key in self.bindings else ()
             if position == 0 and name == self.receiver_name(scope):
                 if matches:
-                    return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC), scope
+                    return self.unresolved_targets[SourceUnresolvedReason.DYNAMIC], scope
                 if len(parts) == 1:
                     return SourceResolvedTarget(declaration_id=self.scope_identities[self.binding_scopes[scope]]), scope
                 scope = self.binding_scopes[scope]
                 position += 1
                 continue
             if name in self.parameter_names(scope):
-                return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC), scope
+                return self.unresolved_targets[SourceUnresolvedReason.DYNAMIC], scope
             if len(matches) > 1:
-                return SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS), scope
+                return self.unresolved_targets[SourceUnresolvedReason.AMBIGUOUS], scope
             if matches:
                 scope = matches[0]
                 position += 1
@@ -267,9 +271,9 @@ class PythonSemanticCatalog:
                     return SourceResolvedTarget(declaration_id=self.scope_identities[scope]), scope
                 continue
             if position > 0:
-                return SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED), scope
+                return self.unresolved_targets[SourceUnresolvedReason.UNOBSERVED], scope
             if scope not in self.binding_scopes:
-                return SourceUnresolvedTarget(reason=SourceUnresolvedReason.EXTERNAL), scope
+                return self.unresolved_targets[SourceUnresolvedReason.EXTERNAL], scope
             callable_scope = scope in self.callable_kinds
             scope = self.binding_scopes[scope]
             if callable_scope:
@@ -287,15 +291,15 @@ class PythonSemanticCatalog:
             or key in self.assignment_bindings
             or (key in self.bindings and self.bindings[key])
         ):
-            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
+            return self.unresolved_targets[SourceUnresolvedReason.DYNAMIC]
         if key not in self.import_bindings or len(self.import_bindings[key]) != 1:
-            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.AMBIGUOUS)
+            return self.unresolved_targets[SourceUnresolvedReason.AMBIGUOUS]
         imported = self.import_bindings[key][0]
         if self.member_mutations:
             reference = self.import_reference(imported, f"{owner}.{member}")
             while "." in reference:
                 if reference in self.mutated_import_references:
-                    return SourceUnresolvedTarget(reason=SourceUnresolvedReason.DYNAMIC)
+                    return self.unresolved_targets[SourceUnresolvedReason.DYNAMIC]
                 reference = reference.rpartition(".")[0]
         return self.member_from_import(imported.node, imported.alias, owner, member)
 
@@ -332,7 +336,7 @@ class PythonSemanticCatalog:
     ) -> SourceImportedMemberTypeForm | SourceUnresolvedTarget:
         module, separator, name = owner.rpartition(".")
         if not separator or module != (alias.asname or alias.name):
-            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED)
+            return self.unresolved_targets[SourceUnresolvedReason.UNOBSERVED]
         return SourceImportedMemberTypeForm(
             kind=SourceTypeKind.IMPORTED_MEMBER,
             import_index=self.import_positions[alias],
@@ -345,7 +349,7 @@ class PythonSemanticCatalog:
         self, node: ast.ImportFrom, alias: ast.alias, owner: str, member: str
     ) -> SourceImportedMemberTypeForm | SourceUnresolvedTarget:
         if owner != (alias.asname or alias.name):
-            return SourceUnresolvedTarget(reason=SourceUnresolvedReason.UNOBSERVED)
+            return self.unresolved_targets[SourceUnresolvedReason.UNOBSERVED]
         return SourceImportedMemberTypeForm(
             kind=SourceTypeKind.IMPORTED_MEMBER,
             import_index=self.import_positions[alias],
@@ -356,9 +360,9 @@ class PythonSemanticCatalog:
     def previous_binding(
         self, name: str, scope: ast.AST, before: DeclarationIdentity
     ) -> SourceResolvedTarget | SourceUnresolvedTarget:
-        target: SourceResolvedTarget | SourceUnresolvedTarget = SourceUnresolvedTarget(
-            reason=SourceUnresolvedReason.UNOBSERVED
-        )
+        target: SourceResolvedTarget | SourceUnresolvedTarget = self.unresolved_targets[
+            SourceUnresolvedReason.UNOBSERVED
+        ]
         key = (scope, name)
         if key not in self.bindings:
             return target

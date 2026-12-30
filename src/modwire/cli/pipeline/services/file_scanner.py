@@ -53,16 +53,14 @@ class FileScanner:
                         dir_names.clear()
                         continue
                     visited_directories.add(identity)
-                included_directories: list[str] = []
-                for dir_name in dir_names:
-                    directory = current_path / dir_name
-                    if self.is_excluded(policy, root, directory):
-                        directories_pruned += 1
-                    else:
-                        included_directories.append(dir_name)
+                if policy.excluded_patterns:
+                    before = len(dir_names)
+                    dir_names[:] = [
+                        name for name in dir_names if not self.is_excluded(policy, root, current_path / name)
+                    ]
+                    directories_pruned += before - len(dir_names)
                 if policy.follow_symlinks:
-                    included_directories.sort()
-                dir_names[:] = included_directories
+                    dir_names.sort()
                 for file_name in file_names:
                     path = current_path / file_name
                     if selection.accepts(path):

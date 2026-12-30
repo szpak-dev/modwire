@@ -12,7 +12,12 @@ from .base import FIXTURES, ImportedMemberCase
 
 
 class TestAliases(ImportedMemberCase):
-    def test_external_alias_points_at_the_exact_import_even_with_a_local_namesake(self) -> None:
+    def test_external_alias_points_at_the_exact_import_even_with_a_local_namesake(
+        self, imported_control: CodeMap
+    ) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         result = self.scan(self.fixture_files(f"{FIXTURES}/joined"))
         observed = self.observed(result)
         (leaf,) = observed.root.children
@@ -29,7 +34,12 @@ class TestAliases(ImportedMemberCase):
         assert gap.syntax.expression == "ExampleAlias.EXAMPLE_FIRST"
         assert gap.location.start_line == gap.location.end_line == 4
 
-    def test_nested_aliases_and_reexports_preserve_mixed_positions_and_exact_owners(self) -> None:
+    def test_nested_aliases_and_reexports_preserve_mixed_positions_and_exact_owners(
+        self, imported_control: CodeMap
+    ) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         result = self.scan(self.fixture_files(f"{FIXTURES}/forwarded"))
         first = self.member(result, "example_first.py", "EXAMPLE_FIRST")
         second = self.member(result, "example_second.py", "EXAMPLE_FIRST")
@@ -51,7 +61,10 @@ class TestAliases(ImportedMemberCase):
         ]
         assert CodeMap.model_validate_json(result.to_json()) == result
 
-    def test_relative_import_links_the_same_member_in_each_public_type_slot(self) -> None:
+    def test_relative_import_links_the_same_member_in_each_public_type_slot(self, imported_control: CodeMap) -> None:
+        if imported_control.producer.extractor.language != "python":
+            self.assert_no_imported_evidence(imported_control)
+            return
         result = self.scan(self.fixture_files(f"{FIXTURES}/relative"))
         source = result.extraction.files[FileId("example_package/example_consumer.py")]
         owner = next(item for item in source.declarations if item.name == "ExampleFields")

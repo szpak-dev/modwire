@@ -446,73 +446,59 @@ obligations:
 model_gaps:
   property_origin:
     conclusion: C04
-    state: model_gap
-    missing_representation: Properties have no authored, accessor, promoted or generated origin information.
+    historical_limitation: Properties have no authored, accessor, promoted or generated origin information.
     owner_issue: 106
   property_readonly:
     conclusion: C04
-    state: model_gap
-    missing_representation: Properties have no readonly payload.
+    historical_limitation: Properties have no readonly payload.
     owner_issue: 106
   overload_roles:
     conclusion: C05
-    state: model_gap
-    missing_representation: Overload grouping and declaration/implementation roles are not represented.
+    historical_limitation: Overload grouping and declaration/implementation roles are not represented.
     owner_issue: 106
   callable_alias:
     conclusion: C05
-    state: model_gap
-    missing_representation: Callable alias bindings and generated origins are not represented.
+    historical_limitation: Callable alias bindings and generated origins are not represented.
     owner_issue: 106
   positional_only:
     conclusion: C06
-    state: model_gap
-    missing_representation: SourceParameterKind has no positional-only value.
+    historical_limitation: SourceParameterKind has no positional-only value.
     owner_issue: 106
   reference_parameter:
     conclusion: C06
-    state: model_gap
-    missing_representation: Parameters have no by-reference field.
+    historical_limitation: Parameters have no by-reference field.
     owner_issue: 106
   optional_parameter:
     conclusion: C06
-    state: model_gap
-    missing_representation: Parameters have no independent optionality or binding-pattern payload.
+    historical_limitation: Parameters have no independent optionality or binding-pattern payload.
     owner_issue: 106
   block_forwarding:
     conclusion: C06
-    state: model_gap
-    missing_representation: Parameter kinds have no block or forwarding category.
+    historical_limitation: Parameter kinds have no block or forwarding category.
     owner_issue: 106
   type_structure:
     conclusion: C07
-    state: model_gap
-    missing_representation: Dedicated structural type forms and local uncertainty provenance are not
+    historical_limitation: Dedicated structural type forms and local uncertainty provenance are not
       represented.
     owner_issue: 106
   alias_target:
     conclusion: C08
-    state: model_gap
-    missing_representation: Type-alias declarations have no target payload.
+    historical_limitation: Type-alias declarations have no target payload.
     owner_issue: 106
   type_parameters:
     conclusion: C08
-    state: model_gap
-    missing_representation: Declared type parameters and bounds have no payload.
+    historical_limitation: Declared type parameters and bounds have no payload.
     owner_issue: 106
   visibility_origin:
     conclusion: C09
-    state: model_gap
-    missing_representation: Visibility has no authored, default or conventional origin information.
+    historical_limitation: Visibility has no authored, default or conventional origin information.
     owner_issue: 106
   final_modifier:
     conclusion: C09
-    state: model_gap
-    missing_representation: The selected declaration model has no dedicated final modifier field.
+    historical_limitation: The selected declaration model has no dedicated final modifier field.
     owner_issue: 106
   relationship_target:
     conclusion: C10
-    state: model_gap
-    missing_representation: Relation targets carry exact identities or explicit unresolved states; structural
+    historical_limitation: Relation targets carry exact identities or explicit unresolved states; structural
       target type arguments are not represented.
     owner_issue: 106

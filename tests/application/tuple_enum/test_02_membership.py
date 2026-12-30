@@ -15,14 +15,25 @@ from .base import TupleEnumCase
 
 
 class TestMembership(TupleEnumCase):
-    @pytest.mark.parametrize("language", ("python", "typescript", "php", "java"))
-    def test_ordinary_fields_do_not_acquire_enum_payloads(self, language: str) -> None:
-        properties = self.example_properties(self.example_map(language), "ExampleOrdinary")
+    def test_ordinary_fields_do_not_acquire_enum_payloads(self, native_language: str) -> None:
+        code_map = self.example_map(native_language)
+        properties = self.example_properties(code_map, "ExampleOrdinary")
+        if native_language == "ruby":
+            assert not properties
+            assert {
+                value.name
+                for value in code_map.extraction.files["example.rb"].values
+                if value.name.startswith("ExampleOrdinary.")
+            } == {"ExampleOrdinary.EXAMPLE_INT", "ExampleOrdinary.EXAMPLE_STRING"}
+            return
         assert {item.name for item in properties} == {"EXAMPLE_INT", "EXAMPLE_STRING"}
         assert all(item.payload.kind is SourcePropertyPayloadKind.ORDINARY for item in properties)
         assert all(origin.kind.value != "enum_member" for item in properties for origin in item.origins)
 
-    def test_ruby_enum_named_superclass_and_constants_do_not_invent_enum_membership(self) -> None:
+    def test_ruby_enum_named_superclass_and_constants_do_not_invent_enum_membership(self, native_enum: CodeMap) -> None:
+        if native_enum.producer.extractor.language != "ruby":
+            self.assert_native_members(native_enum)
+            return
         source = self.example_map("ruby").extraction.files["example.rb"]
         assert {item.name for item in source.values} == {
             "ExampleValues.EXAMPLE_INT",
@@ -35,7 +46,10 @@ class TestMembership(TupleEnumCase):
         assert all(item.payload.kind is SourcePropertyPayloadKind.ORDINARY for item in properties)
         assert all(origin.kind.value != "enum_member" for item in properties for origin in item.origins)
 
-    def test_shadowed_python_enum_is_ordinary_even_after_scanning_real_enums(self) -> None:
+    def test_shadowed_python_enum_is_ordinary_even_after_scanning_real_enums(self, native_enum: CodeMap) -> None:
+        if native_enum.producer.extractor.language != "python":
+            self.assert_native_members(native_enum)
+            return
         first = self.example_map("python")
         shadow = first.extraction.files["example_shadow.py"]
         properties = next(item.properties for item in shadow.declarations if item.name == "ExampleValues")
@@ -43,7 +57,10 @@ class TestMembership(TupleEnumCase):
         assert all(item.payload.kind is SourcePropertyPayloadKind.ORDINARY for item in properties)
         assert self.example_map("python") == first
 
-    def test_python_ignored_private_descriptor_and_annotation_members_are_not_enums(self) -> None:
+    def test_python_ignored_private_descriptor_and_annotation_members_are_not_enums(self, native_enum: CodeMap) -> None:
+        if native_enum.producer.extractor.language != "python":
+            self.assert_native_members(native_enum)
+            return
         properties = self.example_properties(self.example_map("python"), "ExampleValues")
         members = {item.name for item in properties if item.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER}
         assert members == {"EXAMPLE_INT", "EXAMPLE_STRING", "EXAMPLE_BOOL", "EXAMPLE_AUTO", "EXAMPLE_FORCED"}
@@ -55,14 +72,16 @@ class TestMembership(TupleEnumCase):
             ("typescript", "ExampleValues"),
             ("php", "ExampleStrings"),
             ("java", "ExampleValues"),
+            ("ruby", "ExampleValues"),
         ),
     )
     def test_public_enum_property_rejects_ordinary_payload(self, language: str, owner: str) -> None:
-        member = next(
-            item
-            for item in self.example_properties(self.example_map(language), owner)
-            if item.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
-        )
+        properties = self.example_properties(self.example_map(language), owner)
+        if language == "ruby":
+            assert {item.name for item in properties} == {"@example_int", "@example_string"}
+            assert all(item.payload.kind is SourcePropertyPayloadKind.ORDINARY for item in properties)
+            return
+        member = next(item for item in properties if item.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER)
         with pytest.raises(CodeValidationError) as raised:
             replace(member, payload=SourceOrdinaryPropertyPayload(kind=SourcePropertyPayloadKind.ORDINARY))
         assert raised.value.violation is CodeViolation.INVALID_PROPERTY_PAYLOAD
@@ -74,16 +93,19 @@ class TestMembership(TupleEnumCase):
             ("typescript", "ExampleValues"),
             ("php", "ExampleStrings"),
             ("java", "ExampleValues"),
+            ("ruby", "ExampleValues"),
         ),
     )
     def test_public_ordinary_property_rejects_an_enum_payload(self, language: str, owner: str) -> None:
         code_map = self.example_map(language)
-        member = next(
-            item
-            for item in self.example_properties(code_map, owner)
-            if item.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER
-        )
-        ordinary = self.example_properties(code_map, "ExampleOrdinary")[0]
+        if language == "ruby":
+            ordinary = self.example_properties(code_map, owner)[0]
+            assert ordinary.payload.kind is SourcePropertyPayloadKind.ORDINARY
+            candidates = self.example_properties(self.example_map("java"), owner)
+        else:
+            ordinary = self.example_properties(code_map, "ExampleOrdinary")[0]
+            candidates = self.example_properties(code_map, owner)
+        member = next(item for item in candidates if item.payload.kind is SourcePropertyPayloadKind.ENUM_MEMBER)
         with pytest.raises(CodeValidationError) as raised:
             replace(ordinary, payload=member.payload)
         assert raised.value.violation is CodeViolation.INVALID_PROPERTY_PAYLOAD

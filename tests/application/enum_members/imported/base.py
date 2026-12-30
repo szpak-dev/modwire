@@ -1,6 +1,10 @@
+import pytest
+
 from modwire.application import (
+    CapabilityStatus,
     CodeMap,
     FileId,
+    SourceDependencyResolution,
     SourceEnumMemberTypeForm,
     SourceTypeKind,
     SourceTypeObservation,
@@ -33,3 +37,23 @@ class ImportedMemberCase(ApplicationTestCase):
             owner_declaration_id=owner.declaration_id,
             member_declaration_id=member.declaration_id,
         )
+
+    @pytest.fixture(scope="module")
+    def imported_control(self, native_language: str) -> CodeMap:
+        if native_language == "python":
+            root = self.repository / "tests/fixtures/behavioral/application/22_imported_enum_members/external"
+            return self.application.generate_map(native_language, root, self.scan_policy())
+        root = self.repository / "tests/fixtures/implementation_manifest" / native_language / "dependencies"
+        return self.application.generate_map(native_language, root, self.scan_policy())
+
+    def assert_no_imported_evidence(self, result: CodeMap) -> None:
+        assert result.producer.extractor.type_forms[SourceTypeKind.IMPORTED_MEMBER] is CapabilityStatus.UNSUPPORTED
+        (source,) = result.extraction.files.values()
+        assert source.imports
+        assert all(item.resolution is SourceDependencyResolution.EXTERNAL for item in source.imports)
+        assert all(item.target_file_id is None for item in source.imports)
+        assert source.canonical_callables()
+        for item in source.canonical_callables():
+            for slot in (item.return_type, *(parameter.type for parameter in item.parameters)):
+                assert SourceTypeKind.IMPORTED_MEMBER not in result.type_kinds(slot)
+        assert CodeMap.model_validate_json(result.to_json()) == result
