@@ -76,13 +76,15 @@ class TestObligations(PolyglotContractCase):
             assert missing[0].discrepancies == (Discrepancy.UNASSESSED,)
             assert missing[0].actual == '["extensions"]'
 
-    def test_type_slot_presence_never_accepts_absent_or_unsupported_types(self) -> None:
+    def test_type_slot_presence_never_accepts_absent_or_unsupported_types(
+        self, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         for language, scenario in self.contract.scenario_cases():
             for wrapped in scenario.claims:
                 claim = wrapped.root
                 if claim.observation.root.kind is not ObservationKind.TYPE_SLOT or claim.state is claim.state.PRESENT:
                     continue
-                code_map = self.application.generate_map(
+                code_map = matrix_scan(
                     language.value, str(self.contract.fixture_root(language, scenario.fixture)), self.scan_policy()
                 )
                 present = claim.model_copy(update={"state": claim.state.PRESENT})

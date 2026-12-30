@@ -1,6 +1,7 @@
 import hashlib
 import json
 import shutil
+from collections.abc import Callable
 from dataclasses import replace
 
 import pytest
@@ -13,6 +14,7 @@ from modwire.application import (
     DigestAlgorithm,
     FactCapability,
     RelationshipFamily,
+    ScanPolicy,
     SourceNamespace,
     SourceNamespaceKind,
     SourceNamespaceMembership,
@@ -21,13 +23,10 @@ from modwire.application import (
 )
 
 from ..support.code_map import CodeMapFactory
-from ..support.code_map_fixture.fixture_contract import PolyglotFixtureContract
-from .base_test import ApplicationTestCase
+from .polyglot_contract.base import PolyglotContractCase
 
 
-class TestImplementationManifest(ApplicationTestCase):
-    contract = PolyglotFixtureContract(ApplicationTestCase.repository)
-
+class TestImplementationManifest(PolyglotContractCase):
     def test_public_code_map_rejects_a_non_value_symbol_kind_without_changing_valid_input(self) -> None:
         code_map = (
             CodeMapFactory()
@@ -119,10 +118,12 @@ class TestImplementationManifest(ApplicationTestCase):
             "Example.Shared.ExampleSecond",
         }
 
-    def test_every_matrix_manifest_scenario_has_exact_public_evidence_and_provenance(self) -> None:
+    def test_every_matrix_manifest_scenario_has_exact_public_evidence_and_provenance(
+        self, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         for language, scenario in self.contract.manifest_cases():
             root = self.contract.manifest_root(language, scenario)
-            code_map = self.application.generate_map(language.value, str(root), self.scan_policy())
+            code_map = matrix_scan(language.value, str(root), self.scan_policy())
             formats = self.application.implementation_manifest_formats()
             document = self.application.implementation_manifest(code_map, formats[0])
             manifest = self.application.read_implementation_manifest(document)

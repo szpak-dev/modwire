@@ -1,4 +1,6 @@
+import platform
 import shutil
+import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -10,6 +12,7 @@ from modwire.application import CodeMap, ScanPolicy
 
 from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ...support.code_map_fixture.language_capability_matrix.oracle.binding import LanguageScenarioBinding
+from ...support.code_map_fixture.language_capability_matrix.values.names.language_id import LanguageId
 from ...support.code_map_fixture.language_capability_matrix.values.names.scenario_id import ScenarioId
 from ...support.code_map_fixture.matrix_report import ExtractionMatrixReport
 from ...support.extraction_matrix import ExtractionMatrixCommand
@@ -19,6 +22,30 @@ from .native_fixture_maps import NativeFixtureMaps
 
 class PolyglotContractCase(ApplicationTestCase):
     contract = PolyglotFixtureContract(ApplicationTestCase.repository)
+    matrix_python = contract.matrix.languages[LanguageId("python")].contract.runtime.version.text()
+
+    def generate_native_report(self, output: Path) -> None:
+        arguments = (str(self.repository), str(output))
+        if platform.python_version() == self.matrix_python:
+            assert ExtractionMatrixCommand(self.application).run(arguments) == 0
+        else:
+            subprocess.run(
+                (
+                    "uv",
+                    "run",
+                    "--isolated",
+                    "--locked",
+                    "--no-dev",
+                    "--python",
+                    self.matrix_python,
+                    "python",
+                    "-m",
+                    "tests.support.extraction_matrix",
+                    *arguments,
+                ),
+                cwd=self.repository,
+                check=True,
+            )
 
     @pytest.fixture(scope="session")
     def native_report(self, tmp_path_factory: pytest.TempPathFactory, worker_id: str) -> ExtractionMatrixReport:
@@ -39,8 +66,7 @@ class PolyglotContractCase(ApplicationTestCase):
                 if not target.is_file():
                     with TemporaryDirectory(dir=base) as temporary:
                         output = Path(temporary) / "matrix.json"
-                        status = ExtractionMatrixCommand(self.application).run((str(self.repository), str(output)))
-                        assert status == 0
+                        self.generate_native_report(output)
                         output.replace(target)
             finally:
                 lock.rmdir()

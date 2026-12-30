@@ -1,4 +1,5 @@
 import json
+import platform
 import shutil
 from collections.abc import Callable
 
@@ -8,6 +9,7 @@ from pydantic import ValidationError
 from modwire.application import CodeMap, ScanPolicy
 
 from ...support.code_map_fixture.claim_result import ClaimResult
+from ...support.code_map_fixture.conclusion import Conclusion
 from ...support.code_map_fixture.discrepancy import Discrepancy
 from ...support.code_map_fixture.fixture_contract import PolyglotFixtureContract
 from ...support.code_map_fixture.fixture_contract_error import FixtureContractError
@@ -110,8 +112,34 @@ class TestDocumentOwnership(PolyglotContractCase):
 
         catalogue = self.workspace / "language-capabilities/scenarios/catalog.yaml"
         catalogue.write_text(catalogue.read_text().replace("owner_issue: 106", "owner_issue: 999"))
-        assert command.run_with_scan((str(self.workspace), str(output)), matrix_scan) == 0
+        status = command.run_with_scan((str(self.workspace), str(output)), matrix_scan)
         report = ExtractionMatrixReport.model_validate_json(output.read_text())
+        host = platform.python_version()
+        failures = [
+            (language.value, case.value, item)
+            for language, cases in report.results.items()
+            for case, items in cases.items()
+            for item in items
+            if not item.satisfied
+        ]
+        if host == self.matrix_python:
+            assert status == 0 and report.conforms and not failures
+        else:
+            assert status == 1 and not report.conforms
+            assert failures == [
+                (
+                    "python",
+                    "runtime",
+                    ClaimResult(
+                        subject="python:version_mismatch",
+                        expected=self.matrix_python,
+                        actual=host,
+                        discrepancies=(Discrepancy.INVALID_EVIDENCE,),
+                        conclusions=(Conclusion.PROVENANCE,),
+                        owner_issue=84,
+                    ),
+                )
+            ]
         findings = tuple(
             result
             for cases in report.results.values()

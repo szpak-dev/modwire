@@ -60,9 +60,11 @@ class TestCoverage(PolyglotContractCase):
                     attacked_languages.add(language.value)
         assert attacked_languages == set(self.application.supported_languages())
 
-    def test_every_published_producer_matches_the_registered_language_contract(self) -> None:
+    def test_every_published_producer_matches_the_registered_language_contract(
+        self, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         extracted = {
-            language: self.application.generate_map(
+            language: matrix_scan(
                 language.value,
                 str(self.repository / projection.fixture.root.value),
                 self.configured_scan_policy(("ignored/**",), False),
@@ -73,9 +75,11 @@ class TestCoverage(PolyglotContractCase):
         for language, code_map in extracted.items():
             assert self.contract.evaluate_producer(self.application, language, code_map).satisfied, language.value
 
-    def test_every_language_exactly_projects_to_the_common_reference_code_map(self) -> None:
+    def test_every_language_exactly_projects_to_the_common_reference_code_map(
+        self, matrix_scan: Callable[[str, str, ScanPolicy], CodeMap]
+    ) -> None:
         for language, projection in self.contract.projection_cases():
-            actual = self.application.generate_map(
+            actual = matrix_scan(
                 language.value,
                 str(self.repository / projection.fixture.root.value),
                 self.configured_scan_policy(("ignored/**",), False),
